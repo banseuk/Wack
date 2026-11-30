@@ -1,0 +1,13 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "게임 디버그 (Chrome)",
+      "type": "pwa-chrome",
+      "request": "launch",
+      "url": "http://127.0.0.1:4187/",
+      "webRoot": "${workspaceFolder}",
+      "preLaunchTask": "게임 개발 서버"
+    }
+  ]
+}

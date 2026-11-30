@@ -1,0 +1,230 @@
+.controls {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.panel {
+  min-height: 250px;
+  padding: 8px;
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+  gap: 10px;
+}
+.panel:before {
+  display: none;
+}
+.archer-panel {
+  border-color: var(--leaf);
+}
+.mage-panel {
+  border-color: var(--ember);
+  background: var(--deep);
+}
+.guard-panel {
+  border-color: var(--frost);
+  background: var(--deep);
+}
+.portrait-frame {
+  position: relative;
+  overflow: hidden;
+  min-height: 224px;
+  background: var(--ink);
+  border: 2px solid var(--gold);
+  box-shadow:
+    inset 2px 2px var(--bright),
+    inset -2px -2px var(--ink);
+  clip-path: polygon(
+    8px 0,
+    calc(100% - 8px) 0,
+    100% 8px,
+    100% calc(100% - 8px),
+    calc(100% - 8px) 100%,
+    8px 100%,
+    0 calc(100% - 8px),
+    0 8px
+  );
+}
+.portrait-frame:after {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  pointer-events: none;
+  border: 2px solid #d5a75e99;
+  clip-path: polygon(
+    6px 0,
+    calc(100% - 6px) 0,
+    100% 6px,
+    100% calc(100% - 6px),
+    calc(100% - 6px) 100%,
+    6px 100%,
+    0 calc(100% - 6px),
+    0 6px
+  );
+}
+.pixel-portrait {
+  display: block;
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  image-rendering: pixelated;
+}
+.unit-detail {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 5px 4px 3px 0;
+}
+.panel-top {
+  min-height: 32px;
+}
+.unit-mark {
+  width: 30px;
+  height: 30px;
+  font-size: 19px;
+}
+.panel h3 {
+  margin-top: 6px;
+  font-size: 17px;
+}
+.panel h3 span {
+  display: block;
+  margin-left: 0;
+}
+.panel p {
+  margin-top: 7px;
+  margin-bottom: 8px;
+  line-height: 1.45;
+}
+.unit-stat {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin-bottom: 4px;
+}
+.formation {
+  color: var(--bright);
+  font-size: 12px;
+  font-weight: 700;
+}
+.hero-slots {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 5px;
+}
+.pixel-slot {
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  border: 2px solid var(--steel);
+  background: var(--ink);
+  color: var(--slate);
+  box-shadow:
+    inset 2px 2px var(--slate),
+    inset -2px -2px var(--ink);
+  clip-path: polygon(
+    4px 0,
+    calc(100% - 4px) 0,
+    100% 4px,
+    100% calc(100% - 4px),
+    calc(100% - 4px) 100%,
+    4px 100%,
+    0 calc(100% - 4px),
+    0 4px
+  );
+}
+.pixel-slot.is-filled {
+  border-color: var(--ember);
+  color: var(--bright);
+  background: #542d39;
+}
+.skill-card {
+  position: relative;
+}
+.skill-card:hover:after,
+.skill-card:focus-visible:after {
+  content: attr(data-tooltip);
+  position: absolute;
+  z-index: 5;
+  bottom: calc(100% + 6px);
+  right: 0;
+  width: max-content;
+  max-width: 230px;
+  padding: 8px;
+  background: var(--ink);
+  border: 2px solid var(--gold);
+  box-shadow: 2px 2px var(--deep);
+  color: var(--cream);
+  font-size: 11px;
+  line-height: 1.4;
+}
+.unit-gauge {
+  margin-top: auto;
+  color: var(--steel);
+  font-size: 10px;
+}
+.unit-gauge .health-track {
+  margin-top: 3px;
+}
+.unit-gauge i {
+  background: repeating-linear-gradient(90deg, var(--leaf) 0 8px, var(--cream) 8px 10px);
+}
+.mage-panel .unit-gauge i {
+  background: repeating-linear-gradient(90deg, var(--ember) 0 8px, var(--bright) 8px 10px);
+}
+.guard-panel .unit-gauge i {
+  background: repeating-linear-gradient(90deg, var(--frost) 0 8px, var(--cream) 8px 10px);
+}
+.panel-actions {
+  margin-top: 9px;
+  flex-wrap: wrap;
+}
+.panel-actions button {
+  min-height: 36px;
+  background: var(--slate);
+}
+.mage-panel .panel-actions button {
+  background: var(--slate);
+}
+.guard-panel .panel-actions button {
+  background: var(--slate);
+}
+.tactics {
+  margin-top: 16px;
+}
+.tactics select {
+  background: var(--slate);
+}
+@media (max-width: 1250px) {
+  .controls {
+    grid-template-columns: 1fr;
+  }
+  .panel {
+    grid-template-columns: 160px minmax(0, 1fr);
+  }
+}
+@media (max-width: 680px) {
+  .panel {
+    grid-template-columns: 102px minmax(0, 1fr);
+    min-height: 174px;
+  }
+  .portrait-frame {
+    min-height: 156px;
+  }
+  .pixel-portrait {
+    width: 96px;
+    height: 112px;
+  }
+  .panel p {
+    display: none;
+  }
+  .panel h3 {
+    font-size: 15px;
+  }
+  .unit-type {
+    font-size: 8px;
+  }
+  .panel-actions button {
+    min-height: 30px;
+  }
+}

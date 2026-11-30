@@ -1,0 +1,103 @@
+@media (max-width: 1050px) {
+  .dashboard {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .hint {
+    display: none;
+  }
+  .controls {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .tactics {
+    flex-wrap: wrap;
+  }
+  .tactics > div {
+    flex-basis: 100%;
+  }
+}
+@media (max-width: 680px) {
+  .shell {
+    padding: 12px;
+  }
+  .topbar {
+    padding-bottom: 14px;
+  }
+  .brand strong {
+    font-size: 17px;
+  }
+  .brand-crest {
+    width: 42px;
+    height: 42px;
+  }
+  .icon-button span {
+    display: none;
+  }
+  .icon-button {
+    padding: 7px 11px;
+  }
+  .chapter {
+    font-size: 11px;
+  }
+  .game-heading {
+    padding: 6px 9px;
+  }
+  .phase {
+    font-size: 10px;
+  }
+  .field-label {
+    display: none;
+  }
+  .battle-footer {
+    flex-wrap: wrap;
+  }
+  .primary {
+    width: 100%;
+  }
+  .dashboard {
+    gap: 7px;
+  }
+  .resource,
+  .skill-card {
+    min-height: 70px;
+    padding: 8px;
+    gap: 7px;
+  }
+  .resource-icon,
+  .skill-symbol {
+    width: 35px;
+    height: 35px;
+    font-size: 20px;
+  }
+  .resource strong,
+  .skill-card strong {
+    font-size: 14px;
+  }
+  .resource small,
+  .skill-card small {
+    font-size: 7px;
+  }
+  .controls {
+    grid-template-columns: 1fr;
+  }
+  .panel {
+    min-height: 0;
+  }
+  .section-title > span {
+    display: none;
+  }
+  .tactics {
+    gap: 10px;
+  }
+  .tactics label {
+    flex: 1;
+    min-width: 100%;
+    justify-content: space-between;
+  }
+  .tactics select {
+    width: 55%;
+    min-width: 0;
+  }
+  .site-footer span {
+    display: none;
+  }
+}

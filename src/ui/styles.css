@@ -1,0 +1,251 @@
+:root {
+  font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', system-ui, sans-serif;
+  color: #eee5cf;
+  background: #111b24;
+  font-synthesis: none;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  min-width: 320px;
+  background: radial-gradient(ellipse at 50% 0%, #31414b 0%, #162530 47%, #0d1822 100%);
+}
+button,
+select {
+  font: inherit;
+}
+button {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.47;
+}
+.shell {
+  max-width: 1320px;
+  margin: auto;
+  padding: 22px 25px 40px;
+}
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 0 4px 20px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+.brand-crest {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border: 2px solid #ac8450;
+  background: linear-gradient(135deg, #655039, #2e3540);
+  box-shadow:
+    inset 0 0 0 3px #26333b,
+    0 3px 14px #050d12;
+  color: #f3d18b;
+  font-size: 33px;
+  clip-path: polygon(50% 0, 100% 13%, 100% 76%, 50% 100%, 0 76%, 0 13%);
+}
+.brand small,
+.section-title small,
+.tactics small {
+  display: block;
+  color: #c79c62;
+  font-family: Georgia, serif;
+  font-size: 10px;
+  letter-spacing: 0.24em;
+}
+.brand strong {
+  display: block;
+  margin-top: 2px;
+  color: #fff1d7;
+  font-family: Georgia, 'Malgun Gothic', serif;
+  font-size: 24px;
+  letter-spacing: 0.02em;
+  text-shadow: 0 2px 4px #0008;
+}
+.brand em {
+  font-style: normal;
+  color: #cba363;
+}
+.top-actions {
+  display: flex;
+  gap: 8px;
+}
+.icon-button {
+  min-height: 43px;
+  padding: 8px 14px;
+  border: 1px solid #8a7559;
+  border-radius: 3px;
+  background: linear-gradient(#394551, #26323d);
+  box-shadow:
+    inset 0 1px #ffffff25,
+    0 3px #131d27;
+  color: #f4e2ba;
+}
+.icon-button:hover {
+  background: #465564;
+}
+.icon-button[aria-pressed='true'] {
+  border-color: #f6d797;
+  background: linear-gradient(#ad7b3c, #79512d);
+  color: #fff1cb;
+}
+.icon-button span {
+  margin-left: 6px;
+  font-size: 12px;
+}
+.game-card {
+  overflow: hidden;
+  border: 3px solid #a88959;
+  border-radius: 6px;
+  background: #17242d;
+  box-shadow:
+    0 0 0 4px #3d332c,
+    0 20px 45px #040b1199;
+}
+.game-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  min-height: 45px;
+  padding: 7px 18px;
+  border-bottom: 2px solid #9d8056;
+  background: linear-gradient(#554435, #2c3033);
+  box-shadow: inset 0 1px #d2b28399;
+  color: #f4dcaa;
+}
+.chapter {
+  font-family: Georgia, serif;
+  font-size: 14px;
+  letter-spacing: 0.11em;
+}
+.phase {
+  padding: 4px 12px;
+  border: 1px solid #a18155;
+  border-radius: 2px;
+  background: #19252ba8;
+  color: #f7db9b;
+  font-size: 12px;
+  font-weight: 700;
+}
+.hint {
+  color: #d3c4a5;
+  font-size: 11px;
+}
+.canvas-wrap {
+  position: relative;
+  overflow: hidden;
+}
+.field-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 70px #09121d80,
+    inset 0 -30px 50px #0b1c2080;
+}
+.field-label {
+  position: absolute;
+  bottom: 10px;
+  left: 18px;
+  color: #f7e8c0a1;
+  font-family: Georgia, serif;
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-shadow: 0 2px 3px #152018;
+}
+.field-label span {
+  padding: 0 7px;
+  color: #f2c681;
+}
+#game-canvas {
+  width: 100%;
+  aspect-ratio: 2/1;
+  background: #314657;
+}
+#game-canvas canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+.battle-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  min-height: 78px;
+  padding: 12px 17px;
+  border-top: 2px solid #95744a;
+  background: linear-gradient(#24333a, #1a292f);
+}
+.battle-status {
+  flex: 1;
+  min-width: 0;
+}
+.battle-status p {
+  margin: 0 0 7px;
+  color: #f0e5cd;
+  font-size: 14px;
+}
+.wave-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #aaaea5;
+  font-size: 11px;
+}
+.wave-progress span {
+  min-width: 125px;
+}
+.progress-track,
+.health-track {
+  height: 7px;
+  overflow: hidden;
+  border: 1px solid #4a5960;
+  border-radius: 20px;
+  background: #111c23;
+  box-shadow: inset 0 1px 3px #0008;
+}
+.progress-track {
+  width: 180px;
+}
+.progress-track i,
+.health-track i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, #95673d, #efc46e);
+  box-shadow: 0 0 7px #ffd07980;
+  transition: width 0.2s;
+}
+.primary {
+  min-width: 210px;
+  padding: 13px 17px;
+  border: 1px solid #f6d797;
+  border-radius: 3px;
+  background: linear-gradient(#f6ce80, #c68a43);
+  box-shadow:
+    inset 0 1px #fff3cb,
+    0 4px #7f552e;
+  color: #30251c;
+  font-size: 16px;
+  font-weight: 800;
+  text-shadow: 0 1px #ffe7aa;
+}
+.primary:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+.primary span {
+  margin-left: 12px;
+}

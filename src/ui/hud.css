@@ -1,0 +1,126 @@
+.dashboard {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr 0.85fr 1.25fr;
+  gap: 10px;
+  margin: 16px 0 25px;
+}
+.resource,
+.skill-card {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-height: 82px;
+  padding: 12px 15px;
+  border: 1px solid #65717b;
+  border-radius: 4px;
+  background: linear-gradient(120deg, #2e3d45, #202d35);
+  box-shadow:
+    inset 0 1px #ffffff20,
+    0 5px 14px #070e1570;
+  text-align: left;
+}
+.resource-icon,
+.skill-symbol {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 45px;
+  height: 45px;
+  border: 1px solid #a55b53;
+  border-radius: 3px;
+  background: linear-gradient(140deg, #724442, #382d36);
+  color: #f6c9ac;
+  font-family: Georgia, serif;
+  font-size: 25px;
+}
+.gold-icon {
+  border-color: #b18d50;
+  background: linear-gradient(140deg, #79613c, #3e392e);
+  color: #ffd479;
+}
+.wave-icon {
+  border-color: #7197a0;
+  background: linear-gradient(140deg, #4a6a70, #2b3c45);
+  color: #b9dae0;
+}
+.resource div {
+  min-width: 0;
+  flex: 1;
+}
+.resource small,
+.skill-card small {
+  display: block;
+  color: #a9b3b2;
+  font-family: Georgia, serif;
+  font-size: 9px;
+  letter-spacing: 0.16em;
+}
+.resource strong,
+.skill-card strong {
+  display: block;
+  color: #f6e8cc;
+  font-size: 18px;
+}
+.resource-caption {
+  display: block;
+  color: #adb7b5;
+  font-size: 11px;
+}
+.health-track {
+  width: 100%;
+  margin-top: 7px;
+}
+.health-track i {
+  background: linear-gradient(90deg, #ac4b45, #e9a477);
+}
+.castle-resource button {
+  margin-top: 5px;
+  padding: 3px 8px;
+  border: 1px solid #ad8055;
+  border-radius: 2px;
+  background: #594738;
+  color: #f7ddac;
+  font-size: 10px;
+}
+.castle-resource button:hover:not(:disabled) {
+  background: #795d3e;
+}
+.skill-card {
+  width: 100%;
+  border-color: #679dad;
+  background: linear-gradient(110deg, #294351, #1c323c);
+  color: #dff8fc;
+}
+.skill-card:hover:not(:disabled) {
+  filter: brightness(1.18);
+}
+.skill-symbol {
+  border-color: #80b9c4;
+  background: linear-gradient(#517c91, #2c5366);
+  color: #d7fbff;
+  font-size: 31px;
+}
+.skill-card strong {
+  color: #e3faff;
+}
+.skill-card span span {
+  display: block;
+  color: #b9d3da;
+  font-size: 11px;
+}
+.section-title {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  margin: 0 2px 12px;
+}
+.section-title h2 {
+  margin: 1px 0 0;
+  font-family: Georgia, 'Malgun Gothic', serif;
+  font-size: 22px;
+  color: #f8e7c5;
+}
+.section-title > span {
+  color: #9eaaa7;
+  font-size: 12px;
+}
