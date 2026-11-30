@@ -101,3 +101,53 @@
     display: none;
   }
 }
+
+/* 상단 소형 자원 HUD와 합체 강조 */
+.shell .dashboard {
+  margin: 0 0 16px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.shell .dashboard .resource {
+  min-height: 58px;
+  padding: 6px 10px;
+  gap: 8px;
+}
+.shell .dashboard .resource-icon {
+  width: 28px;
+  height: 28px;
+  font-size: 19px;
+}
+.shell .dashboard strong {
+  font-size: 13px;
+}
+.shell .dashboard .resource-caption,
+.shell .dashboard small {
+  display: none;
+}
+.shell .dashboard button {
+  font-size: 12px;
+  color: #ffe3a4;
+  background: #58452b;
+  border: 1px solid #b3975a;
+  padding: 7px;
+}
+.panel.is-elite {
+  border-color: #ffda77;
+  box-shadow: 0 0 14px #e4b64b55;
+}
+.panel.is-elite .portrait-frame {
+  filter: drop-shadow(0 0 5px #ffcf64);
+}
+.mage-roster {
+  max-height: 100px;
+  overflow: auto;
+  font-size: 12px;
+  line-height: 1.8;
+  color: #c4e6ed;
+}
+@media (max-width: 680px) {
+  .shell .dashboard {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

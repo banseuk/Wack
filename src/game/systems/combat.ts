@@ -1,3 +1,4 @@
+import { FUSION } from '../../data/units';
 import { BALANCE, archerBowPosition, archerPosition } from '../../data/balance';
 import type { GameState, MonsterState, ProjectileState } from '../state/GameState';
 import { chooseTarget } from './targeting';
@@ -23,7 +24,7 @@ export function fireArcher(state: GameState, index: number, nextId: () => number
     x: bow.x,
     y: bow.y,
     targetId: target.id,
-    damage,
+    damage: damage * FUSION.power ** (state.archerTiers[index] ?? 0),
     speed: BALANCE.archer.projectileSpeed,
     kind: 'arrow',
   };
@@ -33,42 +34,6 @@ export function fireArcher(state: GameState, index: number, nextId: () => number
   projectile.vx = (dx / distance) * projectile.speed;
   projectile.vy = (dy / distance) * projectile.speed;
   state.projectiles.push(projectile);
-  return true;
-}
-
-export function fireMage(state: GameState, nextId: () => number): void {
-  if (state.mageCount <= 0) return;
-  const target = chooseTarget(state.monsters, 94, BALANCE.mage.range, 'nearest', state.targetZone);
-  if (!target) return;
-  state.projectiles.push({
-    id: nextId(),
-    x: 109,
-    y: 234,
-    targetId: target.id,
-    damage: BALANCE.mage.damage * state.mageCount,
-    speed: BALANCE.mage.projectileSpeed,
-    kind: 'fireball',
-    impactX: target.x,
-    impactY: target.y,
-  });
-  emitEvent(state, 'magic', 109, 234);
-}
-
-export function activateFrost(state: GameState): boolean {
-  if (state.phase === 'paused' || state.frostCooldownMs > 0 || state.mageCount <= 0) return false;
-  const target = chooseTarget(state.monsters, 170, BALANCE.mage.range, 'nearest', state.targetZone);
-  if (!target) {
-    state.message = '스킬 범위에 적이 없습니다.';
-    return false;
-  }
-  state.frostCooldownMs = BALANCE.frost.cooldownMs;
-  for (const monster of state.monsters) {
-    if (monster.health <= 0 || Math.abs(monster.x - target.x) > BALANCE.frost.radius) continue;
-    monster.slowMs = BALANCE.frost.slowMs;
-    damageMonster(state, monster, BALANCE.frost.damage);
-  }
-  emitEvent(state, 'frost', target.x, target.y);
-  state.message = '빙결 폭풍 발동!';
   return true;
 }
 
@@ -173,7 +138,7 @@ function firstArrowHit(
   return first;
 }
 
-function damageMonster(state: GameState, monster: MonsterState, damage: number): void {
+export function damageMonster(state: GameState, monster: MonsterState, damage: number): void {
   if (monster.health <= 0) return;
   monster.health = Math.max(0, monster.health - damage);
   monster.hitFlashMs = 110;

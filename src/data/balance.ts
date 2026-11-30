@@ -24,7 +24,6 @@ export const BALANCE = {
   },
   mage: {
     initialCount: 1,
-    maxCount: 3,
     purchaseCost: 115,
     damage: 24,
     radius: 64,

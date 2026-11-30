@@ -1,3 +1,5 @@
+import { ELEMENTS, ELEMENT_IDS } from '../../data/units';
+import { fuseArchers, fuseMages } from './fusion';
 import { BALANCE } from '../../data/balance';
 import type { GameState } from '../state/GameState';
 import { emitEvent } from './events';
@@ -31,15 +33,17 @@ export function upgradeCastle(state: GameState): boolean {
 }
 
 export function buyArcher(state: GameState): boolean {
-  const cost = archerCost(state.archerCount);
+  const cost = archerCost(state.archersRecruited);
   if (state.gold < cost) {
     state.message = '골드가 부족합니다.';
     return false;
   }
   state.gold -= cost;
-  state.archerCount += 1;
+  state.archersRecruited += 1;
+  state.archerTiers.push(0);
   state.archerAttackTimersMs.push(BALANCE.archer.attackIntervalMs / BALANCE.archer.squadSize);
   state.message = '궁수 1명이 증원되었습니다.';
+  fuseArchers(state);
   emitEvent(state, 'gold', BALANCE.castleX, BALANCE.groundY - 76, -cost);
   return true;
 }
@@ -57,15 +61,22 @@ export function upgradeArcherDamage(state: GameState): boolean {
   return true;
 }
 
-export function buyMage(state: GameState): boolean {
-  if (state.mageCount >= BALANCE.mage.maxCount) return false;
+export function buyMage(state: GameState, random: () => number = Math.random): boolean {
   if (state.gold < BALANCE.mage.purchaseCost) {
     state.message = '골드가 부족합니다.';
     return false;
   }
   state.gold -= BALANCE.mage.purchaseCost;
-  state.mageCount += 1;
-  state.message = '화염 마법사가 합류했습니다.';
+  const element =
+    ELEMENT_IDS[Math.min(ELEMENT_IDS.length - 1, Math.floor(random() * ELEMENT_IDS.length))]!;
+  state.mages.push({
+    element,
+    tier: 0,
+    attackTimerMs: 0,
+    skillTimerMs: ELEMENTS[element].intervalMs,
+  });
+  state.message = ELEMENTS[element].name + ' 마법사가 합류했습니다.';
+  fuseMages(state);
   emitEvent(state, 'magic', 164, 249);
   return true;
 }

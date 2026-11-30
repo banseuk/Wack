@@ -1,3 +1,4 @@
+import type { Element } from '../../data/units';
 import type { MonsterKind, TargetMode } from '../../data/balance';
 
 export type GamePhase = 'idle' | 'wave' | 'paused';
@@ -26,6 +27,7 @@ export interface ProjectileState {
   damage: number;
   speed: number;
   kind?: 'arrow' | 'fireball';
+  element?: Element;
   vx?: number;
   vy?: number;
   impactX?: number;
@@ -40,7 +42,18 @@ export interface GameEvent {
   value?: number;
 }
 
+export interface MageState {
+  element: Element;
+  tier: number;
+  attackTimerMs: number;
+  skillTimerMs: number;
+}
+
 export interface GameState {
+  autoWave: boolean;
+  archerTiers: number[];
+  archersRecruited: number;
+  mages: MageState[];
   phase: GamePhase;
   timeScale: 1 | 2;
   pausedFrom: 'idle' | 'wave';
@@ -57,8 +70,6 @@ export interface GameState {
   guardianHealth: number;
   guardianMaxHealth: number;
   guardianAttackTimerMs: number;
-  mageAttackTimerMs: number;
-  frostCooldownMs: number;
   waveTotal: number;
   waveDefeated: number;
   elapsedMs: number;

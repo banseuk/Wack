@@ -4,7 +4,9 @@
     {
       "label": "게임 개발 서버",
       "type": "shell",
-      "command": "npm run dev -- --host 127.0.0.1 --port 4187 --strictPort",
+      "command": "npm run dev",
+      "runOptions": { "instanceLimit": 1 },
+      "presentation": { "panel": "dedicated", "reveal": "always" },
       "options": {
         "cwd": "${workspaceFolder}"
       },

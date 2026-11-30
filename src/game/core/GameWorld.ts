@@ -1,3 +1,5 @@
+import { MONSTER_DEPTH } from '../../data/units';
+import { updateMagic } from '../systems/magic';
 import {
   BALANCE,
   waveAirCount,
@@ -15,15 +17,15 @@ import {
   upgradeCastle,
 } from '../systems/economy';
 import {
-  activateFrost,
   fireArcher,
-  fireMage,
   moveMonsters,
   moveProjectiles,
   removeDefeatedMonsters,
   updateGuardian,
 } from '../systems/combat';
 import { emitEvent } from '../systems/events';
+
+import { createInitialState } from '../state/initialState';
 
 type Listener = (state: GameState) => void;
 
@@ -39,40 +41,7 @@ export class GameWorld {
 
   constructor(random: () => number = Math.random) {
     this.random = random;
-    this.state = {
-      phase: 'idle',
-      timeScale: 1,
-      pausedFrom: 'idle',
-      clearedWave: 0,
-      activeWave: null,
-      gold: BALANCE.initialGold,
-      castleHealth: BALANCE.castleHealth,
-      castleMaxHealth: BALANCE.castleHealth,
-      castleLevel: 1,
-      archerCount: BALANCE.archer.initialCount,
-      archerAttackTimersMs: Array.from(
-        { length: BALANCE.archer.initialCount },
-        (_, index) => (index * BALANCE.archer.attackIntervalMs) / BALANCE.archer.squadSize,
-      ),
-      archerDamageLevel: 0,
-      mageCount: BALANCE.mage.initialCount,
-      guardianHealth: BALANCE.guardian.initialHealth,
-      guardianMaxHealth: BALANCE.guardian.initialHealth,
-      guardianAttackTimerMs: 0,
-      mageAttackTimerMs: 0,
-      frostCooldownMs: 0,
-      waveTotal: 0,
-      waveDefeated: 0,
-      elapsedMs: 0,
-      events: [],
-      nextEventId: 1,
-      targetMode: 'nearest',
-      targetZone: { start: 300, end: 620 },
-      monsters: [],
-      projectiles: [],
-      waveRemainingToSpawn: 0,
-      message: '자동 사냥 중 · 웨이브를 시작할 수 있습니다.',
-    };
+    this.state = createInitialState();
   }
 
   subscribe(listener: Listener): () => void {
@@ -86,6 +55,13 @@ export class GameWorld {
   }
 
   private getId = (): number => this.nextEntityId++;
+
+  toggleAutoWave(): void {
+    if (this.state.phase === 'paused') return;
+    this.state.autoWave = !this.state.autoWave;
+    if (this.state.autoWave && this.state.phase === 'idle') this.startWave();
+    this.notify();
+  }
 
   startWave(): boolean {
     if (this.state.phase !== 'idle') return false;
@@ -137,12 +113,14 @@ export class GameWorld {
   }
 
   buyArcher(): boolean {
+    if (this.state.phase === 'paused') return false;
     const success = buyArcher(this.state);
     this.notify();
     return success;
   }
 
   upgradeArcherDamage(): boolean {
+    if (this.state.phase === 'paused') return false;
     const success = upgradeArcherDamage(this.state);
     this.notify();
     return success;
@@ -150,7 +128,7 @@ export class GameWorld {
 
   buyMage(): boolean {
     if (this.state.phase === 'paused') return false;
-    const success = buyMage(this.state);
+    const success = buyMage(this.state, this.random);
     this.notify();
     return success;
   }
@@ -169,12 +147,6 @@ export class GameWorld {
     return success;
   }
 
-  activateFrost(): boolean {
-    const success = activateFrost(this.state);
-    this.notify();
-    return success;
-  }
-
   update(deltaMs: number): void {
     if (this.state.phase === 'paused') return;
     const delta = Math.min(deltaMs, 100);
@@ -187,7 +159,6 @@ export class GameWorld {
   private advance(delta: number): void {
     this.state.elapsedMs += delta;
     this.updateSpawning(delta);
-    this.state.frostCooldownMs = Math.max(0, this.state.frostCooldownMs - delta);
     for (let index = 0; index < this.state.archerCount; index += 1) {
       const remaining = (this.state.archerAttackTimersMs[index] ?? 0) - delta;
       this.state.archerAttackTimersMs[index] =
@@ -195,11 +166,7 @@ export class GameWorld {
           ? BALANCE.archer.attackIntervalMs
           : Math.max(0, remaining);
     }
-    this.state.mageAttackTimerMs -= delta;
-    if (this.state.mageAttackTimerMs <= 0) {
-      fireMage(this.state, this.getId);
-      this.state.mageAttackTimerMs = BALANCE.mage.attackIntervalMs;
-    }
+    updateMagic(this.state, delta, this.getId);
     moveProjectiles(this.state, delta);
     updateGuardian(this.state, delta);
     const castleDestroyed = moveMonsters(this.state, delta);
@@ -242,11 +209,12 @@ export class GameWorld {
   private spawnMonster(kind: MonsterKind, wave: number): void {
     const template = BALANCE.monster[kind];
     const health = Math.ceil(template.health * (1 + wave * BALANCE.wave.healthGrowth));
+    const lane = Math.floor(this.random() * MONSTER_DEPTH.lanes);
     const monster: MonsterState = {
       id: this.getId(),
       kind,
-      x: BALANCE.spawnX,
-      y: kind === 'air' ? BALANCE.airY : BALANCE.groundY,
+      x: BALANCE.spawnX - lane * MONSTER_DEPTH.horizontalSpacing,
+      y: (kind === 'air' ? BALANCE.airY : BALANCE.groundY) + (lane - 2) * MONSTER_DEPTH.spacing,
       health,
       maxHealth: health,
       speed:
@@ -272,9 +240,11 @@ export class GameWorld {
     this.idleGroupTimer = BALANCE.idle.groupIntervalMs;
     this.state.message = `${wave} 웨이브 완료 · 보상 +${reward}G`;
     emitEvent(this.state, 'gold', 500, 155, reward);
+    if (this.state.autoWave) this.startWave();
   }
 
   private failWave(): void {
+    this.state.autoWave = false;
     const failedWave = this.state.activeWave ?? 1;
     const previousWave = Math.max(1, failedWave - 1);
     this.state.clearedWave = previousWave - 1;

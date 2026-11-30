@@ -102,18 +102,18 @@ export function drawArcher(
   if (shooting) block(g, 0xf8e8bb, x + 14, y - 19 + bob, 11, 2);
 }
 
-export function drawMage(g: Graphics, x: number, y: number, time: number): void {
+export function drawMage(g: Graphics, x: number, y: number, time: number, color = 0xf29043): void {
   const bob = Math.round(Math.sin(time * 0.004) * 2);
-  g.fillStyle(0xd86136, 0.18).fillCircle(x + 10, y - 37 + bob, 20);
+  g.fillStyle(color, 0.18).fillCircle(x + 10, y - 37 + bob, 20);
   block(g, 0x522e39, x - 11, y - 20 + bob, 22, 26);
-  block(g, 0x9f3c36, x - 8, y - 19 + bob, 17, 22);
+  block(g, color, x - 8, y - 19 + bob, 17, 22);
   block(g, 0xe2a44e, x - 4, y - 17 + bob, 5, 20);
   block(g, 0xb96a45, x - 2, y - 32 + bob, 11, 12);
   block(g, 0x8d392d, x - 5, y - 36 + bob, 15, 8);
-  block(g, 0xd7783e, x + 3, y - 39 + bob, 8, 5);
+  block(g, color, x + 3, y - 39 + bob, 8, 5);
   block(g, 0xdec28d, x - 10, y - 17 + bob, 4, 5);
   block(g, 0x6d463b, x + 13, y - 36 + bob, 3, 42);
-  block(g, 0xf4b85a, x + 11, y - 40 + bob, 7, 9);
+  block(g, color, x + 11, y - 40 + bob, 7, 9);
   block(g, 0xffe4a4, x + 13, y - 43 + bob, 3, 7);
 }
 

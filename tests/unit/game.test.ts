@@ -1,3 +1,4 @@
+import { updateMagic } from '../../src/game/systems/magic';
 import { describe, expect, it } from 'vitest';
 import { BALANCE, airRatioForWave, waveAirCount } from '../../src/data/balance';
 import { GameWorld } from '../../src/game/core/GameWorld';
@@ -36,7 +37,7 @@ describe('wave composition', () => {
 });
 
 describe('new defenders and spell', () => {
-  it('upgrades the castle and fills no more than three hero slots', () => {
+  it('upgrades the castle and recruits beyond three mages', () => {
     const world = new GameWorld();
     expect(world.upgradeCastle()).toBe(true);
     expect(world.state.castleLevel).toBe(2);
@@ -44,10 +45,9 @@ describe('new defenders and spell', () => {
     world.state.gold = 500;
     expect(world.buyMage()).toBe(true);
     expect(world.buyMage()).toBe(true);
-    const gold = world.state.gold;
-    expect(world.buyMage()).toBe(false);
-    expect(world.state.mageCount).toBe(BALANCE.mage.maxCount);
-    expect(world.state.gold).toBe(gold);
+    expect(world.buyMage()).toBe(true);
+    expect(world.state.mageCount).toBe(4);
+    expect(world.state.gold).toBe(500 - 3 * BALANCE.mage.purchaseCost);
   });
 
   it('blocks a ground enemy and knocks it back before it reaches the castle', () => {
@@ -89,10 +89,11 @@ describe('new defenders and spell', () => {
         gold: 9,
       },
     ];
-    expect(world.activateFrost()).toBe(true);
+    world.state.mages = [{ element: 'ice', tier: 0, attackTimerMs: 2000, skillTimerMs: 100 }];
+    updateMagic(world.state, 100, () => 100);
     expect(world.state.monsters[0]?.health).toBe(100 - BALANCE.frost.damage);
     expect(world.state.monsters[0]?.slowMs).toBe(BALANCE.frost.slowMs);
-    expect(world.activateFrost()).toBe(false);
+    updateMagic(world.state, 100, () => 100);
     expect(world.state.monsters[0]?.health).toBe(100 - BALANCE.frost.damage);
   });
 

@@ -1,3 +1,4 @@
+import { ELEMENTS, magePosition } from '../../data/units';
 import Phaser from 'phaser';
 import { BALANCE, archerPosition } from '../../data/balance';
 import type { SoundEngine } from '../../audio/SoundEngine';
@@ -65,6 +66,10 @@ export class BattleScene extends Phaser.Scene {
     }
     for (let index = state.archerCount - 1; index >= 0; index -= 1) {
       const { x, y } = archerPosition(index);
+      if ((state.archerTiers[index] ?? 0) > 0) {
+        g.lineStyle(3, 0xffdc75, 0.9).strokeEllipse(x, y - 18, 34, 48);
+        g.fillStyle(0xffdc75).fillTriangle(x - 7, y - 44, x + 7, y - 44, x, y - 54);
+      }
       drawArcher(
         g,
         x,
@@ -73,15 +78,17 @@ export class BattleScene extends Phaser.Scene {
         (state.archerAttackTimersMs[index] ?? 0) > 850,
       );
     }
-    const heroSlots = [
-      [94, 272],
-      [144, 234],
-      [191, 194],
-    ] as const;
-    for (let index = 0; index < state.mageCount; index += 1) {
-      const slot = heroSlots[index];
-      if (slot) drawMage(g, slot[0], slot[1], state.elapsedMs + index * 250);
-    }
+    state.mages.forEach((mage, index) => {
+      const { x, y } = magePosition(index);
+      drawMage(g, x, y, state.elapsedMs + index * 250, ELEMENTS[mage.element].color);
+      g.fillStyle(ELEMENTS[mage.element].color, 0.9).fillCircle(x + 15, y - 34, 6);
+      g.lineStyle(
+        mage.tier > 0 ? 3 : 1,
+        mage.tier > 0 ? 0xffdc75 : ELEMENTS[mage.element].color,
+      ).strokeEllipse(x, y - 20, 34, 49);
+      if (mage.tier > 0)
+        g.fillStyle(0xffdc75).fillTriangle(x - 7, y - 47, x + 7, y - 47, x, y - 57);
+    });
     drawGuardian(
       g,
       BALANCE.guardian.blockX,
@@ -98,11 +105,17 @@ export class BattleScene extends Phaser.Scene {
         3,
       );
     }
-    for (const monster of state.monsters) drawMonster(g, monster, state.elapsedMs);
+    for (const monster of [...state.monsters].sort((a, b) => a.y - b.y || a.id - b.id)) {
+      drawMonster(g, monster, state.elapsedMs);
+    }
     for (const projectile of state.projectiles) {
       if (projectile.kind === 'fireball') {
         g.fillStyle(0xd35a32, 0.28).fillCircle(projectile.x - 5, projectile.y, 13);
-        g.fillStyle(0xf29043).fillCircle(projectile.x, projectile.y, 8);
+        g.fillStyle(ELEMENTS[projectile.element ?? 'fire'].color).fillCircle(
+          projectile.x,
+          projectile.y,
+          8,
+        );
         g.fillStyle(0xffe7a6).fillCircle(projectile.x + 2, projectile.y - 2, 4);
       } else {
         const angle = Math.atan2(projectile.vy ?? 0, projectile.vx ?? 1);

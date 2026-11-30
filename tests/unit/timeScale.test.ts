@@ -27,8 +27,8 @@ describe('game speed', () => {
     const fast = new GameWorld(() => 0.5);
     normal.startWave();
     fast.startWave();
-    normal.state.frostCooldownMs = 3000;
-    fast.state.frostCooldownMs = 3000;
+    normal.state.mages[0]!.skillTimerMs = 3000;
+    fast.state.mages[0]!.skillTimerMs = 3000;
     fast.toggleTimeScale();
 
     for (let tick = 0; tick < 20; tick += 1) {
@@ -39,7 +39,7 @@ describe('game speed', () => {
 
     expect(fast.state.timeScale).toBe(2);
     expect(fast.state.elapsedMs).toBe(normal.state.elapsedMs);
-    expect(fast.state.frostCooldownMs).toBe(normal.state.frostCooldownMs);
+    expect(fast.state.mages).toEqual(normal.state.mages);
     expect(fast.state.waveRemainingToSpawn).toBe(normal.state.waveRemainingToSpawn);
     expect(fast.state.monsters).toEqual(normal.state.monsters);
     expect(fast.state.projectiles).toEqual(normal.state.projectiles);
