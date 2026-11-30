@@ -1,0 +1,187 @@
+/* 전장 안 소형 HUD와 하단 뽑기·강화 버튼 바 */
+.canvas-wrap {
+  position: relative;
+}
+.field-hud {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  right: 120px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  pointer-events: none;
+}
+.hud-chip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 7px;
+  border: 2px solid #d5a75ecc;
+  background: #151b26cc;
+  color: var(--cream);
+  font-size: 11px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.hud-chip > span:first-child {
+  color: var(--bright);
+}
+.hud-castle > span:first-child {
+  color: var(--ember);
+}
+.hud-castle .health-track {
+  width: 56px;
+  height: 7px;
+  border-width: 1px;
+}
+.hud-gold b {
+  color: var(--bright);
+}
+.hud-phase:empty {
+  display: none;
+}
+.field-tools {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  gap: 4px;
+}
+.hud-button {
+  padding: 3px 7px;
+  border: 2px solid #d5a75ecc;
+  background: #151b26cc;
+  color: var(--bright);
+  font-size: 11px;
+  cursor: pointer;
+}
+.hud-button[aria-pressed='true'] {
+  background: #58452bdd;
+}
+.action-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 10px;
+  border-top: 2px solid #95744a;
+  background: var(--ink);
+}
+.action-group {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 5px;
+}
+.action-group small {
+  color: var(--steel);
+  font-size: 10px;
+  white-space: nowrap;
+}
+.action-group button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 36px;
+  padding: 5px 8px;
+  border: 2px solid var(--gold);
+  background: var(--slate);
+  color: var(--bright);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.mage-actions button {
+  background: #542d39;
+}
+.defense-actions button {
+  background: #314752;
+}
+
+/* 가로로 눕힌 휴대폰: 전장을 화면에 맞추고 버튼 바를 하단에 고정 */
+@media (orientation: landscape) and (max-height: 560px) {
+  .shell {
+    padding: 0;
+  }
+  .topbar {
+    display: none;
+  }
+  .game-card {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    border-width: 0;
+    box-shadow: none;
+  }
+  .canvas-wrap {
+    flex: 1;
+    min-height: 0;
+  }
+  #game-canvas {
+    height: 100%;
+    aspect-ratio: auto;
+  }
+  .game-card {
+    position: relative;
+  }
+  .battle-footer {
+    position: absolute;
+    right: 6px;
+    bottom: 50px;
+    min-height: 0;
+    padding: 0;
+    gap: 6px;
+    border: 0;
+    background: none;
+  }
+  .battle-status {
+    display: none;
+  }
+  .battle-footer .primary,
+  .battle-footer .icon-button {
+    min-width: 0;
+    width: auto;
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+  .action-bar {
+    flex-wrap: nowrap;
+    gap: 6px;
+    padding: 4px 6px calc(4px + env(safe-area-inset-bottom));
+  }
+  .action-group {
+    gap: 3px;
+  }
+  .action-group small {
+    display: none;
+  }
+  .action-group button {
+    min-height: 32px;
+    padding: 3px 5px;
+    font-size: 11px;
+  }
+  .hud-chip,
+  .hud-button {
+    padding: 2px 5px;
+    font-size: 10px;
+  }
+}
+@media (max-width: 680px) and (orientation: portrait) {
+  .field-hud {
+    right: 6px;
+    top: 30px;
+  }
+  .action-group {
+    flex-basis: 100%;
+    min-width: 0;
+  }
+  .action-group button {
+    min-width: 0;
+    padding: 4px;
+    font-size: 11px;
+    white-space: normal;
+  }
+  .field-hud .hud-phase {
+    display: none;
+  }
+}

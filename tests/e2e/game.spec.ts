@@ -6,7 +6,8 @@ test('shows the initial state and starts a wave', async ({ page }) => {
   await expect(page.getByRole('button', { name: /일시정지/ })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: /궁수 부대 ARCHER/ })).toBeVisible();
   await expect(page.getByRole('heading', { name: /속성 마법사 MAGE/ })).toBeVisible();
-  await expect(page.locator('.pixel-portrait')).toHaveCount(3);
+  await expect(page.locator('.pixel-portrait')).toHaveCount(0);
+  await expect(page.locator('.pixel-emblem')).toHaveCount(2);
   await expect(page.locator('#game-canvas canvas')).toBeVisible();
   await expect(page.getByText('자동 사냥 · 성 무적')).toBeVisible();
   await expect(page.getByText('120 G')).toBeVisible();
@@ -35,17 +36,25 @@ test('can buy an archer and toggle double speed', async ({ page }) => {
 
 test('can recruit a mage and toggle sound', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: '마법사 뽑기 · 115 G' }).click();
+  await page.getByRole('button', { name: '랜덤 마법사 뽑기 · 115 G' }).click();
   await expect(page.getByText('5 G', { exact: true })).toBeVisible();
   await expect(page.getByText('배치 2명')).toBeVisible();
   await page.getByRole('button', { name: '소리 끄기' }).click();
   await expect(page.getByRole('button', { name: '소리 켜기' })).toBeVisible();
 });
 
+test('offers separate archer power and attack-speed upgrades', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: '파워 강화 · 90 G' })).toBeVisible();
+  await page.getByRole('button', { name: '공속 강화 · 80 G' }).click();
+  await expect(page.getByText('40 G', { exact: true })).toBeVisible();
+  await expect(page.locator('[data-attack-speed]')).toContainText('Lv1');
+});
+
 test('can grow the castle and see its new health', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: '성 강화 · 100 G' }).click();
-  await expect(page.getByText('성 체력 200/200')).toBeVisible();
+  await expect(page.locator('[data-hp]')).toHaveText('200/200');
   await expect(page.getByText('20 G', { exact: true })).toBeVisible();
   await expect(page.locator('[data-castle-level]')).toHaveText('2');
 });
@@ -65,17 +74,29 @@ test('auto challenge permits upgrades and has no manual frost control', async ({
   await expect(page.locator('[data-phase]')).toHaveText('1 웨이브 진행 중');
 });
 
-test('compact resources remain above the battlefield on desktop and mobile', async ({ page }) => {
-  for (const width of [1280, 390]) {
-    await page.setViewportSize({ width, height: 900 });
+test('castle status sits inside the battlefield and actions sit below it', async ({ page }) => {
+  for (const [width, height] of [
+    [1280, 900],
+    [390, 844],
+    [844, 390],
+  ] as const) {
+    await page.setViewportSize({ width, height });
     await page.goto('/');
-    const hud = await page.locator('.dashboard').boundingBox();
-    const field = await page.locator('.game-card').boundingBox();
-    expect(hud!.y + hud!.height).toBeLessThan(field!.y);
+    const field = (await page.locator('.canvas-wrap').boundingBox())!;
+    const hud = (await page.locator('.field-hud').boundingBox())!;
+    const actions = (await page.locator('.action-bar').boundingBox())!;
+    expect(hud.y).toBeGreaterThanOrEqual(field.y);
+    expect(hud.y + hud.height).toBeLessThan(field.y + field.height);
+    expect(actions.y).toBeGreaterThanOrEqual(field.y + field.height - 1);
+    await expect(page.locator('.dashboard')).toHaveCount(0);
     await expect(page.locator('[data-castle-upgrade]')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       width,
     );
-    await page.screenshot({ path: `test-results/hud-${width}.png`, fullPage: true });
+    if (height < width && height < 500) {
+      // 가로 휴대폰: 버튼 바가 첫 화면 하단에 보인다.
+      expect(actions.y + actions.height).toBeLessThanOrEqual(height + 1);
+      await expect(page.locator('[data-mage-buy]')).toBeInViewport();
+    }
   }
 });

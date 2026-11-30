@@ -1,7 +1,9 @@
 import { MONSTER_DEPTH } from '../../data/units';
+import { SPECIES, monsterGoldMultiplier, newSpeciesAt, pickSpecies } from '../../data/monsters';
 import { updateMagic } from '../systems/magic';
 import {
   BALANCE,
+  archerAttackInterval,
   waveAirCount,
   waveMonsterCount,
   waveSpawnInterval,
@@ -14,6 +16,7 @@ import {
   buyMage,
   recruitGuardian,
   upgradeArcherDamage,
+  upgradeArcherSpeed,
   upgradeCastle,
 } from '../systems/economy';
 import {
@@ -76,7 +79,10 @@ export class GameWorld {
     this.state.projectiles = [];
     this.spawnTimer = 0;
     this.idleGroupRemaining = 0;
-    this.state.message = `${wave} 웨이브 시작!`;
+    const newcomer = newSpeciesAt(wave);
+    this.state.message = newcomer
+      ? `${wave} 웨이브 시작! 새로운 적 등장: ${newcomer}`
+      : `${wave} 웨이브 시작!`;
     emitEvent(this.state, 'wave', 500, 180);
     this.notify();
     return true;
@@ -126,6 +132,13 @@ export class GameWorld {
     return success;
   }
 
+  upgradeArcherSpeed(): boolean {
+    if (this.state.phase === 'paused') return false;
+    const success = upgradeArcherSpeed(this.state);
+    this.notify();
+    return success;
+  }
+
   buyMage(): boolean {
     if (this.state.phase === 'paused') return false;
     const success = buyMage(this.state, this.random);
@@ -163,7 +176,7 @@ export class GameWorld {
       const remaining = (this.state.archerAttackTimersMs[index] ?? 0) - delta;
       this.state.archerAttackTimersMs[index] =
         remaining <= 0 && fireArcher(this.state, index, this.getId)
-          ? BALANCE.archer.attackIntervalMs
+          ? archerAttackInterval(this.state.archerSpeedLevel)
           : Math.max(0, remaining);
     }
     updateMagic(this.state, delta, this.getId);
@@ -208,20 +221,26 @@ export class GameWorld {
 
   private spawnMonster(kind: MonsterKind, wave: number): void {
     const template = BALANCE.monster[kind];
-    const health = Math.ceil(template.health * (1 + wave * BALANCE.wave.healthGrowth));
+    const species = pickSpecies(kind, wave, this.random());
+    const stats = SPECIES[species];
+    const health = Math.ceil(
+      template.health * stats.health * (1 + wave * BALANCE.wave.healthGrowth),
+    );
     const lane = Math.floor(this.random() * MONSTER_DEPTH.lanes);
     const monster: MonsterState = {
       id: this.getId(),
       kind,
+      species,
       x: BALANCE.spawnX - lane * MONSTER_DEPTH.horizontalSpacing,
       y: (kind === 'air' ? BALANCE.airY : BALANCE.groundY) + (lane - 2) * MONSTER_DEPTH.spacing,
       health,
       maxHealth: health,
       speed:
         template.speed *
+        stats.speed *
         (wave === 0 ? 1 : BALANCE.wave.speedMultiplier * (1 + wave * BALANCE.wave.speedGrowth)),
-      damage: template.damage,
-      gold: template.gold,
+      damage: Math.round(template.damage * stats.damage),
+      gold: Math.round(template.gold * stats.gold * monsterGoldMultiplier(wave)),
     };
     this.state.monsters.push(monster);
   }

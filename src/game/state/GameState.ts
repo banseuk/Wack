@@ -1,4 +1,5 @@
 import type { Element } from '../../data/units';
+import type { MonsterSpecies } from '../../data/monsters';
 import type { MonsterKind, TargetMode } from '../../data/balance';
 
 export type GamePhase = 'idle' | 'wave' | 'paused';
@@ -6,6 +7,7 @@ export type GamePhase = 'idle' | 'wave' | 'paused';
 export interface MonsterState {
   id: number;
   kind: MonsterKind;
+  species?: MonsterSpecies;
   x: number;
   y: number;
   health: number;
@@ -36,10 +38,12 @@ export interface ProjectileState {
 
 export interface GameEvent {
   id: number;
-  type: 'arrow' | 'magic' | 'hit' | 'kill' | 'gold' | 'guard' | 'frost' | 'wave' | 'castle';
+  type:
+    'arrow' | 'cast' | 'magic' | 'skill' | 'hit' | 'kill' | 'gold' | 'guard' | 'wave' | 'castle';
   x: number;
   y: number;
   value?: number;
+  element?: Element;
 }
 
 export interface MageState {
@@ -66,6 +70,7 @@ export interface GameState {
   archerCount: number;
   archerAttackTimersMs: number[];
   archerDamageLevel: number;
+  archerSpeedLevel: number;
   mageCount: number;
   guardianHealth: number;
   guardianMaxHealth: number;

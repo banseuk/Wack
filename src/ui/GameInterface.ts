@@ -1,9 +1,14 @@
 import { ELEMENTS, FUSION } from '../data/units';
-import { BALANCE } from '../data/balance';
 import type { SoundEngine } from '../audio/SoundEngine';
 import type { GameWorld } from '../game/core/GameWorld';
-import { archerCost, castleUpgradeCost, damageUpgradeCost } from '../game/systems/economy';
-import { pixelPortrait } from './pixelArt';
+import { BALANCE, archerAttackInterval } from '../data/balance';
+import {
+  archerCost,
+  castleUpgradeCost,
+  damageUpgradeCost,
+  speedUpgradeCost,
+} from '../game/systems/economy';
+import { INTERFACE_MARKUP } from './interfaceMarkup';
 
 function required<T extends Element>(root: Element, selector: string): T {
   const element = root.querySelector<T>(selector);
@@ -12,38 +17,14 @@ function required<T extends Element>(root: Element, selector: string): T {
 }
 
 export function createInterface(root: HTMLElement, world: GameWorld, sound: SoundEngine): void {
-  root.innerHTML = `
-    <main class="shell">
-      <header class="topbar">
-        <div class="brand"><span class="brand-crest">♜</span><div><small>THE LAST KEEP</small><strong>성 방어 <em>·</em> 황혼의 전선</strong></div></div>
-        <div class="top-actions"><button class="icon-button" data-sound aria-label="소리 끄기">♪ <span>소리 켜짐</span></button><button class="icon-button" data-speed aria-pressed="false"><b data-speed-value>X1</b> <span>배속</span></button></div>
-      </header>
-      <section class="dashboard" aria-label="성 상태 및 전투 조작">
-        <div class="resource castle-resource"><span class="resource-icon">♥</span><div><small>CASTLE · LV <span data-castle-level></span></small><strong>성 체력 <span data-hp></span></strong><div class="health-track"><i data-hp-bar></i></div></div></div>
-        <div class="resource"><span class="resource-icon gold-icon">◆</span><div><small>TREASURY</small><strong data-gold></strong><span class="resource-caption">보유 골드</span></div></div>
-        <div class="resource"><span class="resource-icon wave-icon">⚑</span><div><small>CAMPAIGN</small><strong><span data-wave></span> 웨이브</strong><span class="resource-caption">다음 도전</span></div></div>
-        <div class="resource"><span class="resource-icon">♜</span><button data-castle-upgrade></button></div>
-      </section>
-      <section class="game-card" aria-label="전투 화면">
-        <div class="game-heading"><span class="chapter">⚔ &nbsp; 왕국의 마지막 보루</span><span class="phase" data-phase></span><span class="hint">지상 경로 · 공중 몬스터 20웨이브부터</span></div>
-        <div class="canvas-wrap"><div id="game-canvas"></div><div class="field-vignette"></div><div class="field-label">THE DUSK FRONTIER <span>◆</span> WESTERN KEEP</div></div>
-        <div class="battle-footer"><div class="battle-status"><p role="status" data-message></p><div class="wave-progress"><span data-progress-label>다음 공격을 준비하세요</span><div class="progress-track"><i data-progress></i></div></div></div><button class="icon-button" data-auto aria-pressed="false">자동 도전 OFF</button><button class="primary" data-start>웨이브 시작 <span>➜</span></button></div>
-      </section>
-      <section class="section-title"><div><small>DEFENSE PARTY</small><h2>수비대 편성</h2></div><span>전장의 영웅들을 성장시키세요</span></section>
-      <section class="controls" aria-label="전투 설정 및 강화">
-        <article class="panel archer-panel"><div class="portrait-frame">${pixelPortrait('archer')}</div><div class="unit-detail"><div class="panel-top"><span class="unit-mark">➶</span><span class="unit-type">RANGED · PHYSICAL</span></div><h3>궁수 부대 <span>ARCHER</span></h3><p>같은 등급 5명 → 더 강력한 상위 궁수 1명</p><div class="unit-stat"><span>배치 <b data-archers></b>명</span><span>공격력 <b data-damage></b></span></div><div class="formation" data-formation></div><div class="unit-gauge"><span>합체 진행</span><div class="health-track"><i data-formation-bar></i></div></div><div class="panel-actions"><button data-buy></button><button data-upgrade></button></div></div></article>
-        <article class="panel mage-panel"><div class="portrait-frame">${pixelPortrait('mage', 'ready', true)}</div><div class="unit-detail"><div class="panel-top"><span class="unit-mark">✦</span><span class="unit-type">ELEMENTAL · AUTO</span></div><h3>속성 마법사 <span>MAGE</span></h3><p>물 · 불 · 전기 · 땅 · 얼음 뽑기 · 각각 20%</p><div class="unit-stat"><span>배치 <b data-mages></b>명</span><span>총 기본 피해 <b data-mage-damage></b></span></div><div class="mage-roster" data-mage-roster></div><p>같은 속성·등급 5명 자동 합체 · 스킬 자동 시전</p><div class="panel-actions"><button data-mage-buy></button></div></div></article>
-        <article class="panel guard-panel"><div class="portrait-frame" data-guardian-portrait>${pixelPortrait('guardian')}</div><div class="unit-detail"><div class="panel-top"><span class="unit-mark">♜</span><span class="unit-type">FRONTLINE · DEFENSE</span></div><h3>수호기사 <span>GUARDIAN</span></h3><p>성문 앞에서 적을 막고 밀어냅니다.</p><div class="unit-stat"><span>전선 체력 <b data-guardian></b></span><span>넉백 <b>24</b></span></div><div class="unit-gauge"><span>수호 의지</span><div class="health-track"><i data-guardian-bar></i></div></div><div class="panel-actions"><button data-recruit></button></div></div></article>
-      </section>
-      <section class="tactics"><div><small>TACTICAL COMMAND</small><strong>궁수 공격 지시</strong></div><label>공격 모드<select data-mode><option value="nearest">가까운 적 우선</option><option value="zone">지정 범위 우선</option></select></label><label>우선 공격 구역<select data-zone><option value="front">성 앞쪽</option><option value="middle" selected>전장 중앙</option><option value="rear">몬스터 등장 쪽</option></select></label></section>
-      <footer class="site-footer">기본 상태에서는 성이 무적입니다. 웨이브 실패 시 이전 웨이브로 돌아갑니다. <span>© THE LAST KEEP</span></footer>
-    </main>`;
+  root.innerHTML = INTERFACE_MARKUP;
 
   const start = required<HTMLButtonElement>(root, '[data-start]');
   const speed = required<HTMLButtonElement>(root, '[data-speed]');
   const soundButton = required<HTMLButtonElement>(root, '[data-sound]');
   const buy = required<HTMLButtonElement>(root, '[data-buy]');
   const upgrade = required<HTMLButtonElement>(root, '[data-upgrade]');
+  const speedUpgrade = required<HTMLButtonElement>(root, '[data-speed-upgrade]');
   const mageBuy = required<HTMLButtonElement>(root, '[data-mage-buy]');
   const castleUpgrade = required<HTMLButtonElement>(root, '[data-castle-upgrade]');
   const recruit = required<HTMLButtonElement>(root, '[data-recruit]');
@@ -78,6 +59,12 @@ export function createInterface(root: HTMLElement, world: GameWorld, sound: Soun
     'click',
     action(() => {
       world.upgradeArcherDamage();
+    }),
+  );
+  speedUpgrade.addEventListener(
+    'click',
+    action(() => {
+      world.upgradeArcherSpeed();
     }),
   );
   mageBuy.addEventListener(
@@ -161,13 +148,6 @@ export function createInterface(root: HTMLElement, world: GameWorld, sound: Soun
     content('[data-guardian]', `${state.guardianHealth}/${state.guardianMaxHealth}`);
     required<HTMLElement>(root, '[data-guardian-bar]').style.width =
       `${(state.guardianHealth / state.guardianMaxHealth) * 100}%`;
-    const guardianPortrait = required<HTMLElement>(root, '[data-guardian-portrait]');
-    const guardianExpression =
-      state.guardianHealth <= 0 ? 'fallen' : state.guardianHealth < 35 ? 'hurt' : 'ready';
-    if (guardianPortrait.dataset.expression !== guardianExpression) {
-      guardianPortrait.innerHTML = pixelPortrait('guardian', guardianExpression);
-      guardianPortrait.dataset.expression = guardianExpression;
-    }
     content(
       '[data-phase]',
       state.phase === 'paused'
@@ -199,8 +179,15 @@ export function createInterface(root: HTMLElement, world: GameWorld, sound: Soun
     const buyPrice = archerCost(state.archersRecruited);
     const upgradePrice = damageUpgradeCost(state.archerDamageLevel);
     buy.textContent = `1명 증원 · ${buyPrice} G`;
-    upgrade.textContent = `강화 · ${upgradePrice} G`;
-    mageBuy.textContent = `마법사 뽑기 · ${BALANCE.mage.purchaseCost} G`;
+    upgrade.textContent = `파워 강화 · ${upgradePrice} G`;
+    const speedPrice = speedUpgradeCost(state.archerSpeedLevel);
+    speedUpgrade.textContent = `공속 강화 · ${speedPrice} G`;
+    speedUpgrade.disabled = state.gold < speedPrice || state.phase === 'paused';
+    content(
+      '[data-attack-speed]',
+      `${(1000 / archerAttackInterval(state.archerSpeedLevel)).toFixed(2)}/초 · Lv${state.archerSpeedLevel}`,
+    );
+    mageBuy.textContent = `랜덤 마법사 뽑기 · ${BALANCE.mage.purchaseCost} G`;
     const castleCost = castleUpgradeCost(state.castleLevel);
     castleUpgrade.textContent = `성 강화 · ${castleCost} G`;
     castleUpgrade.disabled = state.gold < castleCost || state.phase === 'paused';

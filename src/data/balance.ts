@@ -1,7 +1,7 @@
 export const BALANCE = {
   fieldWidth: 960,
   fieldHeight: 480,
-  castleX: 152,
+  castleX: 150,
   spawnX: 924,
   groundY: 364,
   airY: 216,
@@ -14,13 +14,17 @@ export const BALANCE = {
     squadsPerCompany: 5,
     baseDamage: 14,
     attackIntervalMs: 1100,
-    range: 530,
+    range: 680,
     projectileSpeed: 420,
     purchaseCost: 65,
     purchaseGrowth: 1.25,
     upgradeCost: 90,
     upgradeGrowth: 1.5,
     damagePerUpgrade: 4,
+    speedUpgradeCost: 80,
+    speedUpgradeGrowth: 1.55,
+    intervalMultiplierPerUpgrade: 0.88,
+    minAttackIntervalMs: 300,
   },
   mage: {
     initialCount: 1,
@@ -36,7 +40,7 @@ export const BALANCE = {
     recruitCost: 75,
     damage: 13,
     attackIntervalMs: 820,
-    blockX: 248,
+    blockX: 388,
     blockRange: 30,
     knockback: 24,
     enemyAttackIntervalMs: 1250,
@@ -60,27 +64,52 @@ export const BALANCE = {
     speedMultiplier: 1.35,
     speedGrowth: 0.012,
     healthGrowth: 0.085,
-    completionGold: 45,
-    completionGrowth: 10,
+    completionGold: 50,
+    completionGrowth: 18,
     airFirstWave: 20,
     airRatioAtFirst: 0.02,
     airRatioAtHundred: 0.3,
   },
 } as const;
 
+/** Rows of archers stand on stepped castle ramparts; row 0 is the lowest, front rampart. */
+export const RAMPART = {
+  rows: 5,
+  baseY: 304,
+  rowSpacing: 36,
+  columnSpacing: 26,
+  left: 22,
+} as const;
+
+export function rampartY(row: number): number {
+  return RAMPART.baseY - row * RAMPART.rowSpacing;
+}
+
 export function archerPosition(index: number): { x: number; y: number } {
   const squad = Math.floor(index / BALANCE.archer.squadSize);
   const company = Math.floor(squad / BALANCE.archer.squadsPerCompany);
-  const squadRow = squad % BALANCE.archer.squadsPerCompany;
+  const row = squad % BALANCE.archer.squadsPerCompany;
   return {
-    x: 166 + company * 116 + (index % BALANCE.archer.squadSize) * 18 + squadRow * 9,
-    y: 338 - squadRow * 26 - (index % BALANCE.archer.squadSize) * 3,
+    x:
+      RAMPART.left +
+      (index % BALANCE.archer.squadSize) * RAMPART.columnSpacing +
+      (row % 2 ? 8 : 0) +
+      company * 13,
+    y: rampartY(row),
   };
 }
 
 export function archerBowPosition(index: number): { x: number; y: number } {
   const { x, y } = archerPosition(index);
-  return { x: x + 14, y: y - 19 };
+  return { x: x + 12, y: y - 17 };
+}
+
+export function archerAttackInterval(speedLevel: number): number {
+  const config = BALANCE.archer;
+  return Math.max(
+    config.minAttackIntervalMs,
+    Math.round(config.attackIntervalMs * config.intervalMultiplierPerUpgrade ** speedLevel),
+  );
 }
 
 export type MonsterKind = 'ground' | 'air';

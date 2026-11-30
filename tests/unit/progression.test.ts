@@ -28,9 +28,11 @@ describe('자동 웨이브와 전투 중 성장', () => {
     world.state.monsters = [];
     world.update(10);
     expect(world.state.activeWave).toBe(2);
-    expect(world.state.gold).toBe(175);
+    const rewarded =
+      BALANCE.initialGold + BALANCE.wave.completionGold + BALANCE.wave.completionGrowth;
+    expect(world.state.gold).toBe(rewarded);
     world.update(10);
-    expect(world.state.gold).toBe(175);
+    expect(world.state.gold).toBe(rewarded);
     world.toggleAutoWave();
     world.state.waveRemainingToSpawn = 0;
     world.state.monsters = [];
@@ -162,7 +164,7 @@ describe('독립 자동 스킬과 깊이 배치', () => {
       { element: 'fire', tier: 0, attackTimerMs: 1000, skillTimerMs: 500 },
     ];
     world.state.mageCount = 2;
-    world.state.monsters = [{ ...enemy(), x: 950 }];
+    world.state.monsters = [{ ...enemy(), x: 1100 }];
     updateMagic(world.state, 100, () => 100);
     expect(world.state.monsters[0]!.health).toBe(10000);
     world.state.monsters[0]!.x = 450;

@@ -1,5 +1,5 @@
 import { BALANCE } from '../../data/balance';
-import { ELEMENTS, FUSION, magePosition } from '../../data/units';
+import { ELEMENTS, FUSION, magePositions, mageStaffPosition } from '../../data/units';
 import type { GameState } from '../state/GameState';
 import { chooseTarget } from './targeting';
 import { damageMonster } from './combat';
@@ -7,10 +7,11 @@ import { emitEvent } from './events';
 
 export function updateMagic(state: GameState, delta: number, nextId: () => number): void {
   if (state.phase === 'paused') return;
+  const feet = magePositions(state.mages);
   state.mages.slice(0, state.mageCount).forEach((mage, index) => {
     mage.attackTimerMs = Math.max(0, mage.attackTimerMs - delta);
     mage.skillTimerMs = Math.max(0, mage.skillTimerMs - delta);
-    const position = magePosition(index);
+    const position = mageStaffPosition(feet[index]!);
     const target = chooseTarget(
       state.monsters,
       position.x,
@@ -33,7 +34,7 @@ export function updateMagic(state: GameState, delta: number, nextId: () => numbe
         impactY: target.y,
       });
       mage.attackTimerMs = BALANCE.mage.attackIntervalMs;
-      emitEvent(state, 'magic', position.x, position.y);
+      emitEvent(state, 'cast', position.x, position.y, undefined, mage.element);
     }
     if (mage.skillTimerMs > 0) return;
     const skill = ELEMENTS[mage.element];
@@ -44,6 +45,6 @@ export function updateMagic(state: GameState, delta: number, nextId: () => numbe
       damageMonster(state, monster, skill.damage * power);
     }
     mage.skillTimerMs = skill.intervalMs;
-    emitEvent(state, mage.element === 'ice' ? 'frost' : 'magic', x, y, skill.damage * power);
+    emitEvent(state, 'skill', x, y, skill.damage * power, mage.element);
   });
 }

@@ -1,6 +1,6 @@
 # 콘텐츠 데이터 지침
 
-현재 밸런스 값은 `src/data/balance.ts`에 있다. 궁수·마법사 기본 공격·수호기사·비용은 이 파일에서 관리한다. 속성별 스킬의 피해·범위·주기, 합체 인원과 배율, 몬스터 깊이 배치는 `src/data/units.ts`에서 관리한다. 얼음 둔화 시간은 `balance.ts`의 `frost.slowMs`다. 몬스터 종류는 표시 이름과 분리된 `ground`, `air` ID를 사용한다. 웨이브 공중 비율과 수량 계산도 이 파일에서 관리한다.
+현재 밸런스 값은 `src/data/balance.ts`에 있다. 궁수·마법사 기본 공격·수호기사·비용은 이 파일에서 관리한다. 속성별 스킬의 피해·범위·주기, 합체 인원과 배율, 몬스터 깊이 배치는 `src/data/units.ts`에서 관리한다. 얼음 둔화 시간은 `balance.ts`의 `frost.slowMs`다. 몬스터 이동 계층은 `ground`, `air` ID를 사용하고, 종(고블린·오크 등)의 배율·가중치·등장 웨이브는 `src/data/monsters.ts`에서 관리한다. 궁수 성벽 좌표(`RAMPART`)와 공격속도 강화 수치는 `balance.ts`, 속성별 마법사 배치(`magePositions`)는 `units.ts`에 있다. 웨이브 공중 비율과 수량 계산도 이 파일에서 관리한다.
 
 ## 변경 방법
 

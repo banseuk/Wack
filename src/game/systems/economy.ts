@@ -1,6 +1,7 @@
 import { ELEMENTS, ELEMENT_IDS } from '../../data/units';
 import { fuseArchers, fuseMages } from './fusion';
 import { BALANCE } from '../../data/balance';
+import { magePositions } from '../../data/units';
 import type { GameState } from '../state/GameState';
 import { emitEvent } from './events';
 
@@ -11,6 +12,10 @@ export function archerCost(count: number): number {
 
 export function damageUpgradeCost(level: number): number {
   return Math.floor(BALANCE.archer.upgradeCost * BALANCE.archer.upgradeGrowth ** level);
+}
+
+export function speedUpgradeCost(level: number): number {
+  return Math.floor(BALANCE.archer.speedUpgradeCost * BALANCE.archer.speedUpgradeGrowth ** level);
 }
 
 export function castleUpgradeCost(level: number): number {
@@ -56,7 +61,20 @@ export function upgradeArcherDamage(state: GameState): boolean {
   }
   state.gold -= cost;
   state.archerDamageLevel += 1;
-  state.message = '궁수 공격력이 강화되었습니다.';
+  state.message = '궁수 파워가 강화되었습니다.';
+  emitEvent(state, 'gold', BALANCE.castleX, BALANCE.groundY - 76, -cost);
+  return true;
+}
+
+export function upgradeArcherSpeed(state: GameState): boolean {
+  const cost = speedUpgradeCost(state.archerSpeedLevel);
+  if (state.gold < cost) {
+    state.message = '골드가 부족합니다.';
+    return false;
+  }
+  state.gold -= cost;
+  state.archerSpeedLevel += 1;
+  state.message = '궁수 공격 속도가 강화되었습니다.';
   emitEvent(state, 'gold', BALANCE.castleX, BALANCE.groundY - 76, -cost);
   return true;
 }
@@ -75,9 +93,10 @@ export function buyMage(state: GameState, random: () => number = Math.random): b
     attackTimerMs: 0,
     skillTimerMs: ELEMENTS[element].intervalMs,
   });
-  state.message = ELEMENTS[element].name + ' 마법사가 합류했습니다.';
+  state.message = '랜덤 뽑기 결과: ' + ELEMENTS[element].name + ' 마법사가 합류했습니다.';
   fuseMages(state);
-  emitEvent(state, 'magic', 164, 249);
+  const position = magePositions(state.mages).at(-1)!;
+  emitEvent(state, 'cast', position.x, position.y - 20, undefined, element);
   return true;
 }
 

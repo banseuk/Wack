@@ -10,7 +10,7 @@
 - `src/audio`: Web Audio API 합성 효과음과 음소거 상태.
 - `src/ui`: DOM 기반 상태 표시와 버튼 입력.
 
-UI 초상화는 `src/ui/pixelArt.ts`의 정수 좌표 SVG 레이어로 생성하며 전투 수치에는 관여하지 않는다. 궁수 편제 좌표는 `src/data/balance.ts`에서 결정하고 장면 렌더링과 개별 궁수 공격 판정이 공유한다. 화살은 발사 순간 속도 벡터가 고정되며, 이동 구간의 첫 충돌 대상은 전투 시스템에서 판정한다.
+UI 엠블럼(활·지팡이)은 `src/ui/pixelArt.ts`의 도트 맵 SVG로 생성하고, 화면 마크업은 `src/ui/interfaceMarkup.ts`에 둔다. 전장 궁수·마법사는 `src/game/scenes/sprites/`의 문자 도트 맵을 장면 시작 시 캔버스 텍스처로 한 번 변환해 이미지로 배치한다(`heroTextures.ts`). 성 계단식 성벽(`CastleArt.ts`)의 난간은 각 줄 궁수보다 앞 깊이에 그려 다리를 가린다. 몬스터 종(`src/data/monsters.ts`)은 기본 지상·공중 수치에 곱하는 배율과 등장 웨이브를 가지며 외형은 `MonsterArt.ts`에서 그린다. 속성별 투사체는 `ElementVisuals.ts`, 착탄·스킬 이펙트는 `BattleEffects.ts`/`effectShapes.ts`가 이벤트의 `element`로 구분한다. 궁수 편제 좌표는 `src/data/balance.ts`에서 결정하고 장면 렌더링과 개별 궁수 공격 판정이 공유한다. 화살은 발사 순간 속도 벡터가 고정되며, 이동 구간의 첫 충돌 대상은 전투 시스템에서 판정한다.
 
 - `tests`: 핵심 규칙과 브라우저 흐름 검증.
 

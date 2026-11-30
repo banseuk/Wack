@@ -278,6 +278,8 @@ describe('battle lifecycle', () => {
     }
     expect(world.state.phase).toBe('idle');
     expect(world.state.clearedWave).toBe(1);
-    expect(world.state.gold).toBe(BALANCE.initialGold + 55);
+    expect(world.state.gold).toBe(
+      BALANCE.initialGold + BALANCE.wave.completionGold + BALANCE.wave.completionGrowth,
+    );
   });
 });

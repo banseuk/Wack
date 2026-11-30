@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { BALANCE, archerBowPosition, archerPosition } from '../../src/data/balance';
+import {
+  BALANCE,
+  archerAttackInterval,
+  archerBowPosition,
+  archerPosition,
+} from '../../src/data/balance';
+import { ELEMENT_IDS, magePositions } from '../../src/data/units';
+import { speedUpgradeCost } from '../../src/game/systems/economy';
 import { GameWorld } from '../../src/game/core/GameWorld';
 import { fireArcher, moveProjectiles } from '../../src/game/systems/combat';
 
@@ -112,5 +119,52 @@ describe('individual archers and arrow collisions', () => {
     expect(world.state.projectiles).toHaveLength(0);
     expect(world.state.monsters[1]?.health).toBe(0);
     expect(world.state.gold).toBe(BALANCE.initialGold + 9);
+  });
+});
+
+describe('archer upgrades and castle placement', () => {
+  it('has separate power and attack-speed upgrades', () => {
+    const world = new GameWorld();
+    world.state.gold = 10_000;
+    expect(world.upgradeArcherSpeed()).toBe(true);
+    expect(world.state.archerSpeedLevel).toBe(1);
+    expect(world.state.archerDamageLevel).toBe(0);
+    expect(speedUpgradeCost(1)).toBeGreaterThan(speedUpgradeCost(0));
+    expect(archerAttackInterval(1)).toBeLessThan(archerAttackInterval(0));
+    expect(archerAttackInterval(100)).toBe(BALANCE.archer.minAttackIntervalMs);
+  });
+
+  it('reloads each archer with the upgraded attack interval', () => {
+    const world = new GameWorld();
+    world.state.archerSpeedLevel = 3;
+    world.state.monsters = [
+      {
+        id: 1,
+        kind: 'ground',
+        x: 400,
+        y: 360,
+        health: 1e6,
+        maxHealth: 1e6,
+        speed: 0,
+        damage: 0,
+        gold: 0,
+      },
+    ];
+    world.state.archerAttackTimersMs = [0, 9999, 9999];
+    world.update(16);
+    expect(world.state.archerAttackTimersMs[0]).toBe(archerAttackInterval(3));
+  });
+
+  it('keeps archers inside the castle and mages outside it', () => {
+    for (let index = 0; index < 25; index += 1) {
+      expect(archerBowPosition(index).x).toBeLessThan(BALANCE.castleX);
+    }
+    const feet = magePositions(ELEMENT_IDS.map((element) => ({ element })));
+    for (const { x } of feet) expect(x).toBeGreaterThan(BALANCE.castleX + 22);
+  });
+
+  it('groups mages of the same element together', () => {
+    const feet = magePositions([{ element: 'fire' }, { element: 'water' }, { element: 'fire' }]);
+    expect(Math.abs(feet[0]!.x - feet[2]!.x)).toBeLessThan(Math.abs(feet[0]!.x - feet[1]!.x));
   });
 });

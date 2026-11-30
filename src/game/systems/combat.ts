@@ -100,7 +100,7 @@ export function moveProjectiles(state: GameState, deltaMs: number): void {
             Math.hypot(monster.x - impactX, monster.y - impactY) <= BALANCE.mage.radius,
         );
         for (const victim of victims) damageMonster(state, victim, projectile.damage);
-        emitEvent(state, 'magic', impactX, impactY, projectile.damage);
+        emitEvent(state, 'magic', impactX, impactY, projectile.damage, projectile.element);
       }
       continue;
     }

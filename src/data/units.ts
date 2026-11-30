@@ -29,7 +29,22 @@ export const ELEMENTS = {
 } as const;
 export type Element = keyof typeof ELEMENTS;
 export const ELEMENT_IDS = Object.keys(ELEMENTS) as Element[];
-export function magePosition(index: number): { x: number; y: number } {
-  return { x: 76 + (index % 5) * 27, y: 267 - Math.floor(index / 5) * 32 - (index % 5) * 7 };
+/**
+ * Mages stand outside the castle walls, grouped by element: each element owns a column
+ * and its mages stack back into the field. Returns feet positions in roster order.
+ */
+export function magePositions(mages: readonly { element: Element }[]): { x: number; y: number }[] {
+  const slots: Partial<Record<Element, number>> = {};
+  return mages.map(({ element }) => {
+    const slot = slots[element] ?? 0;
+    slots[element] = slot + 1;
+    const column = ELEMENT_IDS.indexOf(element);
+    return { x: 190 + column * 38 + (slot % 2) * 11, y: 408 - slot * 15 };
+  });
+}
+
+/** Staff orb offset from a mage's feet, where spells are launched. */
+export function mageStaffPosition(feet: { x: number; y: number }): { x: number; y: number } {
+  return { x: feet.x + 11, y: feet.y - 37 };
 }
 export const MONSTER_DEPTH = { lanes: 5, spacing: 7, horizontalSpacing: 5 } as const;

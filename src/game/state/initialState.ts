@@ -23,6 +23,7 @@ export function createInitialState(): GameState {
       (_, index) => (index * BALANCE.archer.attackIntervalMs) / BALANCE.archer.squadSize,
     ),
     archerDamageLevel: 0,
+    archerSpeedLevel: 0,
     mageCount: BALANCE.mage.initialCount,
     guardianHealth: BALANCE.guardian.initialHealth,
     guardianMaxHealth: BALANCE.guardian.initialHealth,
