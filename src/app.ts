@@ -9,10 +9,12 @@ import './ui/styles.css';
 import './ui/hud.css';
 import './ui/controls.css';
 import './ui/responsive.css';
-import './ui/pixel-ui.css';
-import './ui/pixel-party.css';
 import './ui/field-layout.css';
 import './ui/icon-buttons.css';
+import './ui/fortress-theme.css';
+import './ui/fortress-actions.css';
+import './ui/fortress-layout.css';
+import './ui/fortress-responsive.css';
 
 const app = document.querySelector<HTMLElement>('#app');
 if (!app) throw new Error('Game root element was not found.');

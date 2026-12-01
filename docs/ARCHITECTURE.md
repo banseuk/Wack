@@ -50,3 +50,10 @@ UI 엠블럼(활·지팡이)은 `src/ui/pixelArt.ts`의 도트 맵 SVG로 생성
 - 떠오르는 숫자: `scenes/FloatingLabels.ts`가 Phaser Text 40개를 재사용하고, 같은 프레임의 가까운 피해 숫자를 합친다.
 - 그리기: 마법사 발밑 그림자·지팡이 빛을 장면 시작 시 텍스처로 만들어 이미지로 배치한다(매 프레임 타원 분할 연산 제거). 블랙홀 소용돌이는 사각 도트로 그린다.
 - 효과음: 같은 종류 40ms 간격, 동시 16음 상한.
+
+## UI 테마 분리 (2026-12-01)
+
+현재 DOM UI는 `fortress-theme.css`, `fortress-actions.css`, `fortress-layout.css`, `fortress-responsive.css`로 색상·버튼·카드·반응형을 분리한다. `actionIcons.ts`가 SVG 선형 아이콘과 수비대 엠블럼을 공급한다. 기존 `pixel-ui.css`, `pixel-party.css`와 도트 엠블럼은 활성 UI에서 사용하지 않으며 전장 텍스처 생성은 유지한다. 도움말은 기본 HTML details/summary로 구현하여 전투 상태와 분리한다.
+
+전장 배경은 `scenes/Landscape.ts`가 전담한다. 잿빛 하늘·화산 능선·용암빛 지평선·감시하는 불꽃 눈·재 평원을 Phaser Graphics의 정수 좌표 도형으로 그리며, 시간 값은 연기·불씨·눈의 밝기 애니메이션에만 사용한다.
+`landscapeChapter(wave)`가 10웨이브 단위 장을 선택하고, 장면은 진행 중 웨이브 또는 다음 도전 웨이브를 전달한다. 장면별 배경은 게임 로직과 분리되어 있다.

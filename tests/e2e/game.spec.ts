@@ -7,7 +7,7 @@ test('shows the initial state and starts a wave', async ({ page }) => {
   await expect(page.getByRole('heading', { name: /궁수 부대 ARCHER/ })).toBeVisible();
   await expect(page.getByRole('heading', { name: /속성 마법사 MAGE/ })).toBeVisible();
   await expect(page.locator('.pixel-portrait')).toHaveCount(0);
-  await expect(page.locator('.pixel-emblem')).toHaveCount(2);
+  await expect(page.locator('.unit-emblem')).toHaveCount(3);
   await expect(page.locator('#game-canvas canvas')).toBeVisible();
   await expect(page.getByText('자동 사냥 · 성 무적')).toBeVisible();
   await expect(page.getByText('120 G')).toBeVisible();
@@ -77,7 +77,7 @@ test('offers separate archer power and attack-speed upgrades', async ({ page }) 
 test('can grow the castle and see its new health', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: '성 강화 · 100 G' }).click();
-  await expect(page.locator('[data-hp]')).toHaveText('200/200');
+  await expect(page.locator('[data-hp]')).toHaveText('1120/1120');
   await expect(page.getByText('20 G', { exact: true })).toBeVisible();
   await expect(page.locator('[data-castle-level]')).toHaveText('2');
 });
@@ -89,7 +89,7 @@ test('auto challenge permits upgrades and has no manual frost control', async ({
   await expect(auto).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('[data-phase]')).toHaveText('1 웨이브 진행 중');
   await page.locator('[data-castle-upgrade]').click();
-  await expect(page.locator('[data-hp]')).toHaveText('200/200');
+  await expect(page.locator('[data-hp]')).toHaveText('1120/1120');
   await expect(auto).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('[data-frost]')).toHaveCount(0);
   await auto.click();
@@ -97,7 +97,9 @@ test('auto challenge permits upgrades and has no manual frost control', async ({
   await expect(page.locator('[data-phase]')).toHaveText('1 웨이브 진행 중');
 });
 
-test('castle status sits inside the battlefield and actions sit below it', async ({ page }) => {
+test('castle status sits inside the battlefield and actions sit below it', async ({
+  page,
+}, testInfo) => {
   for (const [width, height] of [
     [1280, 900],
     [390, 844],
@@ -115,6 +117,7 @@ test('castle status sits inside the battlefield and actions sit below it', async
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       width,
     );
+    await page.screenshot({ path: testInfo.outputPath(`ui-${width}.png`), fullPage: true });
     if (height < width && height < 500) {
       // 가로 휴대폰: 버튼 바가 첫 화면 하단에 보인다.
       expect(actions.y + actions.height).toBeLessThanOrEqual(height + 1);
@@ -147,4 +150,16 @@ test('promotes ten archers only when the archer level button is pressed', async 
   await expect(page.locator('[data-formation]')).toHaveText('★1 ×3 · ★2 ×1');
   await expect(page.locator('.archer-panel')).toHaveClass(/is-elite/);
   await expect(promote).toBeDisabled();
+});
+
+test('unit guidance expands without hiding live statistics', async ({ page }) => {
+  await page.goto('/');
+  const help = page.locator('.archer-panel details');
+  await expect(help).not.toHaveAttribute('open');
+  await help.locator('summary').click();
+  await expect(help).toHaveAttribute('open', '');
+  await expect(help.locator('p')).toBeVisible();
+  await expect(page.locator('[data-archers]')).toHaveText('3');
+  await help.locator('summary').click();
+  await expect(help).not.toHaveAttribute('open');
 });

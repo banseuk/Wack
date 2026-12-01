@@ -1,0 +1,172 @@
+/* 작은 화면과 가로 휴대폰 배치 */
+@media (max-width: 1100px) {
+  .shell {
+    padding: 20px;
+  }
+  .panel {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    padding: 18px;
+  }
+  .emblem-frame {
+    width: 52px;
+    height: 58px;
+  }
+  .unit-emblem {
+    width: 30px;
+    height: 36px;
+  }
+  .panel h3 span {
+    display: block;
+    margin: 5px 0 0;
+  }
+  .outer-hud {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 680px) {
+  .shell {
+    padding: 16px 12px 24px;
+  }
+  .brand strong {
+    font-size: 17px;
+    letter-spacing: 0;
+  }
+  .brand small {
+    font-size: 9px;
+  }
+  .chapter-note {
+    display: none;
+  }
+  .outer-hud {
+    padding: 8px;
+    gap: 8px;
+  }
+  .hud-chip {
+    padding: 4px;
+    font-size: 10px;
+    gap: 4px;
+  }
+  .hud-button {
+    font-size: 10px;
+  }
+  .outer-hud .field-hud {
+    flex-basis: 100%;
+  }
+  .battle-footer {
+    padding: 14px;
+    gap: 10px;
+  }
+  .battle-status {
+    flex-basis: 100%;
+  }
+  .wave-progress {
+    gap: 8px;
+  }
+  .progress-track {
+    flex: 1;
+    min-width: 20px;
+  }
+  .battle-footer .primary {
+    width: auto;
+    min-width: 0;
+    flex: 1;
+  }
+  .action-bar {
+    padding: 16px 14px;
+    gap: 18px;
+  }
+  .action-group.archer-actions,
+  .action-group {
+    flex-basis: 100%;
+  }
+  .controls {
+    grid-template-columns: 1fr;
+  }
+  .panel {
+    grid-template-columns: 52px minmax(0, 1fr);
+    min-height: 0;
+  }
+  .panel p {
+    display: block;
+  }
+  .section-title {
+    margin-top: 24px;
+  }
+  .tactics {
+    padding: 16px;
+  }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .shell {
+    padding: 0;
+  }
+  .game-card {
+    border: 0;
+    border-radius: 0;
+  }
+  .outer-hud {
+    padding: 3px 6px;
+    min-height: 30px;
+    flex-wrap: nowrap;
+  }
+  .hud-chip,
+  .hud-button {
+    padding: 3px 5px;
+    font-size: 10px;
+  }
+  .action-bar {
+    gap: 10px;
+    padding: 8px 6px;
+    overflow-x: auto;
+  }
+  .action-group.archer-actions {
+    flex: 0 0 210px;
+  }
+  .action-group {
+    padding-top: 0;
+    flex-wrap: nowrap;
+    overflow: visible;
+  }
+  .mage-actions {
+    flex: 0 0 260px;
+  }
+  .defense-actions {
+    flex: 0 0 300px;
+  }
+  .action-group .icon-action {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 3px;
+    gap: 1px;
+  }
+  .icon-action .action-icon {
+    height: 17px;
+    width: 17px;
+  }
+  .action-label {
+    font-size: 8px;
+  }
+  .icon-action .icon-price {
+    font-size: 8px;
+  }
+  .action-group button {
+    min-height: 44px;
+    font-size: 9px;
+  }
+  .action-group .icon-level {
+    top: -3px;
+    right: 0;
+  }
+  .battle-footer {
+    min-height: 0;
+    bottom: 68px;
+    background: #111923e8;
+    border-radius: 5px;
+    padding: 5px;
+  }
+  .battle-footer .primary,
+  .battle-footer .icon-button {
+    min-height: 30px;
+  }
+}

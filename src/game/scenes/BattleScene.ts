@@ -110,7 +110,7 @@ export class BattleScene extends Phaser.Scene {
     const state = this.world.state;
     const g = this.background;
     g.clear();
-    drawLandscape(g, state.elapsedMs);
+    drawLandscape(g, state.elapsedMs, state.activeWave ?? state.clearedWave + 1);
     if (state.targetMode === 'zone') {
       const width = state.targetZone.end - state.targetZone.start;
       g.fillStyle(0xf7d487, 0.08).fillRect(state.targetZone.start, 180, width, 230);
