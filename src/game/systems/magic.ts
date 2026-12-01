@@ -1,3 +1,5 @@
+import { PROGRESSION } from '../../data/progression';
+import { mageUnlocked } from './unlocks';
 import { BALANCE } from '../../data/balance';
 import { ELEMENTS, FUSION, magePositions, mageStaffPosition } from '../../data/units';
 import type { GameState } from '../state/GameState';
@@ -6,7 +8,7 @@ import { damageMonster } from './combat';
 import { emitEvent } from './events';
 
 export function updateMagic(state: GameState, delta: number, nextId: () => number): void {
-  if (state.phase === 'paused') return;
+  if (state.phase === 'paused' || !mageUnlocked(state)) return;
   const feet = magePositions(state.mages);
   state.mages.slice(0, state.mageCount).forEach((mage, index) => {
     mage.attackTimerMs = Math.max(0, mage.attackTimerMs - delta);
@@ -20,7 +22,40 @@ export function updateMagic(state: GameState, delta: number, nextId: () => numbe
       state.targetZone,
     );
     if (!target) return;
-    const power = FUSION.power ** mage.tier;
+    const tierPower = FUSION.magePower ** mage.tier;
+    const power = (1 + state.mageDamageLevel * BALANCE.mage.damageUpgradeGrowth) * tierPower;
+    const skillPower = (1 + state.mageSkillLevel * BALANCE.mage.skillUpgradeGrowth) * tierPower;
+    const skill = ELEMENTS[mage.element];
+    const radius =
+      skill.radius *
+      Math.min(
+        PROGRESSION.maxRadiusMultiplier,
+        1 + state.mageSkillLevel * PROGRESSION.skillRadiusPerLevel,
+      );
+    const castSkill = () => {
+      for (const monster of state.monsters) {
+        if (monster.health <= 0 || Math.hypot(monster.x - target.x, monster.y - target.y) > radius)
+          continue;
+        if (mage.element === 'ice')
+          monster.slowMs = Math.min(
+            PROGRESSION.maxSlowMs,
+            BALANCE.frost.slowMs + state.mageSkillLevel * PROGRESSION.slowPerLevelMs,
+          );
+        damageMonster(state, monster, skill.damage * BALANCE.mage.skillPower * skillPower);
+      }
+      emitEvent(
+        state,
+        'skill',
+        target.x,
+        target.y,
+        skill.damage * BALANCE.mage.skillPower * skillPower,
+        mage.element,
+      );
+    };
+    if (mage.attackTimerMs === 0 && mage.tier > 0) {
+      castSkill();
+      mage.attackTimerMs = BALANCE.mage.attackIntervalMs;
+    }
     if (mage.attackTimerMs === 0) {
       state.projectiles.push({
         id: nextId(),
@@ -37,14 +72,7 @@ export function updateMagic(state: GameState, delta: number, nextId: () => numbe
       emitEvent(state, 'cast', position.x, position.y, undefined, mage.element);
     }
     if (mage.skillTimerMs > 0) return;
-    const skill = ELEMENTS[mage.element];
-    const { x, y } = target;
-    for (const monster of state.monsters) {
-      if (monster.health <= 0 || Math.hypot(monster.x - x, monster.y - y) > skill.radius) continue;
-      if (mage.element === 'ice') monster.slowMs = BALANCE.frost.slowMs;
-      damageMonster(state, monster, skill.damage * power);
-    }
+    castSkill();
     mage.skillTimerMs = skill.intervalMs;
-    emitEvent(state, 'skill', x, y, skill.damage * power, mage.element);
   });
 }

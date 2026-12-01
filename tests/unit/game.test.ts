@@ -15,8 +15,8 @@ describe('wave composition', () => {
     expect(airRatioForWave(200)).toBeGreaterThan(0.3);
     expect(airRatioForWave(200)).toBeLessThan(0.5);
     expect(waveAirCount(19)).toBe(0);
-    expect(waveAirCount(20)).toBe(1);
-    expect(waveAirCount(100)).toBe(62);
+    expect(waveAirCount(20)).toBe(4);
+    expect(waveAirCount(100)).toBe(250);
   });
 
   it('spawns the guaranteed air monster in wave 20', () => {
@@ -27,12 +27,12 @@ describe('wave composition', () => {
     world.state.castleMaxHealth = 1_000_000;
     world.startWave();
     const seen = new Map<number, string>();
-    for (let tick = 0; tick < 500 && world.state.waveRemainingToSpawn > 0; tick += 1) {
+    for (let tick = 0; tick < 1000 && world.state.waveRemainingToSpawn > 0; tick += 1) {
       world.update(100);
       for (const monster of world.state.monsters) seen.set(monster.id, monster.kind);
     }
     expect(world.state.waveRemainingToSpawn).toBe(0);
-    expect([...seen.values()].filter((kind) => kind === 'air')).toHaveLength(1);
+    expect([...seen.values()].filter((kind) => kind === 'air')).toHaveLength(4);
   });
 });
 
@@ -42,11 +42,12 @@ describe('new defenders and spell', () => {
     expect(world.upgradeCastle()).toBe(true);
     expect(world.state.castleLevel).toBe(2);
     expect(world.state.castleMaxHealth).toBe(BALANCE.castleHealth + BALANCE.castle.healthPerLevel);
+    world.state.clearedWave = 5;
     world.state.gold = 500;
     expect(world.buyMage()).toBe(true);
     expect(world.buyMage()).toBe(true);
     expect(world.buyMage()).toBe(true);
-    expect(world.state.mageCount).toBe(4);
+    expect(world.state.mageCount).toBe(3);
     expect(world.state.gold).toBe(500 - 3 * BALANCE.mage.purchaseCost);
   });
 
@@ -67,6 +68,7 @@ describe('new defenders and spell', () => {
         gold: 9,
       },
     ];
+    world.state.guardianHealth = BALANCE.guardian.initialHealth;
     const castleHealth = world.state.castleHealth;
     world.update(100);
     expect(world.state.monsters[0]?.x).toBeGreaterThan(BALANCE.guardian.blockX + 5);
@@ -89,23 +91,31 @@ describe('new defenders and spell', () => {
         gold: 9,
       },
     ];
+    world.state.clearedWave = 5;
+    world.state.mageCount = 1;
     world.state.mages = [{ element: 'ice', tier: 0, attackTimerMs: 2000, skillTimerMs: 100 }];
     updateMagic(world.state, 100, () => 100);
-    expect(world.state.monsters[0]?.health).toBe(100 - BALANCE.frost.damage);
+    expect(world.state.monsters[0]?.health).toBe(
+      100 - BALANCE.frost.damage * BALANCE.mage.skillPower,
+    );
     expect(world.state.monsters[0]?.slowMs).toBe(BALANCE.frost.slowMs);
     updateMagic(world.state, 100, () => 100);
-    expect(world.state.monsters[0]?.health).toBe(100 - BALANCE.frost.damage);
+    expect(world.state.monsters[0]?.health).toBe(
+      100 - BALANCE.frost.damage * BALANCE.mage.skillPower,
+    );
   });
 
   it('charges gold only for valid mage and guardian purchases', () => {
     const world = new GameWorld();
+    world.state.clearedWave = 5;
     expect(world.buyMage()).toBe(true);
-    expect(world.state.mageCount).toBe(2);
+    expect(world.state.mageCount).toBe(1);
     expect(world.state.gold).toBe(BALANCE.initialGold - BALANCE.mage.purchaseCost);
     expect(world.recruitGuardian()).toBe(false);
     expect(world.state.gold).toBe(BALANCE.initialGold - BALANCE.mage.purchaseCost);
     world.state.guardianHealth = 0;
     expect(world.recruitGuardian()).toBe(false);
+    world.state.clearedWave = 9;
     world.state.gold = BALANCE.guardian.recruitCost;
     expect(world.recruitGuardian()).toBe(true);
     expect(world.state.guardianHealth).toBe(world.state.guardianMaxHealth);
@@ -160,7 +170,7 @@ describe('economy and targeting', () => {
 
   it('charges increasing prices for new archers and damage upgrades', () => {
     expect(archerCost(3)).toBe(65);
-    expect(archerCost(4)).toBe(81);
+    expect(archerCost(4)).toBe(72);
     expect(damageUpgradeCost(0)).toBe(90);
     expect(damageUpgradeCost(1)).toBe(135);
   });

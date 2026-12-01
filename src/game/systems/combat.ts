@@ -1,4 +1,6 @@
-import { FUSION } from '../../data/units';
+import { guardianRange, PROGRESSION } from '../../data/progression';
+import { regenerateGuardian } from './guardianGrowth';
+import { archerTierStats } from '../../data/units';
 import { BALANCE, archerBowPosition, archerPosition } from '../../data/balance';
 import type { GameState, MonsterState, ProjectileState } from '../state/GameState';
 import { chooseTarget } from './targeting';
@@ -19,25 +21,31 @@ export function fireArcher(state: GameState, index: number, nextId: () => number
 
   const damage =
     BALANCE.archer.baseDamage + state.archerDamageLevel * BALANCE.archer.damagePerUpgrade;
-  const projectile: ProjectileState = {
-    id: nextId(),
-    x: bow.x,
-    y: bow.y,
-    targetId: target.id,
-    damage: damage * FUSION.power ** (state.archerTiers[index] ?? 0),
-    speed: BALANCE.archer.projectileSpeed,
-    kind: 'arrow',
-  };
-  const dx = target.x - projectile.x;
-  const dy = target.y - projectile.y;
-  const distance = Math.hypot(dx, dy) || 1;
-  projectile.vx = (dx / distance) * projectile.speed;
-  projectile.vy = (dy / distance) * projectile.speed;
-  state.projectiles.push(projectile);
+  const tier = state.archerTiers[index] ?? 0;
+  const stats = archerTierStats(tier);
+  for (let shot = 0; shot < stats.projectileCount; shot += 1) {
+    const spread = (shot - (stats.projectileCount - 1) / 2) * 0.055;
+    const dx = target.x - bow.x;
+    const dy = target.y - bow.y;
+    const angle = Math.atan2(dy, dx) + spread;
+    state.projectiles.push({
+      id: nextId(),
+      x: bow.x,
+      y: bow.y,
+      targetId: target.id,
+      damage: damage * stats.damageMultiplier,
+      speed: BALANCE.archer.projectileSpeed,
+      kind: 'arrow',
+      vx: Math.cos(angle) * BALANCE.archer.projectileSpeed,
+      vy: Math.sin(angle) * BALANCE.archer.projectileSpeed,
+    });
+  }
   return true;
 }
 
 export function updateGuardian(state: GameState, deltaMs: number): void {
+  if (state.phase === 'paused') return;
+  regenerateGuardian(state, deltaMs);
   if (state.guardianHealth <= 0) return;
   state.guardianAttackTimerMs -= deltaMs;
   if (state.guardianAttackTimerMs > 0) return;
@@ -45,13 +53,15 @@ export function updateGuardian(state: GameState, deltaMs: number): void {
     (monster) =>
       monster.kind === 'ground' &&
       monster.health > 0 &&
-      Math.abs(monster.x - BALANCE.guardian.blockX) <= BALANCE.guardian.blockRange,
+      Math.abs(monster.x - BALANCE.guardian.blockX) <= guardianRange(BALANCE.fieldWidth),
   );
   if (!target) return;
-  damageMonster(state, target, BALANCE.guardian.damage);
+  const damage =
+    BALANCE.guardian.damage + state.guardianDamageLevel * PROGRESSION.guardianDamagePerLevel;
+  damageMonster(state, target, damage);
   if (target.health > 0) target.x += BALANCE.guardian.knockback;
   state.guardianAttackTimerMs = BALANCE.guardian.attackIntervalMs;
-  emitEvent(state, 'guard', target.x, target.y, BALANCE.guardian.damage);
+  emitEvent(state, 'guard', target.x, target.y, damage);
 }
 
 export function moveProjectiles(state: GameState, deltaMs: number): void {
@@ -160,15 +170,20 @@ export function moveMonsters(state: GameState, deltaMs: number): boolean {
     const blocked =
       monster.kind === 'ground' &&
       state.guardianHealth > 0 &&
-      monster.x <= BALANCE.guardian.blockX + BALANCE.guardian.blockRange;
+      Math.abs(monster.x - BALANCE.guardian.blockX) <= BALANCE.guardian.blockRange;
     if (blocked) {
       monster.attackTimerMs =
         (monster.attackTimerMs ?? BALANCE.guardian.enemyAttackIntervalMs) - deltaMs;
       if (monster.attackTimerMs <= 0) {
-        state.guardianHealth = Math.max(0, state.guardianHealth - monster.damage);
+        state.guardianHealth = Math.max(
+          0,
+          state.guardianHealth -
+            monster.damage * (1 - state.guardianDefenseLevel * PROGRESSION.defensePerLevel),
+        );
         monster.attackTimerMs = BALANCE.guardian.enemyAttackIntervalMs;
         emitEvent(state, 'guard', BALANCE.guardian.blockX, BALANCE.groundY, monster.damage);
-        if (state.guardianHealth === 0) state.message = '수호기사가 쓰러졌습니다. 다시 고용하세요.';
+        if (state.guardianHealth === 0)
+          state.message = '수호기사 퇴장 · 웨이브 종료 후 부활합니다.';
       }
       if (state.guardianHealth > 0) continue;
     }

@@ -36,9 +36,19 @@ test('can buy an archer and toggle double speed', async ({ page }) => {
 
 test('can recruit a mage and toggle sound', async ({ page }) => {
   await page.goto('/');
+  await expect(page.locator('[data-mage-buy]')).toBeDisabled();
+  await page.evaluate(() => {
+    const world = (
+      window as unknown as {
+        __world: { state: { clearedWave: number }; update: (delta: number) => void };
+      }
+    ).__world;
+    world.state.clearedWave = 5;
+    world.update(0);
+  });
   await page.getByRole('button', { name: '랜덤 마법사 뽑기 · 115 G' }).click();
   await expect(page.getByText('5 G', { exact: true })).toBeVisible();
-  await expect(page.getByText('배치 2명')).toBeVisible();
+  await expect(page.getByText('배치 1명')).toBeVisible();
   await page.getByRole('button', { name: '소리 끄기' }).click();
   await expect(page.getByRole('button', { name: '소리 켜기' })).toBeVisible();
 });
@@ -83,10 +93,9 @@ test('castle status sits inside the battlefield and actions sit below it', async
     await page.setViewportSize({ width, height });
     await page.goto('/');
     const field = (await page.locator('.canvas-wrap').boundingBox())!;
-    const hud = (await page.locator('.field-hud').boundingBox())!;
+    const hud = (await page.locator('.outer-hud').boundingBox())!;
     const actions = (await page.locator('.action-bar').boundingBox())!;
-    expect(hud.y).toBeGreaterThanOrEqual(field.y);
-    expect(hud.y + hud.height).toBeLessThan(field.y + field.height);
+    expect(hud.y + hud.height).toBeLessThanOrEqual(field.y + 1);
     expect(actions.y).toBeGreaterThanOrEqual(field.y + field.height - 1);
     await expect(page.locator('.dashboard')).toHaveCount(0);
     await expect(page.locator('[data-castle-upgrade]')).toBeVisible();

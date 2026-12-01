@@ -1,0 +1,46 @@
+import { BALANCE, type MonsterKind } from '../../data/balance';
+import { SPECIES, monsterGoldMultiplier, pickSpecies } from '../../data/monsters';
+import { MONSTER_DEPTH } from '../../data/units';
+import type { GameState, MonsterState } from '../state/GameState';
+export function spawnMonster(
+  state: GameState,
+  kind: MonsterKind,
+  wave: number,
+  random: () => number,
+  getId: () => number,
+): void {
+  const template = BALANCE.monster[kind];
+  const species = pickSpecies(kind, wave, random());
+  const stats = SPECIES[species];
+  const health = Math.ceil(
+    template.health *
+      stats.health *
+      (1 + wave * BALANCE.wave.healthGrowth) *
+      (1 + BALANCE.wave.healthExponentialGrowth) ** wave,
+  );
+  const lane = Math.floor(random() * MONSTER_DEPTH.lanes);
+  const monster: MonsterState = {
+    id: getId(),
+    kind,
+    species,
+    x: BALANCE.spawnX - lane * MONSTER_DEPTH.horizontalSpacing,
+    y: (kind === 'air' ? BALANCE.airY : BALANCE.groundY) + (lane - 2) * MONSTER_DEPTH.spacing,
+    health,
+    maxHealth: health,
+    speed:
+      template.speed *
+      stats.speed *
+      (wave === 0 ? 1 : BALANCE.wave.speedMultiplier * (1 + wave * BALANCE.wave.speedGrowth)),
+    damage: Math.round(template.damage * stats.damage),
+    gold: Math.max(
+      1,
+      Math.round(
+        template.gold *
+          stats.gold *
+          monsterGoldMultiplier(wave) *
+          (wave === 0 ? BALANCE.idle.goldMultiplier : 1),
+      ),
+    ),
+  };
+  state.monsters.push(monster);
+}

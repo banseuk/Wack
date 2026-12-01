@@ -1,3 +1,5 @@
+import { mageUnlocked } from '../systems/unlocks';
+import { drawGatehouse } from './GatehouseArt';
 import Phaser from 'phaser';
 import { ELEMENTS, magePositions } from '../../data/units';
 import { BALANCE, RAMPART, archerAttackInterval, archerPosition } from '../../data/balance';
@@ -17,6 +19,7 @@ const DEPTH = { rampart: 10, mage: 40, actors: 60, effects: 80 } as const;
 const rampartDepth = (row: number) => DEPTH.rampart + (RAMPART.rows - row) * 2;
 
 export class BattleScene extends Phaser.Scene {
+  private gatehouse!: Phaser.GameObjects.Graphics;
   private background!: Phaser.GameObjects.Graphics;
   private parapets: Phaser.GameObjects.Graphics[] = [];
   private markers!: Phaser.GameObjects.Graphics;
@@ -40,6 +43,7 @@ export class BattleScene extends Phaser.Scene {
     this.background = this.add.graphics().setDepth(0);
     for (let row = 0; row < RAMPART.rows; row += 1)
       this.parapets.push(this.add.graphics().setDepth(rampartDepth(row) + 1));
+    this.gatehouse = this.add.graphics().setDepth(25);
     this.markers = this.add.graphics().setDepth(DEPTH.mage + 5);
     this.actors = this.add.graphics().setDepth(DEPTH.actors);
     this.fx = this.add.graphics().setDepth(DEPTH.effects);
@@ -77,6 +81,8 @@ export class BattleScene extends Phaser.Scene {
     drawCastle(g, state.castleLevel);
     if (this.parapetLevel !== state.castleLevel) {
       this.parapetLevel = state.castleLevel;
+      this.gatehouse.clear();
+      drawGatehouse(this.gatehouse, state.castleLevel);
       this.parapets.forEach((parapet, row) => {
         parapet.clear();
         drawParapet(parapet, row, state.castleLevel);
@@ -114,7 +120,8 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private drawMages(state: GameState): void {
-    this.pooled(this.mages, state.mages.length);
+    this.pooled(this.mages, mageUnlocked(state) ? state.mages.length : 0);
+    if (!mageUnlocked(state)) return;
     const feet = magePositions(state.mages);
     state.mages.forEach((mage, index) => {
       const { x, y } = feet[index]!;

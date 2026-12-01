@@ -25,6 +25,12 @@ describe('game speed', () => {
   it('runs two simulation steps per update, including wave spawning and cooldowns', () => {
     const normal = new GameWorld(() => 0.5);
     const fast = new GameWorld(() => 0.5);
+    for (const world of [normal, fast]) {
+      world.state.clearedWave = 5;
+      world.buyMage();
+      world.state.guardianSummoned = true;
+      world.state.guardianHealth = 10;
+    }
     normal.startWave();
     fast.startWave();
     normal.state.mages[0]!.skillTimerMs = 3000;
@@ -40,6 +46,7 @@ describe('game speed', () => {
     expect(fast.state.timeScale).toBe(2);
     expect(fast.state.elapsedMs).toBe(normal.state.elapsedMs);
     expect(fast.state.mages).toEqual(normal.state.mages);
+    expect(fast.state.guardianHealth).toBe(normal.state.guardianHealth);
     expect(fast.state.waveRemainingToSpawn).toBe(normal.state.waveRemainingToSpawn);
     expect(fast.state.monsters).toEqual(normal.state.monsters);
     expect(fast.state.projectiles).toEqual(normal.state.projectiles);

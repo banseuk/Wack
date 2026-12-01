@@ -2,8 +2,10 @@ import type Phaser from 'phaser';
 import { BALANCE, RAMPART, rampartY } from '../../data/balance';
 
 type Graphics = Phaser.GameObjects.Graphics;
+// 성문은 GatehouseArt에서 전장 3에, 궁수용 성벽은 궁수 편제 뒤에 둔다.
+const CASTLE_OFFSET = 0;
 const block = (g: Graphics, color: number, x: number, y: number, w: number, h: number) =>
-  g.fillStyle(color).fillRect(Math.round(x), Math.round(y), w, h);
+  g.fillStyle(color).fillRect(Math.round(x + CASTLE_OFFSET), Math.round(y), w, h);
 
 /** Right edge of each stepped rampart; higher rows sit slightly further back. */
 export const rampartEdge = (row: number): number => 160 - row * 3;
@@ -35,7 +37,14 @@ export function drawCastle(g: Graphics, level: number): void {
   block(g, 0x3b4851, 20, 92, 12, 20);
   block(g, 0xf0c66a, 24, 98, 4, 10);
   block(g, 0x674e3c, 26, 20, 3, 42);
-  g.fillStyle(level > 1 ? 0xd8a84a : 0x9d3c39).fillTriangle(29, 22, 58, 31, 29, 42);
+  g.fillStyle(level > 1 ? 0xd8a84a : 0x9d3c39).fillTriangle(
+    29 + CASTLE_OFFSET,
+    22,
+    58 + CASTLE_OFFSET,
+    31,
+    29 + CASTLE_OFFSET,
+    42,
+  );
   for (let row = RAMPART.rows - 1; row >= 0; row -= 1) {
     stoneFace(g, rampartY(row) + 4, rampartEdge(row), ground, row);
     if (row === 0) continue;

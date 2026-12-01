@@ -1,4 +1,39 @@
-export const FUSION = { count: 5, power: 6 } as const;
+export const FUSION = { mageCount: 10, magePower: 3.2, power: 3.2, archerCount: 10 } as const;
+
+export interface ArcherTierStats {
+  projectileCount: number;
+  damageMultiplier: number;
+  intervalMultiplier: number;
+  dpsBudgetMultiplier: number;
+}
+
+export const ARCHER_TIERS: ArcherTierStats[] = [
+  { projectileCount: 1, damageMultiplier: 1, intervalMultiplier: 1, dpsBudgetMultiplier: 1 },
+  {
+    projectileCount: 3,
+    damageMultiplier: 1.25,
+    intervalMultiplier: 0.88,
+    dpsBudgetMultiplier: 0.72,
+  },
+  {
+    projectileCount: 3,
+    damageMultiplier: 1.95,
+    intervalMultiplier: 0.78,
+    dpsBudgetMultiplier: 0.62,
+  },
+  { projectileCount: 4, damageMultiplier: 2.7, intervalMultiplier: 0.7, dpsBudgetMultiplier: 0.52 },
+];
+
+export function archerTierStats(tier: number): ArcherTierStats {
+  return (
+    ARCHER_TIERS[tier] ?? {
+      projectileCount: 4,
+      damageMultiplier: 2.7 * 1.42 ** (tier - 3),
+      intervalMultiplier: Math.max(0.58, 0.7 * 0.94 ** (tier - 3)),
+      dpsBudgetMultiplier: Math.max(0.28, 0.52 * 0.92 ** (tier - 3)),
+    }
+  );
+}
 export const ELEMENTS = {
   fire: {
     name: '불',
@@ -30,8 +65,7 @@ export const ELEMENTS = {
 export type Element = keyof typeof ELEMENTS;
 export const ELEMENT_IDS = Object.keys(ELEMENTS) as Element[];
 /**
- * Mages stand outside the castle walls, grouped by element: each element owns a column
- * and its mages stack back into the field. Returns feet positions in roster order.
+ * Mages stand above the archer formation and group by element.
  */
 export function magePositions(mages: readonly { element: Element }[]): { x: number; y: number }[] {
   const slots: Partial<Record<Element, number>> = {};
@@ -39,7 +73,7 @@ export function magePositions(mages: readonly { element: Element }[]): { x: numb
     const slot = slots[element] ?? 0;
     slots[element] = slot + 1;
     const column = ELEMENT_IDS.indexOf(element);
-    return { x: 190 + column * 38 + (slot % 2) * 11, y: 408 - slot * 15 };
+    return { x: 118 + column * 22 + (slot % 2) * 10, y: 190 - slot * 15 };
   });
 }
 

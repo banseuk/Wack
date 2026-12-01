@@ -1,8 +1,11 @@
+import { fieldX } from './field';
+import { archerTierStats } from './units';
+
 export const BALANCE = {
   fieldWidth: 960,
   fieldHeight: 480,
-  castleX: 150,
-  spawnX: 924,
+  castleX: fieldX(3, 960),
+  spawnX: fieldX(10, 960) - 24,
   groundY: 364,
   airY: 216,
   initialGold: 120,
@@ -17,7 +20,7 @@ export const BALANCE = {
     range: 680,
     projectileSpeed: 420,
     purchaseCost: 65,
-    purchaseGrowth: 1.25,
+    purchaseGrowth: 1.12,
     upgradeCost: 90,
     upgradeGrowth: 1.5,
     damagePerUpgrade: 4,
@@ -27,9 +30,14 @@ export const BALANCE = {
     minAttackIntervalMs: 300,
   },
   mage: {
-    initialCount: 1,
+    initialCount: 0,
     purchaseCost: 115,
-    damage: 24,
+    damage: 8,
+    skillPower: 0.4,
+    damageUpgradeGrowth: 0.11,
+    skillUpgradeGrowth: 0.13,
+    upgradeCost: 100,
+    upgradeGrowth: 1.42,
     radius: 64,
     range: 680,
     attackIntervalMs: 2600,
@@ -40,7 +48,7 @@ export const BALANCE = {
     recruitCost: 75,
     damage: 13,
     attackIntervalMs: 820,
-    blockX: 388,
+    blockX: fieldX(4, 960),
     blockRange: 30,
     knockback: 24,
     enemyAttackIntervalMs: 1250,
@@ -55,15 +63,24 @@ export const BALANCE = {
     ground: { health: 38, speed: 36, damage: 12, gold: 9 },
     air: { health: 29, speed: 54, damage: 10, gold: 12 },
   },
-  idle: { groupIntervalMs: 8500, groupSize: [2, 3] as const, spawnIntervalMs: 1300 },
+  idle: {
+    groupIntervalMs: 4200,
+    groupSize: [4, 6] as const,
+    spawnIntervalMs: 600,
+    maxActiveMonsters: 24,
+    goldMultiplier: 0.8,
+  },
   wave: {
+    countMultiplier: 4,
+    maxActiveMonsters: 96,
     baseCount: 8,
     countPerWave: 2,
     spawnIntervalMs: 900,
     minSpawnIntervalMs: 320,
     speedMultiplier: 1.35,
     speedGrowth: 0.012,
-    healthGrowth: 0.085,
+    healthGrowth: 0.05,
+    healthExponentialGrowth: 0.012,
     completionGold: 50,
     completionGrowth: 18,
     airFirstWave: 20,
@@ -91,8 +108,8 @@ export function archerPosition(index: number): { x: number; y: number } {
   const row = squad % BALANCE.archer.squadsPerCompany;
   return {
     x:
-      RAMPART.left +
-      (index % BALANCE.archer.squadSize) * RAMPART.columnSpacing +
+      fieldX(1.12, BALANCE.fieldWidth) +
+      (index % BALANCE.archer.squadSize) * 17 +
       (row % 2 ? 8 : 0) +
       company * 13,
     y: rampartY(row),
@@ -109,6 +126,14 @@ export function archerAttackInterval(speedLevel: number): number {
   return Math.max(
     config.minAttackIntervalMs,
     Math.round(config.attackIntervalMs * config.intervalMultiplierPerUpgrade ** speedLevel),
+  );
+}
+
+export function archerTierAttackInterval(tier: number, speedLevel: number): number {
+  const base = archerAttackInterval(speedLevel);
+  return Math.max(
+    BALANCE.archer.minAttackIntervalMs,
+    Math.round(base * archerTierStats(tier).intervalMultiplier),
   );
 }
 
@@ -129,7 +154,7 @@ export function airRatioForWave(wave: number): number {
 }
 
 export function waveMonsterCount(wave: number): number {
-  return BALANCE.wave.baseCount + wave * BALANCE.wave.countPerWave;
+  return (BALANCE.wave.baseCount + wave * BALANCE.wave.countPerWave) * BALANCE.wave.countMultiplier;
 }
 
 export function waveAirCount(wave: number): number {
@@ -139,5 +164,8 @@ export function waveAirCount(wave: number): number {
 }
 
 export function waveSpawnInterval(wave: number): number {
-  return Math.max(BALANCE.wave.minSpawnIntervalMs, BALANCE.wave.spawnIntervalMs - (wave - 1) * 8);
+  return (
+    Math.max(BALANCE.wave.minSpawnIntervalMs, BALANCE.wave.spawnIntervalMs - (wave - 1) * 8) /
+    BALANCE.wave.countMultiplier
+  );
 }

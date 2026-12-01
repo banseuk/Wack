@@ -1,5 +1,57 @@
 # 변경 내역
 
+## 2026-12-01 웨이브 해금·수호기사·마법사 개정 완료 보고
+
+- 목적: 웨이브 진행에 따른 유닛 해금, 마법사 성장 중심 개편과 기사 영구 1회 소환을 구현했다.
+- 구현: 마법사 6웨이브 해금·같은 속성/등급 10명 승급·스킬 평타·초기 피해 너프·스킬 피해/범위/얼음 지속 강화. 기사 10웨이브 해금·전장 20% 사거리·회복/공격/방어 강화·소환 이력 저장. 사망 시 해당 웨이브에서 퇴장하고 성공·실패 종료 후 최대 체력으로 부활한다.
+- 기존 기능 영향: 기존 초기 마법사/기사 배치와 기사 재고용을 제거했다. 궁수 10명 승급·다중 줄·조감도 깊이·자동 도전·X2는 유지했다. 성벽을 궁수 편제 뒤에 정렬하고 참고 이미지 기반 석조 쌍탑 성문을 추가했다. 웨이브 총량에 4배 계수를 적용하고 스폰 간격 1/4·생존 상한 96으로 조정했다.
+- 검증: strict 빌드 통과, 단위 테스트 68개 통과, 브라우저 테스트 9개 통과, lint·format:check 통과. 데스크톱·세로/가로 모바일, 해금 5/6/9/10, 기사 저장 복구·부활, 강화 마법사 시각 표시 확인. 샌드박스 포트 제한은 승인받아 실행했고, 첫 브라우저 실행의 탐색 중단은 최종 재실행에서 재현되지 않았다.
+- 제한: 전체 진행 저장은 미구현이며 기사 이력·체력·강화만 저장한다. 재접속하면 웨이브는 초기화되고 보유 기사는 유지된다. 자동사냥 중 사망은 회복 틱에 복귀한다(임시). 장시간/저사양 성능 측정은 미실시했으며 동시 스폰 상한은 성능 보장이 아니다. 빌드에는 Phaser 포함 번들 500KB 초과 경고가 남는다.
+- 결정 필요/다음 단계: 기사 회복 1초·강화 최대 10, 마법사 3.2배·범위/둔화 상한, 스폰 상한의 실플레이 밸런스를 확정한 뒤 전체 진행 저장을 확장한다. 동일 속성/등급 승급과 웨이브 종료 부활은 사용자 확정 사항이다.
+- 변경 관리: 기존 미커밋 변경을 보존했다. 의존성·package-lock.json은 변경하지 않았다. 아래 목록은 이번 작업에서 생성 또는 수정한 파일이며 기존 변경만 있는 파일은 제외했다. 모든 소스 파일은 300줄 이하다.
+
+### 파일별 최종 줄 수
+
+| 파일                                                                                                        | 작업 | 줄 수 |
+| ----------------------------------------------------------------------------------------------------------- | ---- | ----- |
+| [docs/CHANGELOG.md](CHANGELOG.md)                                                                           | 수정 | 104   |
+| [README.md](../README.md)                                                                                   | 수정 | 46    |
+| [docs/ARCHITECTURE.md](ARCHITECTURE.md)                                                                     | 수정 | 43    |
+| [docs/DATA_GUIDE.md](DATA_GUIDE.md)                                                                         | 수정 | 18    |
+| [docs/GAME_DESIGN.md](GAME_DESIGN.md)                                                                       | 수정 | 65    |
+| [docs/ROADMAP.md](ROADMAP.md)                                                                               | 수정 | 23    |
+| [docs/UI_GUIDE.md](UI_GUIDE.md)                                                                             | 수정 | 19    |
+| [docs/decisions/2026-12-01-wave-unlocks-and-guardian.md](decisions/2026-12-01-wave-unlocks-and-guardian.md) | 신설 | 5     |
+| [src/app.ts](../src/app.ts)                                                                                 | 수정 | 39    |
+| [src/data/balance.ts](../src/data/balance.ts)                                                               | 수정 | 171   |
+| [src/data/units.ts](../src/data/units.ts)                                                                   | 수정 | 84    |
+| [src/data/progression.ts](../src/data/progression.ts)                                                       | 신설 | 21    |
+| [src/game/core/GameWorld.ts](../src/game/core/GameWorld.ts)                                                 | 수정 | 289   |
+| [src/game/scenes/BattleScene.ts](../src/game/scenes/BattleScene.ts)                                         | 수정 | 182   |
+| [src/game/scenes/CastleArt.ts](../src/game/scenes/CastleArt.ts)                                             | 수정 | 82    |
+| [src/game/scenes/GatehouseArt.ts](../src/game/scenes/GatehouseArt.ts)                                       | 신설 | 63    |
+| [src/game/state/GameState.ts](../src/game/state/GameState.ts)                                               | 수정 | 107   |
+| [src/game/state/initialState.ts](../src/game/state/initialState.ts)                                         | 수정 | 49    |
+| [src/game/state/guardianSave.ts](../src/game/state/guardianSave.ts)                                         | 신설 | 89    |
+| [src/game/systems/combat.ts](../src/game/systems/combat.ts)                                                 | 수정 | 206   |
+| [src/game/systems/economy.ts](../src/game/systems/economy.ts)                                               | 수정 | 215   |
+| [src/game/systems/fusion.ts](../src/game/systems/fusion.ts)                                                 | 수정 | 45    |
+| [src/game/systems/magic.ts](../src/game/systems/magic.ts)                                                   | 수정 | 78    |
+| [src/game/systems/guardianGrowth.ts](../src/game/systems/guardianGrowth.ts)                                 | 신설 | 44    |
+| [src/game/systems/spawning.ts](../src/game/systems/spawning.ts)                                             | 신설 | 46    |
+| [src/game/systems/unlocks.ts](../src/game/systems/unlocks.ts)                                               | 신설 | 8     |
+| [src/game/systems/waveLifecycle.ts](../src/game/systems/waveLifecycle.ts)                                   | 신설 | 39    |
+| [src/ui/GameInterface.ts](../src/ui/GameInterface.ts)                                                       | 수정 | 264   |
+| [src/ui/interfaceMarkup.ts](../src/ui/interfaceMarkup.ts)                                                   | 수정 | 38    |
+| [src/ui/guardianControls.ts](../src/ui/guardianControls.ts)                                                 | 신설 | 41    |
+| [tests/unit/game.test.ts](../tests/unit/game.test.ts)                                                       | 수정 | 295   |
+| [tests/unit/progression.test.ts](../tests/unit/progression.test.ts)                                         | 수정 | 210   |
+| [tests/unit/timeScale.test.ts](../tests/unit/timeScale.test.ts)                                             | 수정 | 69    |
+| [tests/unit/batchActions.test.ts](../tests/unit/batchActions.test.ts)                                       | 수정 | 46    |
+| [tests/unit/unlocks.test.ts](../tests/unit/unlocks.test.ts)                                                 | 신설 | 210   |
+| [tests/e2e/game.spec.ts](../tests/e2e/game.spec.ts)                                                         | 수정 | 111   |
+| [tests/e2e/guardian.spec.ts](../tests/e2e/guardian.spec.ts)                                                 | 신설 | 62    |
+
 ## 0.3.0 — 2026-11-30
 
 - UI 캐릭터 초상화 제거: 궁수 카드는 활, 마법사 카드는 지팡이 도트 엠블럼만 표시

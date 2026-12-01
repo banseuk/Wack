@@ -3,10 +3,10 @@ import type { GameState } from '../state/GameState';
 
 export function fuseArchers(state: GameState): void {
   for (let tier = 0; tier <= Math.max(...state.archerTiers); tier += 1) {
-    while (state.archerTiers.filter((value) => value === tier).length >= FUSION.count) {
+    while (state.archerTiers.filter((value) => value === tier).length >= FUSION.archerCount) {
       const indices = state.archerTiers
         .flatMap((value, index) => (value === tier ? [index] : []))
-        .slice(0, FUSION.count);
+        .slice(0, FUSION.archerCount);
       const timer = Math.max(...indices.map((index) => state.archerAttackTimersMs[index] ?? 0));
       for (const index of indices.reverse()) {
         state.archerTiers.splice(index, 1);
@@ -14,7 +14,7 @@ export function fuseArchers(state: GameState): void {
       }
       state.archerTiers.push(tier + 1);
       state.archerAttackTimersMs.push(timer);
-      state.message = '궁수 5명이 상위 궁수로 합체했습니다!';
+      state.message = `궁수 ${FUSION.archerCount}명이 ${tier + 1}강화 궁수로 승급했습니다!`;
     }
   }
   state.archerCount = state.archerTiers.length;
@@ -27,8 +27,8 @@ export function fuseMages(state: GameState): void {
     for (const mage of state.mages) {
       const group = state.mages
         .filter((unit) => unit.element === mage.element && unit.tier === mage.tier)
-        .slice(0, FUSION.count);
-      if (group.length < FUSION.count) continue;
+        .slice(0, FUSION.mageCount);
+      if (group.length < FUSION.mageCount) continue;
       state.mages = state.mages.filter((unit) => !group.includes(unit));
       state.mages.push({
         element: mage.element,
@@ -36,7 +36,7 @@ export function fuseMages(state: GameState): void {
         attackTimerMs: Math.max(...group.map((unit) => unit.attackTimerMs)),
         skillTimerMs: Math.max(...group.map((unit) => unit.skillTimerMs)),
       });
-      state.message = '같은 속성 마법사 5명이 상위 마법사로 합체했습니다!';
+      state.message = `같은 속성 마법사 ${FUSION.mageCount}명이 ${mage.tier + 1}강화 마법사로 승급했습니다!`;
       merged = true;
       break;
     }

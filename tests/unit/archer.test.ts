@@ -160,7 +160,7 @@ describe('archer upgrades and castle placement', () => {
       expect(archerBowPosition(index).x).toBeLessThan(BALANCE.castleX);
     }
     const feet = magePositions(ELEMENT_IDS.map((element) => ({ element })));
-    for (const { x } of feet) expect(x).toBeGreaterThan(BALANCE.castleX + 22);
+    for (const { x } of feet) expect(x).toBeLessThan(BALANCE.castleX);
   });
 
   it('groups mages of the same element together', () => {

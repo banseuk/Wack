@@ -1,13 +1,41 @@
+import { mageUnlocked, guardianUnlocked } from './unlocks';
 import { ELEMENTS, ELEMENT_IDS } from '../../data/units';
 import { fuseArchers, fuseMages } from './fusion';
 import { BALANCE } from '../../data/balance';
 import { magePositions } from '../../data/units';
-import type { GameState } from '../state/GameState';
+import type { BatchActionResult, GameState } from '../state/GameState';
 import { emitEvent } from './events';
 
 export function archerCost(count: number): number {
   const bought = Math.max(0, count - BALANCE.archer.initialCount);
   return Math.floor(BALANCE.archer.purchaseCost * BALANCE.archer.purchaseGrowth ** bought);
+}
+
+export function repeatedCost(
+  costAt: (index: number) => number,
+  start: number,
+  count: number,
+): number {
+  return Array.from({ length: count }, (_, index) => costAt(start + index)).reduce(
+    (sum, cost) => sum + cost,
+    0,
+  );
+}
+
+export function archerBatchCost(state: GameState, count: number): number {
+  return repeatedCost(archerCost, state.archersRecruited, count);
+}
+
+export function damageBatchCost(level: number, count: number): number {
+  return repeatedCost(damageUpgradeCost, level, count);
+}
+
+export function mageBatchCost(state: GameState, count: number): number {
+  return repeatedCost(() => BALANCE.mage.purchaseCost, state.mageCount, count);
+}
+
+export function mageUpgradeBatchCost(state: GameState, count: number): number {
+  return repeatedCost(mageUpgradeCost, state.mageDamageLevel + state.mageSkillLevel, count);
 }
 
 export function damageUpgradeCost(level: number): number {
@@ -16,6 +44,71 @@ export function damageUpgradeCost(level: number): number {
 
 export function speedUpgradeCost(level: number): number {
   return Math.floor(BALANCE.archer.speedUpgradeCost * BALANCE.archer.speedUpgradeGrowth ** level);
+}
+
+export function mageUpgradeCost(level: number): number {
+  return Math.floor(BALANCE.mage.upgradeCost * BALANCE.mage.upgradeGrowth ** level);
+}
+
+export function batchAction(
+  state: GameState,
+  count: number,
+  action: BatchActionResult['action'],
+  execute: () => boolean,
+): BatchActionResult {
+  const before = state.gold;
+  const snapshot = structuredClone(state);
+  let completedCount = 0;
+  const promotions: number[] = [];
+  for (let index = 0; index < count; index += 1) {
+    if (!execute()) break;
+    completedCount += 1;
+    const match = state.message.match(/(\d+)강화/);
+    if (match) promotions.push(Number(match[1]));
+  }
+  if (completedCount < count) {
+    const reason = state.message;
+    Object.assign(state, snapshot);
+    state.message = `${count}회 실행 실패: ${reason} 필요한 골드와 해금 조건을 확인하세요.`;
+    return {
+      action,
+      requestedCount: count,
+      completedCount: 0,
+      spentGold: 0,
+      acquiredCount: 0,
+      promotions: [],
+      message: state.message,
+    };
+  }
+  const result = {
+    action,
+    requestedCount: count,
+    completedCount,
+    spentGold: before - state.gold,
+    acquiredCount: action === 'archerRecruit' || action === 'mageSummon' ? count : 0,
+    promotions,
+    message: `${count}회 일괄 실행 완료 · ${before - state.gold}G 소모`,
+  } satisfies BatchActionResult;
+  state.lastBatchResult = result;
+  state.message = result.message;
+  return result;
+}
+
+export function upgradeMage(state: GameState): boolean {
+  if (!mageUnlocked(state)) {
+    state.message = '마법사는 웨이브 6부터 해금됩니다.';
+    return false;
+  }
+  const cost = mageUpgradeCost(state.mageDamageLevel + state.mageSkillLevel);
+  if (state.gold < cost) {
+    state.message = '골드가 부족합니다.';
+    return false;
+  }
+  state.gold -= cost;
+  state.mageSkillLevel += 1;
+  state.message = '마법사 스킬 피해·범위·지속시간이 강화되었습니다.';
+  emitEvent(state, 'gold', BALANCE.castleX, 160, -cost);
+  return true;
 }
 
 export function castleUpgradeCost(level: number): number {
@@ -80,6 +173,10 @@ export function upgradeArcherSpeed(state: GameState): boolean {
 }
 
 export function buyMage(state: GameState, random: () => number = Math.random): boolean {
+  if (!mageUnlocked(state)) {
+    state.message = '마법사는 웨이브 6부터 해금됩니다.';
+    return false;
+  }
   if (state.gold < BALANCE.mage.purchaseCost) {
     state.message = '골드가 부족합니다.';
     return false;
@@ -101,14 +198,18 @@ export function buyMage(state: GameState, random: () => number = Math.random): b
 }
 
 export function recruitGuardian(state: GameState): boolean {
-  if (state.guardianHealth > 0) return false;
+  if (!guardianUnlocked(state) || state.guardianSummoned) {
+    state.message = '수호기사는 웨이브 10부터 한 번만 뽑을 수 있습니다.';
+    return false;
+  }
   if (state.gold < BALANCE.guardian.recruitCost) {
     state.message = '골드가 부족합니다.';
     return false;
   }
   state.gold -= BALANCE.guardian.recruitCost;
+  state.guardianSummoned = true;
   state.guardianHealth = state.guardianMaxHealth;
-  state.message = '수호기사가 전선에 복귀했습니다.';
+  state.message = '수호기사를 소환했습니다. 뽑기가 영구 소진되었습니다.';
   emitEvent(state, 'guard', BALANCE.guardian.blockX, BALANCE.groundY);
   return true;
 }

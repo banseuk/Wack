@@ -1,5 +1,4 @@
 import { BALANCE } from '../../data/balance';
-import { ELEMENTS } from '../../data/units';
 import type { GameState } from './GameState';
 
 export function createInitialState(): GameState {
@@ -8,7 +7,7 @@ export function createInitialState(): GameState {
     autoWave: false,
     archerTiers: Array(BALANCE.archer.initialCount).fill(0),
     archersRecruited: BALANCE.archer.initialCount,
-    mages: [{ element: 'fire', tier: 0, attackTimerMs: 0, skillTimerMs: ELEMENTS.fire.intervalMs }],
+    mages: [],
     timeScale: 1,
     pausedFrom: 'idle',
     clearedWave: 0,
@@ -25,7 +24,14 @@ export function createInitialState(): GameState {
     archerDamageLevel: 0,
     archerSpeedLevel: 0,
     mageCount: BALANCE.mage.initialCount,
-    guardianHealth: BALANCE.guardian.initialHealth,
+    mageDamageLevel: 0,
+    mageSkillLevel: 0,
+    guardianSummoned: false,
+    guardianRegenLevel: 0,
+    guardianDamageLevel: 0,
+    guardianDefenseLevel: 0,
+    guardianRegenTimerMs: 0,
+    guardianHealth: 0,
     guardianMaxHealth: BALANCE.guardian.initialHealth,
     guardianAttackTimerMs: 0,
     waveTotal: 0,

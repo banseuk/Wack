@@ -1,0 +1,41 @@
+import { BALANCE } from '../data/balance';
+import { PROGRESSION, type GuardianUpgrade } from '../data/progression';
+import type { GameWorld } from '../game/core/GameWorld';
+import { guardianLevel, guardianUpgradeCost } from '../game/systems/guardianGrowth';
+import { guardianUnlocked } from '../game/systems/unlocks';
+
+export function connectGuardianControls(root: HTMLElement, world: GameWorld): void {
+  const recruit = root.querySelector<HTMLButtonElement>('[data-recruit]')!;
+  const labels = { regen: '자동회복', damage: '공격력', defense: '방어력' };
+  const kinds: GuardianUpgrade[] = ['regen', 'damage', 'defense'];
+  for (const kind of kinds) {
+    root
+      .querySelector<HTMLButtonElement>(`[data-guardian-${kind}]`)!
+      .addEventListener('click', () => world.upgradeGuardian(kind));
+  }
+  world.subscribe((state) => {
+    recruit.textContent = state.guardianSummoned
+      ? state.guardianHealth <= 0 && state.activeWave !== null
+        ? '기사 퇴장 · 종료 후 부활'
+        : '기사 뽑기 소진 · 1/1'
+      : guardianUnlocked(state)
+        ? `기사 1회 뽑기 · ${BALANCE.guardian.recruitCost} G`
+        : '기사 잠금 · 웨이브 10';
+    recruit.disabled =
+      state.guardianSummoned ||
+      !guardianUnlocked(state) ||
+      state.gold < BALANCE.guardian.recruitCost ||
+      state.phase === 'paused';
+    for (const kind of kinds) {
+      const button = root.querySelector<HTMLButtonElement>(`[data-guardian-${kind}]`)!;
+      const level = guardianLevel(state, kind);
+      const cost = guardianUpgradeCost(state, kind);
+      button.textContent = `${labels[kind]} Lv${level} · ${level >= PROGRESSION.guardianMaxLevel ? '최대' : cost + ' G'}`;
+      button.disabled =
+        !state.guardianSummoned ||
+        state.phase === 'paused' ||
+        level >= PROGRESSION.guardianMaxLevel ||
+        state.gold < cost;
+    }
+  });
+}

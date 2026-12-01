@@ -22,6 +22,9 @@ const enemy = () => ({
 describe('자동 웨이브와 전투 중 성장', () => {
   it('성공 보상을 한 번 지급하고 다음 웨이브를 시작한다', () => {
     const world = new GameWorld();
+    world.state.clearedWave = 5;
+    world.state.mageCount = 1;
+    world.state.clearedWave = 0;
     world.toggleAutoWave();
     expect(world.state.activeWave).toBe(1);
     world.state.waveRemainingToSpawn = 0;
@@ -42,6 +45,8 @@ describe('자동 웨이브와 전투 중 성장', () => {
 
   it.each([0, 4])('실패하면 자동 도전이 해제되고 자동 사냥을 유지한다 (%i)', (cleared) => {
     const world = new GameWorld();
+    world.state.clearedWave = 5;
+    world.state.mageCount = 1;
     world.state.clearedWave = cleared;
     world.toggleAutoWave();
     world.state.guardianHealth = 0;
@@ -59,6 +64,8 @@ describe('자동 웨이브와 전투 중 성장', () => {
 
   it('자동 도전 중 강화·소환이 가능하고 일시정지 중에는 비용을 쓰지 않는다', () => {
     const world = new GameWorld();
+    world.state.clearedWave = 5;
+    world.state.mageCount = 1;
     world.state.gold = 10000;
     world.toggleAutoWave();
     expect(world.upgradeCastle()).toBe(true);
@@ -78,28 +85,32 @@ describe('자동 웨이브와 전투 중 성장', () => {
 });
 
 describe('자동 합체와 속성 뽑기', () => {
-  it('5궁수를 실제 1명으로 합체하고 5명보다 큰 피해를 주며 가격이 초기화되지 않는다', () => {
+  it('10궁수를 1강화 궁수로 승급하고 3발을 발사한다', () => {
     const world = new GameWorld();
+    world.state.clearedWave = 5;
+    world.state.mageCount = 1;
     world.state.gold = 1000;
-    world.buyArcher();
-    world.buyArcher();
+    for (let i = 0; i < 7; i += 1) world.buyArcher();
     expect(world.state.archerCount).toBe(1);
     expect(world.state.archerTiers).toEqual([1]);
     expect(world.state.archerAttackTimersMs).toHaveLength(1);
     expect(archerCost(world.state.archersRecruited)).toBeGreaterThan(archerCost(4));
     world.state.monsters = [enemy()];
     fireArcher(world.state, 0, () => 100);
-    expect(world.state.projectiles[0]!.damage).toBeGreaterThan(5 * BALANCE.archer.baseDamage);
+    expect(world.state.projectiles).toHaveLength(3);
+    expect(world.state.projectiles[0]!.damage).toBeGreaterThan(BALANCE.archer.baseDamage);
   });
 
-  it('25명의 연쇄 합체가 상위 1명이 되며 타이머는 초기화하지 않는다', () => {
+  it('100명의 기본 궁수가 2강화 궁수로 연쇄 승급한다', () => {
     const world = new GameWorld();
-    world.state.archerTiers = Array(25).fill(0);
-    world.state.archerAttackTimersMs = Array(25).fill(500);
+    world.state.clearedWave = 5;
+    world.state.mageCount = 1;
+    world.state.archerTiers = Array(100).fill(0);
+    world.state.archerAttackTimersMs = Array(100).fill(500);
     fuseArchers(world.state);
     expect(world.state.archerTiers).toEqual([2]);
     expect(world.state.archerAttackTimersMs).toEqual([500]);
-    world.state.mages = Array.from({ length: 25 }, () => ({
+    world.state.mages = Array.from({ length: 100 }, () => ({
       element: 'ice',
       tier: 0,
       attackTimerMs: 100,
@@ -109,21 +120,24 @@ describe('자동 합체와 속성 뽑기', () => {
     expect(world.state.mages).toEqual([
       { element: 'ice', tier: 2, attackTimerMs: 100, skillTimerMs: 500 },
     ]);
-    expect(FUSION.power ** 2).toBeGreaterThan(25);
+    expect(FUSION.magePower ** 2).toBeGreaterThan(10);
   });
 
   it.each(ELEMENT_IDS)('%s 속성 뽑기와 같은 속성 합체', (element) => {
     const world = new GameWorld(() => (ELEMENT_IDS.indexOf(element) + 0.5) / ELEMENT_IDS.length);
     world.state.mages = [];
-    world.state.gold = 1000;
-    for (let i = 0; i < 5; i++) expect(world.buyMage()).toBe(true);
+    world.state.clearedWave = 5;
+    world.state.gold = 2000;
+    for (let i = 0; i < 10; i++) expect(world.buyMage()).toBe(true);
     expect(world.state.mages).toHaveLength(1);
     expect(world.state.mages[0]).toMatchObject({ element, tier: 1 });
-    expect(world.state.gold).toBe(1000 - 5 * BALANCE.mage.purchaseCost);
+    expect(world.state.gold).toBe(2000 - 10 * BALANCE.mage.purchaseCost);
   });
 
   it('다른 속성은 섞어서 합체하지 않고 골드 부족 시 뽑기를 하지 않는다', () => {
     const world = new GameWorld();
+    world.state.clearedWave = 5;
+    world.state.mageCount = 1;
     world.state.mages = ELEMENT_IDS.map((element) => ({
       element,
       tier: 0,
@@ -142,23 +156,33 @@ describe('자동 합체와 속성 뽑기', () => {
 describe('독립 자동 스킬과 깊이 배치', () => {
   it.each(ELEMENT_IDS)('%s 마법사가 지정 주기마다 스킬을 사용한다', (element) => {
     const world = new GameWorld();
+    world.state.clearedWave = 5;
+    world.state.mageCount = 1;
     world.state.mages = [{ element, tier: 0, attackTimerMs: 100000, skillTimerMs: 200 }];
     world.state.monsters = [enemy()];
     updateMagic(world.state, 199, () => 100);
     expect(world.state.monsters[0]!.health).toBe(10000);
     updateMagic(world.state, 1, () => 100);
-    expect(world.state.monsters[0]!.health).toBe(10000 - ELEMENTS[element].damage);
+    expect(world.state.monsters[0]!.health).toBe(
+      10000 - ELEMENTS[element].damage * BALANCE.mage.skillPower,
+    );
     expect(world.state.monsters[0]!.slowMs).toBe(
       element === 'ice' ? BALANCE.frost.slowMs : undefined,
     );
     updateMagic(world.state, ELEMENTS[element].intervalMs - 1, () => 100);
-    expect(world.state.monsters[0]!.health).toBe(10000 - ELEMENTS[element].damage);
+    expect(world.state.monsters[0]!.health).toBe(
+      10000 - ELEMENTS[element].damage * BALANCE.mage.skillPower,
+    );
     updateMagic(world.state, 1, () => 100);
-    expect(world.state.monsters[0]!.health).toBe(10000 - 2 * ELEMENTS[element].damage);
+    expect(world.state.monsters[0]!.health).toBeCloseTo(
+      10000 - 2 * ELEMENTS[element].damage * BALANCE.mage.skillPower,
+    );
   });
 
   it('범위 밖이면 대기하고 들어오면 시전하며 마법사별 타이머가 독립적이다', () => {
     const world = new GameWorld();
+    world.state.clearedWave = 5;
+    world.state.mageCount = 1;
     world.state.mages = [
       { element: 'ice', tier: 0, attackTimerMs: 1000, skillTimerMs: 0 },
       { element: 'fire', tier: 0, attackTimerMs: 1000, skillTimerMs: 500 },
@@ -169,7 +193,9 @@ describe('독립 자동 스킬과 깊이 배치', () => {
     expect(world.state.monsters[0]!.health).toBe(10000);
     world.state.monsters[0]!.x = 450;
     updateMagic(world.state, 100, () => 100);
-    expect(world.state.monsters[0]!.health).toBe(9972);
+    expect(world.state.monsters[0]!.health).toBe(
+      10000 - BALANCE.frost.damage * BALANCE.mage.skillPower,
+    );
     expect(world.state.mages[1]!.skillTimerMs).toBe(300);
   });
 

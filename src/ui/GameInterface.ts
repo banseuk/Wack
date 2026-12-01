@@ -1,11 +1,18 @@
-import { ELEMENTS, FUSION } from '../data/units';
+import { mageUnlocked } from '../game/systems/unlocks';
+import { connectGuardianControls } from './guardianControls';
+import { ELEMENTS, FUSION, archerTierStats } from '../data/units';
 import type { SoundEngine } from '../audio/SoundEngine';
 import type { GameWorld } from '../game/core/GameWorld';
 import { BALANCE, archerAttackInterval } from '../data/balance';
+import { fieldX } from '../data/field';
 import {
   archerCost,
+  archerBatchCost,
   castleUpgradeCost,
+  damageBatchCost,
   damageUpgradeCost,
+  mageBatchCost,
+  mageUpgradeBatchCost,
   speedUpgradeCost,
 } from '../game/systems/economy';
 import { INTERFACE_MARKUP } from './interfaceMarkup';
@@ -25,7 +32,11 @@ export function createInterface(root: HTMLElement, world: GameWorld, sound: Soun
   const buy = required<HTMLButtonElement>(root, '[data-buy]');
   const upgrade = required<HTMLButtonElement>(root, '[data-upgrade]');
   const speedUpgrade = required<HTMLButtonElement>(root, '[data-speed-upgrade]');
+  const buyBatch = required<HTMLButtonElement>(root, '[data-buy-batch]');
+  const upgradeBatch = required<HTMLButtonElement>(root, '[data-upgrade-batch]');
   const mageBuy = required<HTMLButtonElement>(root, '[data-mage-buy]');
+  const mageBuyBatch = required<HTMLButtonElement>(root, '[data-mage-buy-batch]');
+  const mageUpgradeBatch = required<HTMLButtonElement>(root, '[data-mage-upgrade-batch]');
   const castleUpgrade = required<HTMLButtonElement>(root, '[data-castle-upgrade]');
   const recruit = required<HTMLButtonElement>(root, '[data-recruit]');
   const auto = required<HTMLButtonElement>(root, '[data-auto]');
@@ -67,11 +78,27 @@ export function createInterface(root: HTMLElement, world: GameWorld, sound: Soun
       world.upgradeArcherSpeed();
     }),
   );
+  buyBatch.addEventListener(
+    'click',
+    action(() => world.buyArchers()),
+  );
+  upgradeBatch.addEventListener(
+    'click',
+    action(() => world.upgradeArchersDamage()),
+  );
   mageBuy.addEventListener(
     'click',
     action(() => {
       world.buyMage();
     }),
+  );
+  mageBuyBatch.addEventListener(
+    'click',
+    action(() => world.buyMages()),
+  );
+  mageUpgradeBatch.addEventListener(
+    'click',
+    action(() => world.upgradeMages()),
   );
   castleUpgrade.addEventListener(
     'click',
@@ -94,7 +121,11 @@ export function createInterface(root: HTMLElement, world: GameWorld, sound: Soun
     world.setTargetMode(mode.value === 'zone' ? 'zone' : 'nearest'),
   );
   zone.addEventListener('change', () => {
-    const zones = { front: [200, 430], middle: [390, 680], rear: [640, BALANCE.spawnX] } as const;
+    const zones = {
+      front: [fieldX(3, BALANCE.fieldWidth), fieldX(5, BALANCE.fieldWidth)],
+      middle: [fieldX(5, BALANCE.fieldWidth), fieldX(7, BALANCE.fieldWidth)],
+      rear: [fieldX(7, BALANCE.fieldWidth), BALANCE.spawnX],
+    } as const;
     const selected = zones[zone.value as keyof typeof zones] ?? zones.middle;
     world.setTargetZone(selected[0], selected[1]);
   });
@@ -114,10 +145,10 @@ export function createInterface(root: HTMLElement, world: GameWorld, sound: Soun
     content('[data-formation]', state.archerTiers.map((tier) => '★' + (tier + 1)).join(' · '));
     required<HTMLElement>(root, '.archer-panel').classList.toggle('is-elite', highest > 0);
     required<HTMLElement>(root, '[data-formation-bar]').style.width =
-      (state.archerTiers.filter((tier) => tier === 0).length / FUSION.count) * 100 + '%';
+      (state.archerTiers.filter((tier) => tier === 0).length / FUSION.archerCount) * 100 + '%';
     content(
       '[data-damage]',
-      `${(BALANCE.archer.baseDamage + state.archerDamageLevel * BALANCE.archer.damagePerUpgrade) * FUSION.power ** highest} (최고)`,
+      `${Math.round((BALANCE.archer.baseDamage + state.archerDamageLevel * BALANCE.archer.damagePerUpgrade) * archerTierStats(highest).damageMultiplier)} (최고)`,
     );
     content('[data-mages]', `${state.mageCount}`);
     required<HTMLElement>(root, '.mage-panel').classList.toggle(
@@ -138,14 +169,30 @@ export function createInterface(root: HTMLElement, world: GameWorld, sound: Soun
         );
       })
       .join(' / ');
-    content('[data-mage-roster]', roster);
+    content(
+      '[data-mage-roster]',
+      mageUnlocked(state) ? roster || '마법사를 뽑아 배치하세요.' : '웨이브 6부터 배치·소환 가능',
+    );
     content(
       '[data-mage-damage]',
       String(
-        state.mages.reduce((sum, mage) => sum + BALANCE.mage.damage * FUSION.power ** mage.tier, 0),
+        Math.round(
+          state.mages.reduce(
+            (sum, mage) =>
+              sum +
+              (mage.tier > 0
+                ? ELEMENTS[mage.element].damage *
+                  BALANCE.mage.skillPower *
+                  (1 + state.mageSkillLevel * BALANCE.mage.skillUpgradeGrowth)
+                : BALANCE.mage.damage *
+                  (1 + state.mageDamageLevel * BALANCE.mage.damageUpgradeGrowth)) *
+                FUSION.magePower ** mage.tier,
+            0,
+          ) * 10,
+        ) / 10,
       ),
     );
-    content('[data-guardian]', `${state.guardianHealth}/${state.guardianMaxHealth}`);
+    content('[data-guardian]', `${Math.ceil(state.guardianHealth)}/${state.guardianMaxHealth}`);
     required<HTMLElement>(root, '[data-guardian-bar]').style.width =
       `${(state.guardianHealth / state.guardianMaxHealth) * 100}%`;
     content(
@@ -179,7 +226,9 @@ export function createInterface(root: HTMLElement, world: GameWorld, sound: Soun
     const buyPrice = archerCost(state.archersRecruited);
     const upgradePrice = damageUpgradeCost(state.archerDamageLevel);
     buy.textContent = `1명 증원 · ${buyPrice} G`;
+    buyBatch.textContent = `궁수 10명 · ${archerBatchCost(state, 10)} G`;
     upgrade.textContent = `파워 강화 · ${upgradePrice} G`;
+    upgradeBatch.textContent = `파워 10강화 · ${damageBatchCost(state.archerDamageLevel, 10)} G`;
     const speedPrice = speedUpgradeCost(state.archerSpeedLevel);
     speedUpgrade.textContent = `공속 강화 · ${speedPrice} G`;
     speedUpgrade.disabled = state.gold < speedPrice || state.phase === 'paused';
@@ -187,20 +236,29 @@ export function createInterface(root: HTMLElement, world: GameWorld, sound: Soun
       '[data-attack-speed]',
       `${(1000 / archerAttackInterval(state.archerSpeedLevel)).toFixed(2)}/초 · Lv${state.archerSpeedLevel}`,
     );
-    mageBuy.textContent = `랜덤 마법사 뽑기 · ${BALANCE.mage.purchaseCost} G`;
+    mageBuy.textContent = mageUnlocked(state)
+      ? `랜덤 마법사 뽑기 · ${BALANCE.mage.purchaseCost} G`
+      : '마법사 잠금 · 웨이브 6';
+    mageBuyBatch.textContent = `마법사 10뽑기 · ${mageBatchCost(state, 10)} G`;
+    mageUpgradeBatch.textContent = `마법사 10강화 · ${mageUpgradeBatchCost(state, 10)} G`;
     const castleCost = castleUpgradeCost(state.castleLevel);
     castleUpgrade.textContent = `성 강화 · ${castleCost} G`;
     castleUpgrade.disabled = state.gold < castleCost || state.phase === 'paused';
-    recruit.textContent =
-      state.guardianHealth > 0 ? '전선 방어 중' : `기사 재고용 · ${BALANCE.guardian.recruitCost} G`;
     buy.disabled = state.gold < buyPrice || state.phase === 'paused';
     upgrade.disabled = state.gold < upgradePrice || state.phase === 'paused';
-    mageBuy.disabled = state.gold < BALANCE.mage.purchaseCost || state.phase === 'paused';
-    recruit.disabled =
-      state.guardianHealth > 0 ||
-      state.gold < BALANCE.guardian.recruitCost ||
+    mageBuy.disabled =
+      !mageUnlocked(state) || state.gold < BALANCE.mage.purchaseCost || state.phase === 'paused';
+    buyBatch.disabled = state.gold < archerBatchCost(state, 10) || state.phase === 'paused';
+    upgradeBatch.disabled =
+      state.gold < damageBatchCost(state.archerDamageLevel, 10) || state.phase === 'paused';
+    mageBuyBatch.disabled =
+      !mageUnlocked(state) || state.gold < mageBatchCost(state, 10) || state.phase === 'paused';
+    mageUpgradeBatch.disabled =
+      !mageUnlocked(state) ||
+      state.gold < mageUpgradeBatchCost(state, 10) ||
       state.phase === 'paused';
     mode.disabled = state.phase === 'paused';
     zone.disabled = state.phase === 'paused' || state.targetMode !== 'zone';
   });
+  connectGuardianControls(root, world);
 }

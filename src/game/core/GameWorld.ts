@@ -1,23 +1,27 @@
-import { MONSTER_DEPTH } from '../../data/units';
-import { SPECIES, monsterGoldMultiplier, newSpeciesAt, pickSpecies } from '../../data/monsters';
+import { completeWave, failWave } from '../systems/waveLifecycle';
+import { spawnMonster } from '../systems/spawning';
+import { upgradeGuardian } from '../systems/guardianGrowth';
+import type { GuardianUpgrade } from '../../data/progression';
+import { newSpeciesAt } from '../../data/monsters';
 import { updateMagic } from '../systems/magic';
 import {
   BALANCE,
-  archerAttackInterval,
+  archerTierAttackInterval,
   waveAirCount,
   waveMonsterCount,
   waveSpawnInterval,
-  type MonsterKind,
   type TargetMode,
 } from '../../data/balance';
-import type { GameState, MonsterState } from '../state/GameState';
+import type { GameState } from '../state/GameState';
 import {
+  batchAction,
   buyArcher,
   buyMage,
   recruitGuardian,
   upgradeArcherDamage,
   upgradeArcherSpeed,
   upgradeCastle,
+  upgradeMage,
 } from '../systems/economy';
 import {
   fireArcher,
@@ -160,6 +164,42 @@ export class GameWorld {
     return success;
   }
 
+  upgradeGuardian(kind: GuardianUpgrade): boolean {
+    const success = upgradeGuardian(this.state, kind);
+    this.notify();
+    return success;
+  }
+
+  buyArchers(count = 10): void {
+    if (this.state.phase === 'paused') return;
+    batchAction(this.state, count, 'archerRecruit', () => buyArcher(this.state));
+    this.notify();
+  }
+
+  buyMages(count = 10): void {
+    if (this.state.phase === 'paused') return;
+    batchAction(this.state, count, 'mageSummon', () => buyMage(this.state, this.random));
+    this.notify();
+  }
+
+  upgradeArchersDamage(count = 10): void {
+    if (this.state.phase === 'paused') return;
+    batchAction(this.state, count, 'archerDamage', () => upgradeArcherDamage(this.state));
+    this.notify();
+  }
+
+  upgradeArchersSpeed(count = 10): void {
+    if (this.state.phase === 'paused') return;
+    batchAction(this.state, count, 'archerSpeed', () => upgradeArcherSpeed(this.state));
+    this.notify();
+  }
+
+  upgradeMages(count = 10): void {
+    if (this.state.phase === 'paused') return;
+    batchAction(this.state, count, 'mageUpgrade', () => upgradeMage(this.state));
+    this.notify();
+  }
+
   update(deltaMs: number): void {
     if (this.state.phase === 'paused') return;
     const delta = Math.min(deltaMs, 100);
@@ -176,7 +216,10 @@ export class GameWorld {
       const remaining = (this.state.archerAttackTimersMs[index] ?? 0) - delta;
       this.state.archerAttackTimersMs[index] =
         remaining <= 0 && fireArcher(this.state, index, this.getId)
-          ? archerAttackInterval(this.state.archerSpeedLevel)
+          ? archerTierAttackInterval(
+              this.state.archerTiers[index] ?? 0,
+              this.state.archerSpeedLevel,
+            )
           : Math.max(0, remaining);
     }
     updateMagic(this.state, delta, this.getId);
@@ -191,15 +234,19 @@ export class GameWorld {
   private updateSpawning(deltaMs: number): void {
     if (this.state.phase === 'idle') {
       this.idleGroupTimer -= deltaMs;
-      if (this.idleGroupRemaining === 0 && this.idleGroupTimer <= 0) {
-        this.idleGroupRemaining = this.random() < 0.5 ? 2 : 3;
+      if (
+        this.idleGroupRemaining === 0 &&
+        this.idleGroupTimer <= 0 &&
+        this.state.monsters.length < BALANCE.idle.maxActiveMonsters
+      ) {
+        this.idleGroupRemaining = this.random() < 0.5 ? 4 : 6;
         this.idleGroupTimer = BALANCE.idle.groupIntervalMs;
         this.spawnTimer = 0;
       }
       if (this.idleGroupRemaining > 0) {
         this.spawnTimer -= deltaMs;
         if (this.spawnTimer <= 0) {
-          this.spawnMonster('ground', 0);
+          spawnMonster(this.state, 'ground', 0, this.random, this.getId);
           this.idleGroupRemaining -= 1;
           this.spawnTimer = BALANCE.idle.spawnIntervalMs;
         }
@@ -208,74 +255,35 @@ export class GameWorld {
     }
 
     if (this.state.waveRemainingToSpawn <= 0 || this.state.activeWave === null) return;
+    if (this.state.monsters.length >= BALANCE.wave.maxActiveMonsters) return;
     this.spawnTimer -= deltaMs;
-    if (this.spawnTimer <= 0) {
+    while (
+      this.spawnTimer <= 0 &&
+      this.state.waveRemainingToSpawn > 0 &&
+      this.state.monsters.length < BALANCE.wave.maxActiveMonsters
+    ) {
       const airChance = this.waveAirRemaining / this.state.waveRemainingToSpawn;
       const kind = this.random() < airChance ? 'air' : 'ground';
-      this.spawnMonster(kind, this.state.activeWave);
+      spawnMonster(this.state, kind, this.state.activeWave, this.random, this.getId);
       if (kind === 'air') this.waveAirRemaining -= 1;
       this.state.waveRemainingToSpawn -= 1;
-      this.spawnTimer = waveSpawnInterval(this.state.activeWave);
+      this.spawnTimer += waveSpawnInterval(this.state.activeWave);
     }
-  }
-
-  private spawnMonster(kind: MonsterKind, wave: number): void {
-    const template = BALANCE.monster[kind];
-    const species = pickSpecies(kind, wave, this.random());
-    const stats = SPECIES[species];
-    const health = Math.ceil(
-      template.health * stats.health * (1 + wave * BALANCE.wave.healthGrowth),
-    );
-    const lane = Math.floor(this.random() * MONSTER_DEPTH.lanes);
-    const monster: MonsterState = {
-      id: this.getId(),
-      kind,
-      species,
-      x: BALANCE.spawnX - lane * MONSTER_DEPTH.horizontalSpacing,
-      y: (kind === 'air' ? BALANCE.airY : BALANCE.groundY) + (lane - 2) * MONSTER_DEPTH.spacing,
-      health,
-      maxHealth: health,
-      speed:
-        template.speed *
-        stats.speed *
-        (wave === 0 ? 1 : BALANCE.wave.speedMultiplier * (1 + wave * BALANCE.wave.speedGrowth)),
-      damage: Math.round(template.damage * stats.damage),
-      gold: Math.round(template.gold * stats.gold * monsterGoldMultiplier(wave)),
-    };
-    this.state.monsters.push(monster);
   }
 
   private checkWaveComplete(): void {
     const wave = this.state.activeWave;
     if (this.state.phase !== 'wave' || wave === null) return;
     if (this.state.waveRemainingToSpawn > 0 || this.state.monsters.length > 0) return;
-    this.state.clearedWave = wave;
-    const reward = BALANCE.wave.completionGold + wave * BALANCE.wave.completionGrowth;
-    this.state.gold += reward;
-    this.state.activeWave = null;
-    this.state.phase = 'idle';
-    this.state.projectiles = [];
-    this.state.castleHealth = this.state.castleMaxHealth;
+    completeWave(this.state, wave);
     this.idleGroupTimer = BALANCE.idle.groupIntervalMs;
-    this.state.message = `${wave} 웨이브 완료 · 보상 +${reward}G`;
-    emitEvent(this.state, 'gold', 500, 155, reward);
     if (this.state.autoWave) this.startWave();
   }
 
   private failWave(): void {
     this.state.autoWave = false;
-    const failedWave = this.state.activeWave ?? 1;
-    const previousWave = Math.max(1, failedWave - 1);
-    this.state.clearedWave = previousWave - 1;
-    this.state.activeWave = null;
-    this.state.phase = 'idle';
-    this.state.waveRemainingToSpawn = 0;
-    this.state.monsters = [];
-    this.state.projectiles = [];
-    this.state.castleHealth = this.state.castleMaxHealth;
+    failWave(this.state);
     this.idleGroupRemaining = 0;
     this.idleGroupTimer = BALANCE.idle.groupIntervalMs;
-    this.state.message = `성 파괴! ${previousWave} 웨이브로 강등 · 자동 사냥 후 재도전`;
-    emitEvent(this.state, 'castle', BALANCE.castleX, BALANCE.groundY);
   }
 }

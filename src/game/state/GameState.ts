@@ -72,6 +72,13 @@ export interface GameState {
   archerDamageLevel: number;
   archerSpeedLevel: number;
   mageCount: number;
+  mageDamageLevel: number;
+  mageSkillLevel: number;
+  guardianSummoned: boolean;
+  guardianRegenLevel: number;
+  guardianDamageLevel: number;
+  guardianDefenseLevel: number;
+  guardianRegenTimerMs: number;
   guardianHealth: number;
   guardianMaxHealth: number;
   guardianAttackTimerMs: number;
@@ -85,5 +92,16 @@ export interface GameState {
   monsters: MonsterState[];
   projectiles: ProjectileState[];
   waveRemainingToSpawn: number;
+  message: string;
+  lastBatchResult?: BatchActionResult;
+}
+
+export interface BatchActionResult {
+  action: 'archerRecruit' | 'mageSummon' | 'archerDamage' | 'archerSpeed' | 'mageUpgrade';
+  requestedCount: number;
+  completedCount: number;
+  spentGold: number;
+  acquiredCount: number;
+  promotions: number[];
   message: string;
 }
