@@ -7,6 +7,16 @@ export function drawGatehouse(g: Phaser.GameObjects.Graphics, level: number): vo
   const base = BALANCE.groundY - 8;
   const rect = (color: number, dx: number, y: number, w: number, h: number) =>
     g.fillStyle(color).fillRect(x + dx, base + y, w, h);
+  if (level >= BALANCE.castle.modernLevel) {
+    rect(0x263c49, 13, -132, 88, 132);
+    rect(0x9aa9a8, 17, -128, 80, 128);
+    rect(0x1d303b, 36, -83, 38, 83);
+    rect(0x405d68, 41, -78, 28, 78);
+    rect(0xd8b864, 53, -45, 8, 8);
+    rect(0x6c8587, 0, -164, 29, 164);
+    rect(0x6c8587, 82, -164, 29, 164);
+    return;
+  }
   g.fillStyle(0x14232b, 0.4).fillEllipse(x + 55, base + 6, 144, 23);
   rect(0x35444f, 13, -132, 88, 132);
   rect(0x88979a, 17, -128, 80, 128);

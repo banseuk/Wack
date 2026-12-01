@@ -81,6 +81,7 @@ export function createInterface(root: HTMLElement, world: GameWorld, sound: Soun
   world.subscribe((state) => {
     content('[data-hp]', `${state.castleHealth}/${state.castleMaxHealth}`);
     content('[data-castle-level]', `${state.castleLevel}`);
+    content('[data-castle-defense]', `DEF ${state.castleDefense}`);
     required<HTMLElement>(root, '[data-hp-bar]').style.width =
       `${(100 * state.castleHealth) / state.castleMaxHealth}%`;
     content('[data-gold]', `${state.gold} G`);
@@ -117,8 +118,18 @@ export function createInterface(root: HTMLElement, world: GameWorld, sound: Soun
     start.disabled = state.phase !== 'idle';
     start.innerHTML =
       state.phase === 'wave' ? '전투 중' : `${state.clearedWave + 1} 웨이브 시작 <span>➜</span>`;
-    speed.setAttribute('aria-pressed', String(state.timeScale === 2));
+    speed.setAttribute('aria-pressed', String(state.timeScale > 1));
     content('[data-speed-value]', `X${state.timeScale}`);
+    required<HTMLElement>(root, '[data-crossbow-bar]').style.width =
+      `${state.castleLevel >= BALANCE.castle.modernLevel ? Math.min(100, state.crossbowChargeMs / 80) : 0}%`;
+    const boss = state.monsters.find((monster) => monster.isBoss && monster.health > 0);
+    const bossHud = required<HTMLElement>(root, '[data-boss-hud]');
+    bossHud.hidden = !boss;
+    if (boss) {
+      content('[data-boss-name]', '⚠ 보스 · 대군주');
+      content('[data-boss-hp]', `${Math.ceil(boss.health)}/${boss.maxHealth}`);
+      required<HTMLElement>(root, '[data-boss-bar]').style.width = `${(boss.health / boss.maxHealth) * 100}%`;
+    }
     content(
       '[data-attack-speed]',
       `${(1000 / archerAttackInterval(state.archerSpeedLevel)).toFixed(2)}/초 · Lv${state.archerSpeedLevel}`,

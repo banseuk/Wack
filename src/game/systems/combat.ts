@@ -201,6 +201,17 @@ export function moveMonsters(state: GameState, deltaMs: number): boolean {
     if (monster.health <= 0) continue;
     monster.hitFlashMs = Math.max(0, (monster.hitFlashMs ?? 0) - deltaMs);
     monster.slowMs = Math.max(0, (monster.slowMs ?? 0) - deltaMs);
+    if (monster.isBoss) {
+      monster.attackTimerMs = (monster.attackTimerMs ?? BALANCE.boss.skillIntervalMs) - deltaMs;
+      if (monster.attackTimerMs <= 0 && monster.x - BALANCE.castleX <= BALANCE.boss.skillRange) {
+        const damage = Math.max(1, Math.round((BALANCE.boss.skillDamage * 100) / (100 + state.castleDefense)));
+        state.castleHealth = Math.max(0, state.castleHealth - damage);
+        monster.attackTimerMs = BALANCE.boss.skillIntervalMs;
+        state.message = `보스 원거리 공격! 성 -${damage} HP`;
+        emitEvent(state, 'castle', BALANCE.castleX, 120, damage);
+        if (state.castleHealth === 0) return true;
+      }
+    }
     const blocked =
       monster.kind === 'ground' &&
       state.guardianHealth > 0 &&
@@ -224,9 +235,10 @@ export function moveMonsters(state: GameState, deltaMs: number): boolean {
     if (monster.x <= BALANCE.castleX + 22) {
       monster.health = 0;
       if (state.phase === 'wave') {
-        state.castleHealth = Math.max(0, state.castleHealth - monster.damage);
-        state.message = `성이 공격받았습니다. -${monster.damage} HP`;
-        emitEvent(state, 'castle', BALANCE.castleX, BALANCE.groundY, monster.damage);
+        const damage = Math.max(1, Math.round((monster.damage * 100) / (100 + state.castleDefense)));
+        state.castleHealth = Math.max(0, state.castleHealth - damage);
+        state.message = `성이 공격받았습니다. -${damage} HP`;
+        emitEvent(state, 'castle', BALANCE.castleX, BALANCE.groundY, damage);
         if (state.castleHealth === 0) return true;
       }
     }

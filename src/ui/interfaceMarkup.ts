@@ -3,17 +3,18 @@ import { pixelEmblem } from './pixelArt';
 
 const fieldHud = `
   <div class="field-hud" aria-label="성 상태">
-    <div class="hud-chip hud-castle"><span>♥</span><b>성 Lv<span data-castle-level></span></b><span data-hp></span><div class="health-track"><i data-hp-bar></i></div></div>
+    <div class="hud-chip hud-castle"><span>♥</span><b>성 Lv<span data-castle-level></span></b><span data-hp></span><span data-castle-defense></span><div class="health-track"><i data-hp-bar></i></div><div class="crossbow-track" title="자동 석궁 충전"><i data-crossbow-bar></i></div></div>
     <div class="hud-chip hud-gold"><span>◆</span><b data-gold></b></div>
     <div class="hud-chip hud-wave"><span>⚑</span><b><span data-wave></span> 웨이브</b></div>
     <div class="hud-chip hud-phase" data-phase></div>
   </div>
-  <div class="field-tools"><button class="hud-button" data-sound aria-label="소리 끄기">♪ <span>소리 켜짐</span></button><button class="hud-button" data-speed aria-pressed="false"><b data-speed-value>X1</b> <span>배속</span></button></div>`;
+  <div class="field-tools"><button class="hud-button" data-sound aria-label="소리 끄기">♪ <span>소리 켜짐</span></button><button class="hud-button" data-speed aria-pressed="false"><b data-speed-value>X1</b> <span>배속</span></button></div>
+  <div class="boss-hud" data-boss-hud hidden><b data-boss-name>보스</b><span data-boss-hp></span><div class="health-track"><i data-boss-bar></i></div></div>`;
 
 const actionBar = `
   <nav class="action-bar" aria-label="뽑기와 강화">
     <div class="action-group archer-actions" role="group" aria-label="궁수"><small>➶ 궁수</small>
-      <button class="icon-action" data-buy aria-label="궁수 뽑기">${actionIcon('bow')}<span class="icon-price" data-buy-price></span></button>
+      <button class="icon-action archer-recruit" data-buy aria-label="궁수 뽑기">${actionIcon('bow')}<b class="plus-badge">+</b><span class="icon-price" data-buy-price></span></button>
       <button class="icon-action" data-upgrade aria-label="궁수 파워 강화">${actionIcon('fist')}<b class="icon-level" data-damage-level></b><span class="icon-price" data-upgrade-price></span></button>
       <button class="icon-action" data-speed-upgrade aria-label="궁수 속도 강화">${actionIcon('arrows')}<b class="icon-level" data-speed-level></b><span class="icon-price" data-speed-price></span></button>
       <button class="icon-action" data-archer-promote aria-label="궁수 레벨 강화">${actionIcon('promote')}<b class="icon-level" data-promote-badge></b><span class="icon-price">승급</span></button>

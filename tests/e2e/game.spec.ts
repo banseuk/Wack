@@ -16,7 +16,7 @@ test('shows the initial state and starts a wave', async ({ page }) => {
   await expect(page.getByRole('button', { name: '전투 중' })).toBeDisabled();
 });
 
-test('can buy an archer and toggle double speed', async ({ page }) => {
+test('can buy an archer and cycle game speed', async ({ page }) => {
   await page.goto('/');
   const buy = page.getByRole('button', { name: '궁수 뽑기' });
   await expect(buy).toHaveAttribute('title', /65G/);
@@ -30,6 +30,8 @@ test('can buy an archer and toggle double speed', async ({ page }) => {
   await speed.click();
   await expect(speed).toHaveAttribute('aria-pressed', 'true');
   await expect(speed).toHaveText(/X2/);
+  await speed.click();
+  await expect(speed).toHaveText(/X3/);
   await speed.click();
   await expect(speed).toHaveAttribute('aria-pressed', 'false');
   await expect(speed).toHaveText(/X1/);

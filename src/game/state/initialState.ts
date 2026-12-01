@@ -16,6 +16,9 @@ export function createInitialState(): GameState {
     castleHealth: BALANCE.castleHealth,
     castleMaxHealth: BALANCE.castleHealth,
     castleLevel: 1,
+    castleDefense: 0,
+    crossbowChargeMs: 0,
+    crossbowReady: false,
     archerCount: BALANCE.archer.initialCount,
     archerAttackTimersMs: Array.from(
       { length: BALANCE.archer.initialCount },

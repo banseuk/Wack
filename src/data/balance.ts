@@ -11,8 +11,9 @@ export const BALANCE = {
   initialGold: 120,
   /** 처치·웨이브 완료 골드 공통 하향 배율(사양 45~65%의 중앙값, 임시). */
   goldRewardMultiplier: 0.55,
-  castleHealth: 160,
-  castle: { upgradeCost: 100, costGrowth: 1.45, healthPerLevel: 40 },
+  castleHealth: 1000,
+  castle: { upgradeCost: 100, costGrowth: 1.45, healthPerLevel: 120, defensePerLevel: 4, modernLevel: 10 },
+  crossbow: { unlockLevel: 10, chargeMs: 8000, damage: 180, splashRadius: 78, knockback: 42, bossKnockbackMultiplier: 0.2 },
   archer: {
     initialCount: 3,
     squadSize: 5,
@@ -72,6 +73,7 @@ export const BALANCE = {
     ground: { health: 38, speed: 36, damage: 12, gold: 9 },
     air: { health: 29, speed: 54, damage: 10, gold: 12 },
   },
+  boss: { healthMultiplier: 24, speedMultiplier: 0.42, damageMultiplier: 2.4, goldMultiplier: 12, skillIntervalMs: 6500, skillDamage: 55, skillRange: 720 },
   idle: {
     groupIntervalMs: 4200,
     groupSize: [4, 6] as const,

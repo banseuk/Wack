@@ -63,6 +63,8 @@ describe('game speed', () => {
     expect(world.state.elapsedMs).toBe(100);
     world.togglePause();
     world.toggleTimeScale();
+    expect(world.state.timeScale).toBe(3);
+    world.toggleTimeScale();
     world.update(50);
     expect(world.state.timeScale).toBe(1);
     expect(world.state.elapsedMs).toBe(150);

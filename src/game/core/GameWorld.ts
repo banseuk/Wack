@@ -34,6 +34,7 @@ import {
   updateGuardian,
 } from '../systems/combat';
 import { emitEvent } from '../systems/events';
+import { updateCrossbow } from '../systems/crossbow';
 
 import { createInitialState } from '../state/initialState';
 
@@ -47,6 +48,7 @@ export class GameWorld {
   private idleGroupTimer = BALANCE.idle.groupIntervalMs;
   private idleGroupRemaining = 2;
   private waveAirRemaining = 0;
+  private bossPending = false;
   private readonly random: () => number;
 
   constructor(random: () => number = Math.random) {
@@ -82,6 +84,7 @@ export class GameWorld {
     this.state.waveTotal = this.state.waveRemainingToSpawn;
     this.state.waveDefeated = 0;
     this.waveAirRemaining = waveAirCount(wave);
+    this.bossPending = wave % 10 === 0;
     this.state.monsters = [];
     this.state.projectiles = [];
     this.state.shadowOrbs = [];
@@ -110,7 +113,7 @@ export class GameWorld {
   }
 
   toggleTimeScale(): void {
-    this.state.timeScale = this.state.timeScale === 1 ? 2 : 1;
+    this.state.timeScale = this.state.timeScale === 1 ? 2 : this.state.timeScale === 2 ? 3 : 1;
     this.notify();
   }
 
@@ -195,6 +198,7 @@ export class GameWorld {
     }
     updateMagic(this.state, delta, this.getId);
     updateElementalMages(this.state, delta, this.getId);
+    updateCrossbow(this.state, delta);
     moveProjectiles(this.state, delta);
     updateGuardian(this.state, delta);
     const castleDestroyed = moveMonsters(this.state, delta);
@@ -235,8 +239,9 @@ export class GameWorld {
       this.state.monsters.length < BALANCE.wave.maxActiveMonsters
     ) {
       const airChance = this.waveAirRemaining / this.state.waveRemainingToSpawn;
-      const kind = this.random() < airChance ? 'air' : 'ground';
-      spawnMonster(this.state, kind, this.state.activeWave, this.random, this.getId);
+      const kind = this.bossPending ? 'ground' : this.random() < airChance ? 'air' : 'ground';
+      spawnMonster(this.state, kind, this.state.activeWave, this.random, this.getId, this.bossPending);
+      this.bossPending = false;
       if (kind === 'air') this.waveAirRemaining -= 1;
       this.state.waveRemainingToSpawn -= 1;
       this.spawnTimer += waveSpawnInterval(this.state.activeWave);

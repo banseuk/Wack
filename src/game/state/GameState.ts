@@ -8,6 +8,7 @@ export interface MonsterState {
   id: number;
   kind: MonsterKind;
   species?: MonsterSpecies;
+  isBoss?: boolean;
   x: number;
   y: number;
   health: number;
@@ -105,7 +106,7 @@ export interface GameState {
   archersRecruited: number;
   mages: MageState[];
   phase: GamePhase;
-  timeScale: 1 | 2;
+  timeScale: 1 | 2 | 3;
   pausedFrom: 'idle' | 'wave';
   clearedWave: number;
   activeWave: number | null;
@@ -113,6 +114,9 @@ export interface GameState {
   castleHealth: number;
   castleMaxHealth: number;
   castleLevel: number;
+  castleDefense: number;
+  crossbowChargeMs: number;
+  crossbowReady: boolean;
   archerCount: number;
   archerAttackTimersMs: number[];
   archerDamageLevel: number;

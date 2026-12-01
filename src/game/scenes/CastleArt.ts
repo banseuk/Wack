@@ -28,6 +28,20 @@ function stoneFace(g: Graphics, top: number, right: number, bottom: number, seed
 
 /** Castle body on the far-left edge. Drawn behind archers. */
 export function drawCastle(g: Graphics, level: number): void {
+  if (level >= BALANCE.castle.modernLevel) {
+    block(g, 0x192a35, 0, 55, 170, 115);
+    block(g, 0x71858a, 4, 60, 150, 110);
+    block(g, 0xb7c3bd, 8, 64, 6, 106);
+    block(g, 0x344c57, 24, 78, 18, 20);
+    block(g, 0x23333c, 28, 82, 10, 12);
+    for (let x = 12; x < 160; x += 24) block(g, 0x415d65, x, 116, 14, 3);
+    block(g, 0x14242c, 84, 112, 66, 58);
+    block(g, 0x9caeaa, 88, 116, 58, 4);
+    block(g, 0x3d5963, 102, 126, 30, 44);
+    block(g, 0xd3b35e, 113, 140, 8, 8);
+    block(g, 0xd3b35e, 72, 53, 8, 18);
+    return;
+  }
   const ground = BALANCE.groundY - 18;
   // Keep tower rising behind the ramparts.
   block(g, 0x263441, 0, 70, 58, 100);

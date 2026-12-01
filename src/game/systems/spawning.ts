@@ -8,6 +8,7 @@ export function spawnMonster(
   wave: number,
   random: () => number,
   getId: () => number,
+  isBoss = false,
 ): void {
   const template = BALANCE.monster[kind];
   const species = pickSpecies(kind, wave, random());
@@ -42,6 +43,15 @@ export function spawnMonster(
           (wave === 0 ? BALANCE.idle.goldMultiplier : 1),
       ),
     ),
+    ...(isBoss ? { isBoss: true } : {}),
   };
+  if (isBoss) {
+    monster.health = Math.ceil(health * BALANCE.boss.healthMultiplier);
+    monster.maxHealth = monster.health;
+    monster.speed *= BALANCE.boss.speedMultiplier;
+    monster.damage = Math.round(monster.damage * BALANCE.boss.damageMultiplier);
+    monster.gold = Math.round(monster.gold * BALANCE.boss.goldMultiplier);
+    monster.attackTimerMs = BALANCE.boss.skillIntervalMs;
+  }
   state.monsters.push(monster);
 }

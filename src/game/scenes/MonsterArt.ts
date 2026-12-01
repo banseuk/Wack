@@ -148,6 +148,7 @@ export function drawMonster(g: Graphics, monster: MonsterState, time: number): v
   const x = Math.round(monster.x);
   const bob = Math.round(Math.sin(time * (air ? 0.009 : 0.013) + monster.id) * 2);
   const y = Math.round(monster.y) + (air ? bob : 10);
+  if (monster.isBoss) g.lineStyle(3, 0xffc85f, 0.9).strokeCircle(x, y - 24, 34);
   const step = Math.sin(time * 0.02 + monster.id) > 0 ? 1 : 0;
   g.fillStyle(0x132723, 0.4).fillEllipse(x, air ? 332 : y, species === 'troll' ? 44 : 33, 7);
   SPECIES_ART[species](g, x, y, step);
@@ -174,4 +175,9 @@ export function drawMonster(g: Graphics, monster: MonsterState, time: number): v
     Math.max(0, Math.round((monster.health / monster.maxHealth) * 30)),
     3,
   );
+  if (monster.isBoss) {
+    g.fillStyle(0xffc85f).fillTriangle(x - 5, top - 10, x, top - 17, x + 5, top - 10);
+    g.fillStyle(0x291720).fillRect(x - 28, top - 25, 56, 10);
+    g.fillStyle(0xffdf8a).fillRect(x - 22, top - 22, 44, 3);
+  }
 }
