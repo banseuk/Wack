@@ -7,6 +7,7 @@ import { BALANCE, archerAttackInterval } from '../data/balance';
 import { fieldX } from '../data/field';
 import { castleUpgradeCost } from '../game/systems/economy';
 import { INTERFACE_MARKUP } from './interfaceMarkup';
+import { connectBattleInfo } from './battleInfo';
 
 function required<T extends Element>(root: Element, selector: string): T {
   const element = root.querySelector<T>(selector);
@@ -22,6 +23,8 @@ export function createInterface(root: HTMLElement, world: GameWorld, sound: Soun
   const start = required<HTMLButtonElement>(root, '[data-start]');
   const speed = required<HTMLButtonElement>(root, '[data-speed]');
   const soundButton = required<HTMLButtonElement>(root, '[data-sound]');
+  soundButton.innerHTML = sound.muted ? '♩ <span>소리 꺼짐</span>' : '♪ <span>소리 켜짐</span>';
+  soundButton.setAttribute('aria-label', sound.muted ? '소리 켜기' : '소리 끄기');
   const castleUpgrade = required<HTMLButtonElement>(root, '[data-castle-upgrade]');
   const recruit = required<HTMLButtonElement>(root, '[data-recruit]');
   const auto = required<HTMLButtonElement>(root, '[data-auto]');
@@ -76,7 +79,8 @@ export function createInterface(root: HTMLElement, world: GameWorld, sound: Soun
   });
 
   const content = (selector: string, value: string) => {
-    required<HTMLElement>(root, selector).textContent = value;
+    const node = required<HTMLElement>(root, selector);
+    if (node.textContent !== value) node.textContent = value;
   };
   world.subscribe((state) => {
     content('[data-hp]', `${state.castleHealth}/${state.castleMaxHealth}`);
@@ -126,9 +130,15 @@ export function createInterface(root: HTMLElement, world: GameWorld, sound: Soun
     const bossHud = required<HTMLElement>(root, '[data-boss-hud]');
     bossHud.hidden = !boss;
     if (boss) {
-      content('[data-boss-name]', '⚠ 보스 · 대군주');
+      content(
+        '[data-boss-name]',
+        boss.warningMs
+          ? `⚠ 강공격 예고 ${(boss.warningMs / 1000).toFixed(1)}초`
+          : '⚠ 보스 · 대군주',
+      );
       content('[data-boss-hp]', `${Math.ceil(boss.health)}/${boss.maxHealth}`);
-      required<HTMLElement>(root, '[data-boss-bar]').style.width = `${(boss.health / boss.maxHealth) * 100}%`;
+      required<HTMLElement>(root, '[data-boss-bar]').style.width =
+        `${(boss.health / boss.maxHealth) * 100}%`;
     }
     content(
       '[data-attack-speed]',
@@ -138,9 +148,17 @@ export function createInterface(root: HTMLElement, world: GameWorld, sound: Soun
     castleUpgrade.textContent = `성 강화 · ${castleCost} G`;
     castleUpgrade.disabled = state.gold < castleCost || state.phase === 'paused';
     mode.disabled = state.phase === 'paused';
+    mode.value = state.targetMode;
+    zone.value =
+      state.targetZone.start >= fieldX(7, BALANCE.fieldWidth)
+        ? 'rear'
+        : state.targetZone.start <= fieldX(3, BALANCE.fieldWidth)
+          ? 'front'
+          : 'middle';
     zone.disabled = state.phase === 'paused' || state.targetMode !== 'zone';
-  });
+  }, 100);
   connectGuardianControls(root, world);
   connectArcherControls(root, world);
   connectMageControls(root, world);
+  connectBattleInfo(root, world);
 }

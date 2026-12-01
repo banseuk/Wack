@@ -69,7 +69,7 @@ export function updateMagic(state: GameState, delta: number, nextId: () => numbe
           PROGRESSION.maxSlowMs,
           BALANCE.frost.slowMs + state.mageSkillLevel * PROGRESSION.slowPerLevelMs,
         );
-      damageMonster(state, monster, damage);
+      damageMonster(state, monster, damage, 'mage');
     }
     emitEvent(state, 'skill', x, y, damage, mage.element);
     mage.skillTimerMs = skill.intervalMs;

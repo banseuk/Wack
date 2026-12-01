@@ -9,6 +9,14 @@ export class SoundEngine {
   private voices = 0;
   muted = false;
 
+  constructor() {
+    try {
+      this.muted = window.localStorage.getItem('castle-defense.muted') === 'true';
+    } catch {
+      /* 저장 불가 환경에서도 소리는 동작한다. */
+    }
+  }
+
   unlock(): void {
     if (this.muted) return;
     this.context ??= new AudioContext();
@@ -17,6 +25,11 @@ export class SoundEngine {
 
   toggle(): boolean {
     this.muted = !this.muted;
+    try {
+      window.localStorage.setItem('castle-defense.muted', String(this.muted));
+    } catch {
+      /* 음소거는 현재 세션에 적용한다. */
+    }
     if (!this.muted) this.unlock();
     return this.muted;
   }

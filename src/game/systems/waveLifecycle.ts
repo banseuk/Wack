@@ -1,10 +1,12 @@
 import { BALANCE, waveCompletionReward } from '../../data/balance';
 import { emitEvent } from './events';
 import type { GameState } from '../state/GameState';
+import { finishBattleReport } from './battleReport';
 
 export function completeWave(state: GameState, wave: number): void {
   state.clearedWave = wave;
   const reward = waveCompletionReward(wave);
+  finishBattleReport(state, 'victory', reward);
   state.gold += reward;
   state.activeWave = null;
   state.phase = 'idle';
@@ -20,6 +22,7 @@ export function completeWave(state: GameState, wave: number): void {
 }
 
 export function failWave(state: GameState): void {
+  finishBattleReport(state, 'defeat');
   const failedWave = state.activeWave ?? 1;
   const previousWave = Math.max(1, failedWave - 1);
   state.clearedWave = previousWave - 1;

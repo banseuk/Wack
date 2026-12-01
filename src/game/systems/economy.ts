@@ -135,9 +135,10 @@ export function upgradeCastle(state: GameState): boolean {
   state.castleMaxHealth += BALANCE.castle.healthPerLevel;
   state.castleHealth += BALANCE.castle.healthPerLevel;
   state.castleDefense += BALANCE.castle.defensePerLevel;
-  state.message = state.castleLevel === BALANCE.castle.modernLevel
-    ? `성 ${state.castleLevel}레벨 · 현대식 요새와 자동 석궁이 해금되었습니다!`
-    : `성 ${state.castleLevel}레벨 · 최대 체력·방어력 증가`;
+  state.message =
+    state.castleLevel === BALANCE.castle.modernLevel
+      ? `성 ${state.castleLevel}레벨 · 현대식 요새와 자동 석궁이 해금되었습니다!`
+      : `성 ${state.castleLevel}레벨 · 최대 체력·방어력 증가`;
   emitEvent(state, 'gold', BALANCE.castleX, 160, -cost);
   return true;
 }

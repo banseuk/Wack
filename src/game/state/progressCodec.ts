@@ -1,0 +1,163 @@
+import { BALANCE, archerTierAttackInterval, archerTierDamage } from '../../data/balance';
+import { ELEMENT_IDS, ELEMENTS, type Element } from '../../data/units';
+import { PROGRESSION, guardianMaxHealthAt } from '../../data/progression';
+import { createInitialState } from './initialState';
+import type { GameState } from './GameState';
+
+export const PROGRESS_VERSION = 1;
+const counters = [
+  'clearedWave',
+  'archersRecruited',
+  'archerDamageLevel',
+  'archerSpeedLevel',
+  'magesSummoned',
+  'mageDamageLevel',
+  'mageSkillLevel',
+  'guardianRegenLevel',
+  'guardianDamageLevel',
+  'guardianDefenseLevel',
+] as const;
+const amounts = ['gold', 'castleHealth', 'guardianHealth', 'elapsedMs'] as const;
+const finite = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value) && value >= 0;
+const integer = (value: unknown): value is number => finite(value) && Number.isSafeInteger(value);
+const object = (value: unknown): value is Record<string, unknown> =>
+  !!value && typeof value === 'object' && !Array.isArray(value);
+
+/** 전투 임시 객체를 제외하고 복원에 필요한 성장 상태만 저장한다. */
+export function encodeProgress(state: GameState): string {
+  return JSON.stringify({
+    version: PROGRESS_VERSION,
+    ...Object.fromEntries([...counters, ...amounts].map((key) => [key, state[key]])),
+    castleLevel: state.castleLevel,
+    archerTiers: state.archerTiers,
+    archerAttackTimersMs: state.archerAttackTimersMs,
+    mages: state.mages,
+    elementalMages: state.elementalMages,
+    guardianSummoned: state.guardianSummoned,
+    guardianAttackTimerMs: Math.max(0, state.guardianAttackTimerMs),
+    timeScale: state.timeScale,
+    targetMode: state.targetMode,
+    targetZone: state.targetZone,
+    interruptedWave: state.activeWave,
+  });
+}
+
+export type DecodedProgress =
+  | { kind: 'valid'; state: GameState; interruptedWave: number | null }
+  | { kind: 'invalid' }
+  | { kind: 'future' };
+
+/** 전체를 검증한 후 새 상태를 반환한다. 부분 복구로 서로 다른 시점의 자원이 섞이지 않는다. */
+export function decodeProgress(text: string): DecodedProgress {
+  try {
+    const raw: unknown = JSON.parse(text);
+    if (!object(raw)) return { kind: 'invalid' };
+    if (integer(raw.version) && raw.version > PROGRESS_VERSION) return { kind: 'future' };
+    if (raw.version !== PROGRESS_VERSION) return { kind: 'invalid' };
+    const state = createInitialState();
+    for (const key of counters) {
+      if (!integer(raw[key])) return { kind: 'invalid' };
+      state[key] = raw[key];
+    }
+    for (const key of amounts) {
+      if (!finite(raw[key])) return { kind: 'invalid' };
+      state[key] = raw[key];
+    }
+    if (
+      !integer(raw.castleLevel) ||
+      raw.castleLevel < 1 ||
+      !Array.isArray(raw.archerTiers) ||
+      !raw.archerTiers.every(integer)
+    )
+      return { kind: 'invalid' };
+    state.castleLevel = raw.castleLevel;
+    state.castleMaxHealth =
+      BALANCE.castleHealth + (state.castleLevel - 1) * BALANCE.castle.healthPerLevel;
+    state.castleDefense = (state.castleLevel - 1) * BALANCE.castle.defensePerLevel;
+    if (state.castleHealth > state.castleMaxHealth) return { kind: 'invalid' };
+    state.archerTiers = raw.archerTiers;
+    state.archerCount = state.archerTiers.length;
+    const represented = state.archerTiers.reduce((sum, tier) => sum + 10 ** tier, 0);
+    if (represented !== state.archersRecruited || !state.archerCount) return { kind: 'invalid' };
+    if (
+      !Array.isArray(raw.archerAttackTimersMs) ||
+      raw.archerAttackTimersMs.length !== state.archerCount ||
+      !raw.archerAttackTimersMs.every(finite)
+    )
+      return { kind: 'invalid' };
+    state.archerAttackTimersMs = raw.archerAttackTimersMs;
+    if (
+      !state.archerTiers.every(
+        (tier) =>
+          Number.isFinite(archerTierDamage(tier, state.archerDamageLevel)) &&
+          Number.isFinite(archerTierAttackInterval(tier, state.archerSpeedLevel)),
+      )
+    )
+      return { kind: 'invalid' };
+    if (!Array.isArray(raw.mages) || !Array.isArray(raw.elementalMages)) return { kind: 'invalid' };
+    for (const mage of raw.mages) {
+      if (
+        !object(mage) ||
+        !ELEMENT_IDS.includes(mage.element as Element) ||
+        !finite(mage.attackTimerMs) ||
+        !finite(mage.skillTimerMs)
+      )
+        return { kind: 'invalid' };
+      const element = mage.element as Element;
+      state.mages.push({
+        element,
+        attackTimerMs: Math.min(mage.attackTimerMs, BALANCE.mage.attackIntervalMs),
+        skillTimerMs: Math.min(mage.skillTimerMs, ELEMENTS[element].intervalMs),
+      });
+    }
+    for (const mage of raw.elementalMages) {
+      if (!object(mage) || !finite(mage.attackTimerMs)) return { kind: 'invalid' };
+      state.elementalMages.push({ attackTimerMs: mage.attackTimerMs });
+    }
+    state.mageCount = state.mages.length;
+    if (state.magesSummoned !== state.mageCount + state.elementalMages.length * 5)
+      return { kind: 'invalid' };
+    if (typeof raw.guardianSummoned !== 'boolean' || !finite(raw.guardianAttackTimerMs))
+      return { kind: 'invalid' };
+    state.guardianSummoned = raw.guardianSummoned;
+    state.guardianAttackTimerMs = raw.guardianAttackTimerMs;
+    if (
+      state.guardianRegenLevel > PROGRESSION.guardianMaxLevels.regen ||
+      state.guardianDamageLevel > PROGRESSION.guardianMaxLevels.damage ||
+      state.guardianDefenseLevel > PROGRESSION.guardianMaxLevels.defense
+    )
+      return { kind: 'invalid' };
+    state.guardianMaxHealth = guardianMaxHealthAt(
+      BALANCE.guardian.initialHealth,
+      state.guardianRegenLevel,
+    );
+    if (
+      state.guardianHealth > state.guardianMaxHealth ||
+      (!state.guardianSummoned &&
+        (state.guardianHealth > 0 ||
+          state.guardianRegenLevel + state.guardianDamageLevel + state.guardianDefenseLevel > 0))
+    )
+      return { kind: 'invalid' };
+    if (raw.timeScale !== 1 && raw.timeScale !== 2 && raw.timeScale !== 3)
+      return { kind: 'invalid' };
+    state.timeScale = raw.timeScale;
+    if (raw.targetMode !== 'nearest' && raw.targetMode !== 'zone') return { kind: 'invalid' };
+    state.targetMode = raw.targetMode;
+    const zone = raw.targetZone;
+    if (
+      !object(zone) ||
+      !finite(zone.start) ||
+      !finite(zone.end) ||
+      zone.start > zone.end ||
+      zone.end > BALANCE.fieldWidth
+    )
+      return { kind: 'invalid' };
+    state.targetZone = { start: zone.start, end: zone.end };
+    if (raw.interruptedWave !== null && raw.interruptedWave !== state.clearedWave + 1)
+      return { kind: 'invalid' };
+    return { kind: 'valid', state, interruptedWave: raw.interruptedWave as number | null };
+  } catch {
+    return { kind: 'invalid' };
+  }
+}

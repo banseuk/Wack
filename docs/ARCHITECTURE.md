@@ -20,7 +20,7 @@ UI 엠블럼(활·지팡이)은 `src/ui/pixelArt.ts`의 도트 맵 SVG로 생성
 
 전장 규칙은 정규화된 1~10 좌표를 사용하고 Phaser 장면만 960×480 픽셀로 변환한다. 궁수 10명 승급은 `FUSION.archerCount`, 엘리멘털 변신 세트와 수치는 `data/elemental.ts`를 사용한다.
 
-버튼 입력 → `GameWorld`의 공개 메서드 → 규칙 시스템 → `GameState` 변경 → 구독 중인 UI 갱신. Phaser 장면은 상태를 읽고 그린다. 장면의 `update(delta)`만 게임 시간을 진행한다. X2 배속은 `GameWorld`가 한 프레임에 동일한 제한 시간 단계를 두 번 실행해 전투 규칙의 시간 간격을 유지한다. 일시정지 시 `GameWorld.update`가 즉시 반환한다.
+버튼 입력 → `GameWorld`의 공개 메서드 → 규칙 시스템 → `GameState` 변경 → 구독 중인 UI 갱신. Phaser 장면은 상태를 읽고 그린다. 장면의 `update(delta)`만 게임 시간을 진행한다. 배속은 `GameWorld`가 한 프레임에 동일한 제한 시간 단계를 1·2·3번 실행해 전투 규칙의 시간 간격을 유지한다. 일시정지 시 `GameWorld.update`가 즉시 반환한다.
 
 몬스터는 고유 ID를 가지며 투사체는 해당 ID를 추적한다. 화염구는 마지막 착탄 좌표도 보존해 대상이 먼저 제거되어도 비행과 폭발을 마친다. 사망 판정과 보상 지급은 `combat.ts`에서 한 번 처리한다. 화면 객체를 저장 데이터로 사용하지 않는다.
 
@@ -38,9 +38,9 @@ UI 엠블럼(활·지팡이)은 `src/ui/pixelArt.ts`의 도트 맵 SVG로 생성
 
 초기 상태는 `state/initialState.ts`에서 만들고 `GameWorld`는 시간 진행과 웨이브 전환을 담당한다. `systems/fusion.ts`는 궁수 승급(`GameWorld.promoteArchers` 호출 시에만), `systems/elementalFusion.ts`는 5속성 세트 판정과 수동 변신, `systems/magic.ts`는 일반 마법사 평타·자동 스킬, `systems/elementalMagic.ts`는 어둠 구체·블랙홀을 처리한다. 피해와 보상은 기존 전투 시스템을 공유한다. `data/units.ts`에 합체·속성·스킬·몬스터 깊이 배치 데이터를 둔다. UI·Phaser는 상태를 표시하며 전투 규칙을 실행하지 않는다. 궁수 아이콘 버튼 4개와 궁수 카드 갱신은 `src/ui/archerControls.ts`, 마법사 버튼·변신 버튼·카드는 `src/ui/mageControls.ts`가 담당한다. 아이콘 도트 맵은 `src/ui/actionIcons.ts`.
 
-최신 해금·승급·수호기사·4배 스폰 규칙과 임시 수치는 [게임 설계](GAME_DESIGN.md)의 2026-12-01 개정 항목을 따른다.
+현재 규칙과 임시 수치는 [게임 설계](GAME_DESIGN.md)를 따른다.
 
-`systems/unlocks.ts`는 해금, `guardianGrowth.ts`는 기사 강화·회복, `spawning.ts`는 몬스터 생성, `waveLifecycle.ts`는 성공·실패 상태 전환을 담당한다. `state/guardianSave.ts`만 브라우저 저장 API를 사용한다. `GatehouseArt.ts`는 정적 성문 레이어를 성 레벨 변경 때만 다시 그린다.
+`systems/unlocks.ts`는 해금, `guardianGrowth.ts`는 기사 강화·회복, `spawning.ts`는 몬스터 생성, `waveLifecycle.ts`는 성공·실패 상태 전환을 담당한다. `state/progressSave.ts`가 전체 저장·백업·탭 충돌을 처리하고 `state/progressCodec.ts`가 순수 검증·직렬화를 담당한다. `state/guardianSave.ts`는 이전 기사 저장의 변환을 위해 유지한다. `GatehouseArt.ts`는 정적 성문 레이어를 성 레벨 변경 때만 다시 그린다.
 
 ## 성능 구조 (2026-12-01 4차)
 
@@ -57,3 +57,13 @@ UI 엠블럼(활·지팡이)은 `src/ui/pixelArt.ts`의 도트 맵 SVG로 생성
 
 전장 배경은 `scenes/Landscape.ts`가 전담한다. 잿빛 하늘·화산 능선·용암빛 지평선·감시하는 불꽃 눈·재 평원을 Phaser Graphics의 정수 좌표 도형으로 그리며, 시간 값은 연기·불씨·눈의 밝기 애니메이션에만 사용한다.
 `landscapeChapter(wave)`가 10웨이브 단위 장을 선택하고, 장면은 진행 중 웨이브 또는 다음 도전 웨이브를 전달한다. 장면별 배경은 게임 로직과 분리되어 있다.
+
+## 진행 저장·전투 정보·특수 행동
+
+- `progressCodec`는 복구용 필드만 직렬화하고 유한 수·명단/누적 인원 일치·스키마 버전을 검증한다. 전투 객체와 브라우저 참조는 제외한다.
+- `progressSave`는 원본/직전 정상 백업/기사 저장 순으로 읽는다. 미래 버전과 양쪽 손상은 덮어쓰지 않는다. UI는 별도 `saveStatus`로 실패를 지속 표시한다.
+- `battleReport`는 처치·실제 피해·성 도달·획득 골드를 집계한다. 웨이브 종료 시 체력 회복 전에 결과를 확정하고 자동 도전 시 직전 결과를 유지한다.
+- `previews`는 기존 데이터/공식을 읽어 강화·웨이브 정보를 제공한다. `ui/battleInfo.ts`는 표시만 담당한다.
+- `monsterCombat`는 이동·기사 차단·성 도달, `monsterBehaviors`는 늑대/트롤/보스 행동을 맡는다. 수치는 `data/behaviors.ts`에 있다.
+- DOM 구독자는 `subscribe(listener, 100)`으로 실제 시간 100ms마다 갱신하며 구매·설정 조작 알림은 즉시 전달한다. 기본 구독과 전투 갱신 주기는 유지한다. 마법사 목록은 5속성별 인원과 가장 빠른 다음 스킬로 요약한다.
+- `scripts/analyze.mjs`는 Vite 모듈 로더로 실제 GameWorld를 불러와 고정 시드·구매 정책을 측정한다. 렌더링 성능은 별도 Playwright 시나리오로 측정한다.

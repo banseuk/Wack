@@ -15,4 +15,4 @@
 
 마법 스킬을 추가할 때에는 고유 ID, 속성, 등급, 레벨, 수치, 재사용 대기시간, 공격 가능한 대상, 구매·강화 비용을 별도 스키마로 정의한다. 궁수는 '궁수 레벨 강화' 버튼으로 같은 등급 10명을 소비해 추가 비용 없이 상위 1명이 된다. 관통 감쇠율과 하한은 `units.ts`의 `ARCHER_PIERCE`, 성벽 슬롯 수(`companiesPerWall`, `ARCHER_WALL_SLOTS`)는 `balance.ts`에 있다. 궁수는 등급별 데이터(`ARCHER_TIERS`의 발사 수·관통·파워/공속 효율)를 사용한다. 골드 하향 배율은 `BALANCE.goldRewardMultiplier`, 마법사 뽑기 비용은 `BALANCE.mage.purchaseCost`(1000)·`purchaseStep`(500), 마법사 1회 강화 비용은 `upgradeCost`(2500)·`upgradeGrowth`(1.2), 조감도 대형은 `units.ts`의 `MAGE_FORMATION`, 대상 캐시 간격은 `BALANCE.mage.retargetMs`, 이펙트 상한은 `src/game/scenes/EffectPool.ts`의 `EFFECT_LIMITS`, 기사 성장 공식은 `src/data/progression.ts`에서 조정한다. 뽑기 속성 목록은 균등 확률을 사용한다.
 
-최신 해금·승급·수호기사·4배 스폰 규칙과 임시 수치는 [게임 설계](GAME_DESIGN.md)의 2026-12-01 개정 항목을 따른다.
+현재 규칙과 임시 수치는 [게임 설계](GAME_DESIGN.md)를 따른다.

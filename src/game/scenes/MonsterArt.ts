@@ -166,6 +166,16 @@ export function drawMonster(g: Graphics, monster: MonsterState, time: number): v
   }
   if (monster.slowMs) g.fillStyle(0xbaf4ff, 0.3).fillEllipse(x, y - 8, 34, 14);
   const top = y - BAR_OFFSET[species];
+  if (monster.warningMs) {
+    g.lineStyle(3, 0xffbf52).strokeCircle(x, y - 12, monster.isBoss ? 36 : 23);
+    block(g, 0xffe6a1, x - 2, top - 15, 4, 8);
+    block(g, 0xffe6a1, x - 2, top - 5, 4, 3);
+  }
+  if (monster.dashRemainingMs) g.lineStyle(2, 0xbfa0ff).lineBetween(x + 15, y - 15, x + 42, y - 15);
+  if (monster.species === 'troll' && !monster.isBoss) {
+    block(g, 0x84d990, x + 18, top, 3, 9);
+    block(g, 0x84d990, x + 15, top + 3, 9, 3);
+  }
   block(g, 0x1d2630, x - 16, top, 32, 5);
   block(
     g,

@@ -35,7 +35,8 @@ export function promoteLabel(state: GameState): { badge: string; title: string }
 export function connectArcherControls(root: HTMLElement, world: GameWorld): void {
   const select = <T extends HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
   const text = (selector: string, value: string) => {
-    select(selector).textContent = value;
+    const node = select(selector);
+    if (node.textContent !== value) node.textContent = value;
   };
   const buy = select<HTMLButtonElement>('[data-buy]');
   const power = select<HTMLButtonElement>('[data-upgrade]');
@@ -75,7 +76,7 @@ export function connectArcherControls(root: HTMLElement, world: GameWorld): void
         : `${state.archerCount}`,
     );
     text('[data-formation]', formationSummary(state.archerTiers));
-    const highest = Math.max(0, ...state.archerTiers);
+    const highest = state.archerTiers.reduce((max, tier) => Math.max(max, tier), 0);
     select('.archer-panel').classList.toggle('is-elite', highest > 0);
     const basic = state.archerTiers.filter((tier) => tier === 0).length;
     select('[data-formation-bar]').style.width =
@@ -85,5 +86,5 @@ export function connectArcherControls(root: HTMLElement, world: GameWorld): void
       '[data-damage]',
       `${Math.round(archerTierDamage(highest, state.archerDamageLevel))} (최고)`,
     );
-  });
+  }, 100);
 }

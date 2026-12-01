@@ -98,7 +98,7 @@ function contactVictim(state: GameState, orb: ShadowOrbState): MonsterState | un
 
 function detonate(state: GameState, orb: ShadowOrbState, nextId: () => number): void {
   const victim = contactVictim(state, orb);
-  if (victim) damageMonster(state, victim, orb.damage);
+  if (victim) damageMonster(state, victim, orb.damage, 'elemental');
   if (state.voidZones.length >= ELEMENTAL_MAGE.maxVoidZones) state.voidZones.shift();
   state.voidZones.push({
     id: nextId(),
@@ -122,7 +122,7 @@ export function updateVoidZones(state: GameState, delta: number): void {
       for (const monster of state.monsters) {
         if (monster.health <= 0) continue;
         if (Math.hypot(monster.x - zone.x, monster.y - zone.y) > zone.radius) continue;
-        damageMonster(state, monster, zone.tickDamage);
+        damageMonster(state, monster, zone.tickDamage, 'elemental');
       }
       zone.tickTimerMs += ELEMENTAL_MAGE.voidTickMs;
     }

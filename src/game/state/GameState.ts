@@ -1,6 +1,7 @@
 import type { Element } from '../../data/units';
 import type { MonsterSpecies } from '../../data/monsters';
 import type { MonsterKind, TargetMode } from '../../data/balance';
+import type { BattleReport } from '../systems/battleReport';
 
 export type GamePhase = 'idle' | 'wave' | 'paused';
 
@@ -9,6 +10,10 @@ export interface MonsterState {
   kind: MonsterKind;
   species?: MonsterSpecies;
   isBoss?: boolean;
+  bossSkillTimerMs?: number;
+  behaviorTimerMs?: number;
+  warningMs?: number;
+  dashRemainingMs?: number;
   x: number;
   y: number;
   health: number;
@@ -101,6 +106,9 @@ export interface TargetCache {
 }
 
 export interface GameState {
+  saveStatus?: string;
+  battleReport?: BattleReport;
+  lastBattleReport?: BattleReport;
   autoWave: boolean;
   archerTiers: number[];
   archersRecruited: number;

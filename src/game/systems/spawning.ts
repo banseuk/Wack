@@ -51,7 +51,7 @@ export function spawnMonster(
     monster.speed *= BALANCE.boss.speedMultiplier;
     monster.damage = Math.round(monster.damage * BALANCE.boss.damageMultiplier);
     monster.gold = Math.round(monster.gold * BALANCE.boss.goldMultiplier);
-    monster.attackTimerMs = BALANCE.boss.skillIntervalMs;
+    monster.bossSkillTimerMs = BALANCE.boss.skillIntervalMs;
   }
   state.monsters.push(monster);
 }

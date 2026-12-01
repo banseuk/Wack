@@ -1,0 +1,70 @@
+import { expect, test } from '@playwright/test';
+
+test('전체 성장·설정 저장과 재도전 대기 복구', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => {
+    const world = window.__world;
+    world.state.gold = 10000;
+    world.state.clearedWave = 9;
+    world.buyArcher();
+    world.buyMage();
+    world.upgradeCastle();
+    world.recruitGuardian();
+    world.toggleTimeScale();
+    world.setTargetMode('zone');
+    world.startWave();
+  });
+  await page.locator('[data-sound]').click();
+  await page.reload();
+  await expect(page.locator('[data-archers]')).toHaveText('4');
+  await expect(page.locator('[data-mages]')).toHaveText('1');
+  await expect(page.locator('[data-castle-level]')).toHaveText('2');
+  await expect(page.locator('[data-speed-value]')).toHaveText('X2');
+  await expect(page.locator('[data-mode]')).toHaveValue('zone');
+  await expect(page.locator('[data-sound]')).toHaveAccessibleName('소리 켜기');
+  await expect(page.locator('[data-start]')).toContainText('10 웨이브 시작');
+  await expect(page.locator('[data-save-status]')).toContainText('재도전 대기');
+  await expect(page.locator('[data-auto]')).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('모바일에서도 미리보기·전투 결과와 부족한 속성을 확인한다', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.getByText('강화 효과 미리보기', { exact: true }).click();
+  await expect(page.locator('[data-preview="archer"]')).toContainText('14 → 18');
+  await expect(page.locator('[data-preview="elemental"]')).toContainText('부족한 속성');
+  await page.evaluate(() => {
+    const world = window.__world;
+    world.startWave();
+    world.state.waveRemainingToSpawn = 0;
+    world.state.monsters = [];
+    world.update(0);
+  });
+  await expect(page.locator('[data-battle-result]')).toContainText('1 웨이브 승리');
+  await expect(page.locator('[data-battle-result]')).toContainText('37G');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
+test('다른 탭 변경을 감지하면 자동 저장과 전투를 멈춘다', async ({ page, context }) => {
+  await page.goto('/');
+  const second = await context.newPage();
+  await second.goto('/');
+  await second.locator('[data-buy]').click();
+  await expect(page.locator('[data-save-status]')).toContainText('다른 탭');
+  await expect(page.locator('[data-phase]')).toHaveText('일시정지');
+});
+
+test('보스 강공격 예고가 화면에 표시된다', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => {
+    const world = window.__world;
+    world.state.clearedWave = 9;
+    world.startWave();
+    world.update(0);
+    const boss = world.state.monsters.find((monster) => monster.isBoss)!;
+    boss.x = 500;
+    boss.bossSkillTimerMs = 1000;
+    world.update(0);
+  });
+  await expect(page.locator('[data-boss-name]')).toContainText('강공격 예고');
+});

@@ -40,5 +40,5 @@ export function connectGuardianControls(root: HTMLElement, world: GameWorld): vo
       button.disabled =
         !state.guardianSummoned || state.phase === 'paused' || maxed || state.gold < cost;
     }
-  });
+  }, 100);
 }

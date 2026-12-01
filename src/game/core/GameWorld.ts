@@ -1,4 +1,5 @@
 import { completeWave, failWave } from '../systems/waveLifecycle';
+import { beginBattleReport } from '../systems/battleReport';
 import { spawnMonster } from '../systems/spawning';
 import { upgradeGuardian } from '../systems/guardianGrowth';
 import type { GuardianUpgrade } from '../../data/progression';
@@ -42,7 +43,8 @@ type Listener = (state: GameState) => void;
 
 export class GameWorld {
   readonly state: GameState;
-  private listeners = new Set<Listener>();
+  private listeners = new Map<Listener, { intervalMs: number; nextAt: number }>();
+  private notificationClock = 0;
   private nextEntityId = 1;
   private spawnTimer = 0;
   private idleGroupTimer = BALANCE.idle.groupIntervalMs;
@@ -56,14 +58,18 @@ export class GameWorld {
     this.state = createInitialState();
   }
 
-  subscribe(listener: Listener): () => void {
-    this.listeners.add(listener);
+  subscribe(listener: Listener, intervalMs = 0): () => void {
+    this.listeners.set(listener, { intervalMs, nextAt: this.notificationClock + intervalMs });
     listener(this.state);
     return () => this.listeners.delete(listener);
   }
 
-  private notify(): void {
-    for (const listener of this.listeners) listener(this.state);
+  private notify(immediate = true): void {
+    for (const [listener, timing] of this.listeners) {
+      if (!immediate && this.notificationClock < timing.nextAt) continue;
+      listener(this.state);
+      timing.nextAt = this.notificationClock + timing.intervalMs;
+    }
   }
 
   private getId = (): number => this.nextEntityId++;
@@ -80,6 +86,7 @@ export class GameWorld {
     const wave = this.state.clearedWave + 1;
     this.state.phase = 'wave';
     this.state.activeWave = wave;
+    beginBattleReport(this.state, wave);
     this.state.waveRemainingToSpawn = waveMonsterCount(wave);
     this.state.waveTotal = this.state.waveRemainingToSpawn;
     this.state.waveDefeated = 0;
@@ -176,11 +183,12 @@ export class GameWorld {
 
   update(deltaMs: number): void {
     if (this.state.phase === 'paused') return;
+    this.notificationClock += deltaMs;
     const delta = Math.min(deltaMs, 100);
     for (let step = 0; step < this.state.timeScale; step += 1) {
       this.advance(delta);
     }
-    this.notify();
+    this.notify(deltaMs === 0);
   }
 
   private advance(delta: number): void {
@@ -240,7 +248,14 @@ export class GameWorld {
     ) {
       const airChance = this.waveAirRemaining / this.state.waveRemainingToSpawn;
       const kind = this.bossPending ? 'ground' : this.random() < airChance ? 'air' : 'ground';
-      spawnMonster(this.state, kind, this.state.activeWave, this.random, this.getId, this.bossPending);
+      spawnMonster(
+        this.state,
+        kind,
+        this.state.activeWave,
+        this.random,
+        this.getId,
+        this.bossPending,
+      );
       this.bossPending = false;
       if (kind === 'air') this.waveAirRemaining -= 1;
       this.state.waveRemainingToSpawn -= 1;

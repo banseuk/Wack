@@ -1,6 +1,6 @@
 import { BALANCE } from '../data/balance';
 import { elementalAttackDamage } from '../data/elemental';
-import { ELEMENTS } from '../data/units';
+import { ELEMENTS, ELEMENT_IDS } from '../data/units';
 import type { GameWorld } from '../game/core/GameWorld';
 import type { GameState } from '../game/state/GameState';
 import { mageBatchCost, mageCost, mageUpgradeCost } from '../game/systems/economy';
@@ -9,14 +9,14 @@ import { mageUnlocked } from '../game/systems/unlocks';
 
 function rosterText(state: GameState): string {
   if (!mageUnlocked(state)) return '웨이브 6부터 배치·소환 가능';
-  const roster = state.mages
-    .map((mage) => {
-      const element = ELEMENTS[mage.element];
-      const timer =
-        mage.skillTimerMs > 0 ? `${Math.ceil(mage.skillTimerMs / 1000)}초` : '대상 대기';
-      return `${element.name} · ${element.skill} ${timer}`;
-    })
-    .join(' / ');
+  const roster = ELEMENT_IDS.flatMap((id) => {
+    const units = state.mages.filter((mage) => mage.element === id);
+    if (!units.length) return [];
+    const timer = units.reduce((min, mage) => Math.min(min, mage.skillTimerMs), Infinity);
+    return [
+      `${ELEMENTS[id].name} ×${units.length} · 다음 스킬 ${timer > 0 ? Math.ceil(timer / 1000) + '초' : '대상 대기'}`,
+    ];
+  }).join(' / ');
   return roster || '마법사를 뽑아 배치하세요.';
 }
 
@@ -33,7 +33,8 @@ function totalBasicDamage(state: GameState): number {
 export function connectMageControls(root: HTMLElement, world: GameWorld): void {
   const select = <T extends HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
   const text = (selector: string, value: string) => {
-    select(selector).textContent = value;
+    const node = select(selector);
+    if (node.textContent !== value) node.textContent = value;
   };
   const buy = select<HTMLButtonElement>('[data-mage-buy]');
   const buyBatch = select<HTMLButtonElement>('[data-mage-buy-batch]');
@@ -72,5 +73,5 @@ export function connectMageControls(root: HTMLElement, world: GameWorld): void {
     text('[data-mage-roster]', rosterText(state));
     text('[data-mage-damage]', String(totalBasicDamage(state)));
     select('.mage-panel').classList.toggle('is-elite', state.elementalMages.length > 0);
-  });
+  }, 100);
 }

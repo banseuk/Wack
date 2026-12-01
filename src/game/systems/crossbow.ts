@@ -23,10 +23,9 @@ export function updateCrossbow(state: GameState, deltaMs: number): void {
       Math.hypot(monster.x - target.x, monster.y - target.y) > BALANCE.crossbow.splashRadius
     )
       continue;
-    damageMonster(state, monster, BALANCE.crossbow.damage);
+    damageMonster(state, monster, BALANCE.crossbow.damage, 'castle');
     monster.x +=
-      BALANCE.crossbow.knockback *
-      (monster.isBoss ? BALANCE.crossbow.bossKnockbackMultiplier : 1);
+      BALANCE.crossbow.knockback * (monster.isBoss ? BALANCE.crossbow.bossKnockbackMultiplier : 1);
   }
   emitEvent(state, 'castle', target.x, target.y, BALANCE.crossbow.damage);
   state.message = '자동 석궁 발사 · 광역 피해와 넉백';

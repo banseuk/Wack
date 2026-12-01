@@ -1,11 +1,12 @@
 import { guardianRange } from '../../data/progression';
-import { guardianAttackDamage, guardianDamageTaken, regenerateGuardian } from './guardianGrowth';
+import { guardianAttackDamage, regenerateGuardian } from './guardianGrowth';
 import { ARCHER_PIERCE, archerTierStats } from '../../data/units';
 import { BALANCE, archerBowPosition, archerPosition, archerTierDamage } from '../../data/balance';
 import type { GameState, MonsterState, ProjectileState } from '../state/GameState';
 import { chooseTarget } from './targeting';
 import { emitEvent } from './events';
 import { acquireProjectile, releaseProjectile } from './projectilePool';
+import { type DamageSource } from './battleReport';
 
 export function fireArcher(state: GameState, index: number, nextId: () => number): boolean {
   const position = archerPosition(index);
@@ -60,7 +61,7 @@ export function updateGuardian(state: GameState, deltaMs: number): void {
   );
   if (!target) return;
   const damage = guardianAttackDamage(state);
-  damageMonster(state, target, damage);
+  damageMonster(state, target, damage, 'guardian');
   if (target.health > 0) target.x += BALANCE.guardian.knockback;
   state.guardianAttackTimerMs = BALANCE.guardian.attackIntervalMs;
   emitEvent(state, 'guard', target.x, target.y, damage);
@@ -112,7 +113,7 @@ function advanceProjectile(
     for (const monster of state.monsters) {
       if (monster.health <= 0) continue;
       if (Math.hypot(monster.x - impactX, monster.y - impactY) > BALANCE.mage.radius) continue;
-      damageMonster(state, monster, projectile.damage);
+      damageMonster(state, monster, projectile.damage, 'mage');
     }
     emitEvent(state, 'magic', impactX, impactY, projectile.damage, projectile.element);
     return false;
@@ -139,7 +140,12 @@ function resolveArrowHits(
       projectile.hitIds,
     );
     if (!hit) return false;
-    damageMonster(state, hit, pierceDamage(projectile.damage, projectile.hitIds?.length ?? 0));
+    damageMonster(
+      state,
+      hit,
+      pierceDamage(projectile.damage, projectile.hitIds?.length ?? 0),
+      'archer',
+    );
     if (!projectile.pierceLeft) {
       hit.stuckArrows = Math.min(3, (hit.stuckArrows ?? 0) + 1);
       return true;
@@ -182,13 +188,23 @@ function firstArrowHit(
   return first;
 }
 
-export function damageMonster(state: GameState, monster: MonsterState, damage: number): void {
+export function damageMonster(
+  state: GameState,
+  monster: MonsterState,
+  damage: number,
+  source: DamageSource = 'other',
+): void {
   if (monster.health <= 0) return;
+  if (state.battleReport) state.battleReport.damage[source] += Math.min(monster.health, damage);
   monster.health = Math.max(0, monster.health - damage);
   monster.hitFlashMs = 110;
   emitEvent(state, 'hit', monster.x, monster.y, damage);
   if (monster.health === 0) {
     state.gold += monster.gold;
+    if (state.battleReport) {
+      state.battleReport.kills += 1;
+      state.battleReport.earnedGold += monster.gold;
+    }
     if (state.phase === 'wave') state.waveDefeated += 1;
     emitEvent(state, 'kill', monster.x, monster.y);
     // 처치 골드는 전장의 떠오르는 +G 표시로만 알린다(하단 상태 문구는 바꾸지 않음).
@@ -196,56 +212,8 @@ export function damageMonster(state: GameState, monster: MonsterState, damage: n
   }
 }
 
-export function moveMonsters(state: GameState, deltaMs: number): boolean {
-  for (const monster of state.monsters) {
-    if (monster.health <= 0) continue;
-    monster.hitFlashMs = Math.max(0, (monster.hitFlashMs ?? 0) - deltaMs);
-    monster.slowMs = Math.max(0, (monster.slowMs ?? 0) - deltaMs);
-    if (monster.isBoss) {
-      monster.attackTimerMs = (monster.attackTimerMs ?? BALANCE.boss.skillIntervalMs) - deltaMs;
-      if (monster.attackTimerMs <= 0 && monster.x - BALANCE.castleX <= BALANCE.boss.skillRange) {
-        const damage = Math.max(1, Math.round((BALANCE.boss.skillDamage * 100) / (100 + state.castleDefense)));
-        state.castleHealth = Math.max(0, state.castleHealth - damage);
-        monster.attackTimerMs = BALANCE.boss.skillIntervalMs;
-        state.message = `보스 원거리 공격! 성 -${damage} HP`;
-        emitEvent(state, 'castle', BALANCE.castleX, 120, damage);
-        if (state.castleHealth === 0) return true;
-      }
-    }
-    const blocked =
-      monster.kind === 'ground' &&
-      state.guardianHealth > 0 &&
-      Math.abs(monster.x - BALANCE.guardian.blockX) <= BALANCE.guardian.blockRange;
-    if (blocked) {
-      monster.attackTimerMs =
-        (monster.attackTimerMs ?? BALANCE.guardian.enemyAttackIntervalMs) - deltaMs;
-      if (monster.attackTimerMs <= 0) {
-        state.guardianHealth = Math.max(
-          0,
-          state.guardianHealth - guardianDamageTaken(state, monster.damage),
-        );
-        monster.attackTimerMs = BALANCE.guardian.enemyAttackIntervalMs;
-        emitEvent(state, 'guard', BALANCE.guardian.blockX, BALANCE.groundY, monster.damage);
-        if (state.guardianHealth === 0)
-          state.message = '수호기사 퇴장 · 웨이브 종료 후 부활합니다.';
-      }
-      if (state.guardianHealth > 0) continue;
-    }
-    monster.x -= (monster.speed * (monster.slowMs ? 0.42 : 1) * deltaMs) / 1000;
-    if (monster.x <= BALANCE.castleX + 22) {
-      monster.health = 0;
-      if (state.phase === 'wave') {
-        const damage = Math.max(1, Math.round((monster.damage * 100) / (100 + state.castleDefense)));
-        state.castleHealth = Math.max(0, state.castleHealth - damage);
-        state.message = `성이 공격받았습니다. -${damage} HP`;
-        emitEvent(state, 'castle', BALANCE.castleX, BALANCE.groundY, damage);
-        if (state.castleHealth === 0) return true;
-      }
-    }
-  }
-  return false;
-}
-
 export function removeDefeatedMonsters(state: GameState): void {
   state.monsters = state.monsters.filter((monster) => monster.health > 0);
 }
+
+export { moveMonsters } from './monsterCombat';
