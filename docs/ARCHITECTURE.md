@@ -36,7 +36,7 @@ UI 엠블럼(활·지팡이)은 `src/ui/pixelArt.ts`의 도트 맵 SVG로 생성
 
 ## 자동 성장과 속성 마법사
 
-초기 상태는 `state/initialState.ts`에서 만들고 `GameWorld`는 시간 진행과 웨이브 전환을 담당한다. `systems/fusion.ts`는 실제 명단과 타이머를 합치고 `systems/magic.ts`는 마법사별 자동 공격·스킬을 처리한다. 피해와 보상은 기존 전투 시스템을 공유한다. `data/units.ts`에 합체·속성·스킬·몬스터 깊이 배치 데이터를 둔다. UI·Phaser는 상태를 표시하며 전투 규칙을 실행하지 않는다.
+초기 상태는 `state/initialState.ts`에서 만들고 `GameWorld`는 시간 진행과 웨이브 전환을 담당한다. `systems/fusion.ts`는 실제 명단과 타이머를 합치고(궁수는 `GameWorld.promoteArchers` 호출 시에만), `systems/magic.ts`는 마법사별 자동 공격·스킬을 처리한다. 피해와 보상은 기존 전투 시스템을 공유한다. `data/units.ts`에 합체·속성·스킬·몬스터 깊이 배치 데이터를 둔다. UI·Phaser는 상태를 표시하며 전투 규칙을 실행하지 않는다. 궁수 승급 버튼과 궁수 카드 갱신은 `src/ui/archerControls.ts`가 담당한다.
 
 최신 해금·승급·수호기사·4배 스폰 규칙과 임시 수치는 [게임 설계](GAME_DESIGN.md)의 2026-12-01 개정 항목을 따른다.
 

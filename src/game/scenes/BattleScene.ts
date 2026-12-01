@@ -2,7 +2,13 @@ import { mageUnlocked } from '../systems/unlocks';
 import { drawGatehouse } from './GatehouseArt';
 import Phaser from 'phaser';
 import { ELEMENTS, magePositions } from '../../data/units';
-import { BALANCE, RAMPART, archerAttackInterval, archerPosition } from '../../data/balance';
+import {
+  ARCHER_WALL_SLOTS,
+  BALANCE,
+  RAMPART,
+  archerAttackInterval,
+  archerPosition,
+} from '../../data/balance';
 import type { SoundEngine } from '../../audio/SoundEngine';
 import type { GameWorld } from '../core/GameWorld';
 import type { GameState } from '../state/GameState';
@@ -102,9 +108,11 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private drawArchers(state: GameState): void {
-    this.pooled(this.archers, state.archerCount);
+    // 궁수 수에는 상한이 없지만 성벽 슬롯(100명)까지만 그린다. 나머지는 같은 슬롯에서 사격한다.
+    const visible = Math.min(state.archerCount, ARCHER_WALL_SLOTS);
+    this.pooled(this.archers, visible);
     const drawThreshold = archerAttackInterval(state.archerSpeedLevel) * 0.72;
-    for (let index = 0; index < state.archerCount; index += 1) {
+    for (let index = 0; index < visible; index += 1) {
       const { x, y } = archerPosition(index);
       const row = Math.floor(index / BALANCE.archer.squadSize) % RAMPART.rows;
       const bob = Math.sin(state.elapsedMs * 0.005 + index) > 0.6 ? 1 : 0;
@@ -128,8 +136,10 @@ export class BattleScene extends Phaser.Scene {
       const bob = Math.round(Math.sin((state.elapsedMs + index * 250) * 0.004) * 1.5);
       const casting = mage.attackTimerMs > BALANCE.mage.attackIntervalMs - 350;
       const color = ELEMENTS[mage.element].color;
+      const promoted = mage.tier > 0;
       this.mages[index]!.setTexture(mageTexture(mage.element, casting))
         .setOrigin(0.42, 1)
+        .setScale(promoted ? 1.25 : 1)
         .setPosition(x, y + bob)
         .setDepth(DEPTH.mage + y * 0.01);
       this.background.fillStyle(0x132723, 0.4).fillEllipse(x, y, 26, 6);
@@ -137,9 +147,11 @@ export class BattleScene extends Phaser.Scene {
       this.markers
         .fillStyle(color, casting ? 0.35 : 0.16)
         .fillCircle(x + 11, y - 37 + bob, casting ? 10 : 7);
-      if (mage.tier > 0) {
-        this.markers.fillStyle(0xffdc75).fillTriangle(x - 6, y - 46, x + 6, y - 46, x, y - 54);
-        this.markers.lineStyle(2, 0xffdc75, 0.8).strokeEllipse(x, y + 1, 30, 8);
+      if (promoted) {
+        // 승급 마법사: 1.25배 외형, 속성색 오라, 금빛 왕관·발밑 고리로 일반 마법사와 구분한다.
+        this.markers.fillStyle(color, casting ? 0.22 : 0.12).fillCircle(x + 2, y - 26 + bob, 22);
+        this.markers.fillStyle(0xffdc75).fillTriangle(x - 6, y - 56, x + 6, y - 56, x, y - 64);
+        this.markers.lineStyle(2, 0xffdc75, 0.8).strokeEllipse(x, y + 1, 36, 10);
       }
     });
   }

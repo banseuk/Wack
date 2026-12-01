@@ -1,7 +1,7 @@
-import { guardianRange, PROGRESSION } from '../../data/progression';
-import { regenerateGuardian } from './guardianGrowth';
-import { archerTierStats } from '../../data/units';
-import { BALANCE, archerBowPosition, archerPosition } from '../../data/balance';
+import { guardianRange } from '../../data/progression';
+import { guardianAttackDamage, guardianDamageTaken, regenerateGuardian } from './guardianGrowth';
+import { ARCHER_PIERCE, archerTierStats } from '../../data/units';
+import { BALANCE, archerBowPosition, archerPosition, archerTierDamage } from '../../data/balance';
 import type { GameState, MonsterState, ProjectileState } from '../state/GameState';
 import { chooseTarget } from './targeting';
 import { emitEvent } from './events';
@@ -19,10 +19,9 @@ export function fireArcher(state: GameState, index: number, nextId: () => number
   const bow = archerBowPosition(index);
   emitEvent(state, 'arrow', bow.x, bow.y);
 
-  const damage =
-    BALANCE.archer.baseDamage + state.archerDamageLevel * BALANCE.archer.damagePerUpgrade;
   const tier = state.archerTiers[index] ?? 0;
   const stats = archerTierStats(tier);
+  const damage = archerTierDamage(tier, state.archerDamageLevel);
   for (let shot = 0; shot < stats.projectileCount; shot += 1) {
     const spread = (shot - (stats.projectileCount - 1) / 2) * 0.055;
     const dx = target.x - bow.x;
@@ -33,9 +32,10 @@ export function fireArcher(state: GameState, index: number, nextId: () => number
       x: bow.x,
       y: bow.y,
       targetId: target.id,
-      damage: damage * stats.damageMultiplier,
+      damage,
       speed: BALANCE.archer.projectileSpeed,
       kind: 'arrow',
+      ...(stats.pierce > 0 ? { pierceLeft: stats.pierce, hitIds: [] } : {}),
       vx: Math.cos(angle) * BALANCE.archer.projectileSpeed,
       vy: Math.sin(angle) * BALANCE.archer.projectileSpeed,
     });
@@ -56,8 +56,7 @@ export function updateGuardian(state: GameState, deltaMs: number): void {
       Math.abs(monster.x - BALANCE.guardian.blockX) <= guardianRange(BALANCE.fieldWidth),
   );
   if (!target) return;
-  const damage =
-    BALANCE.guardian.damage + state.guardianDamageLevel * PROGRESSION.guardianDamagePerLevel;
+  const damage = guardianAttackDamage(state);
   damageMonster(state, target, damage);
   if (target.health > 0) target.x += BALANCE.guardian.knockback;
   state.guardianAttackTimerMs = BALANCE.guardian.attackIntervalMs;
@@ -77,12 +76,7 @@ export function moveProjectiles(state: GameState, deltaMs: number): void {
       }
       const nextX = projectile.x + (projectile.vx * deltaMs) / 1000;
       const nextY = projectile.y + (projectile.vy * deltaMs) / 1000;
-      const hit = firstArrowHit(state.monsters, projectile.x, projectile.y, nextX, nextY);
-      if (hit) {
-        hit.stuckArrows = Math.min(3, (hit.stuckArrows ?? 0) + 1);
-        damageMonster(state, hit, projectile.damage);
-        continue;
-      }
+      if (resolveArrowHits(state, projectile, nextX, nextY)) continue;
       projectile.x = nextX;
       projectile.y = nextY;
       if (nextX >= 0 && nextX <= BALANCE.fieldWidth && nextY >= 0 && nextY <= BALANCE.fieldHeight) {
@@ -121,12 +115,45 @@ export function moveProjectiles(state: GameState, deltaMs: number): void {
   state.projectiles = survivors;
 }
 
+/** 이동 구간의 충돌을 가까운 순서로 처리한다. 관통이 남아 있으면 계속 날아가고, 멈추면 true. */
+function resolveArrowHits(
+  state: GameState,
+  projectile: ProjectileState,
+  nextX: number,
+  nextY: number,
+): boolean {
+  for (;;) {
+    const hit = firstArrowHit(
+      state.monsters,
+      projectile.x,
+      projectile.y,
+      nextX,
+      nextY,
+      projectile.hitIds,
+    );
+    if (!hit) return false;
+    damageMonster(state, hit, pierceDamage(projectile.damage, projectile.hitIds?.length ?? 0));
+    if (!projectile.pierceLeft) {
+      hit.stuckArrows = Math.min(3, (hit.stuckArrows ?? 0) + 1);
+      return true;
+    }
+    projectile.pierceLeft -= 1;
+    projectile.hitIds = [...(projectile.hitIds ?? []), hit.id];
+  }
+}
+
+/** 관통 순번(0=첫 대상)마다 피해가 50%씩 줄고, 하한은 ARCHER_PIERCE.minDamage다. */
+export function pierceDamage(initialDamage: number, pierceIndex: number): number {
+  return Math.max(ARCHER_PIERCE.minDamage, initialDamage * ARCHER_PIERCE.falloff ** pierceIndex);
+}
+
 function firstArrowHit(
   monsters: MonsterState[],
   x1: number,
   y1: number,
   x2: number,
   y2: number,
+  ignoredIds: readonly number[] = [],
 ): MonsterState | undefined {
   const dx = x2 - x1;
   const dy = y2 - y1;
@@ -134,7 +161,7 @@ function firstArrowHit(
   let first: MonsterState | undefined;
   let firstTime = Infinity;
   for (const monster of monsters) {
-    if (monster.health <= 0) continue;
+    if (monster.health <= 0 || ignoredIds.includes(monster.id)) continue;
     const time = lengthSquared
       ? Math.max(0, Math.min(1, ((monster.x - x1) * dx + (monster.y - y1) * dy) / lengthSquared))
       : 0;
@@ -177,8 +204,7 @@ export function moveMonsters(state: GameState, deltaMs: number): boolean {
       if (monster.attackTimerMs <= 0) {
         state.guardianHealth = Math.max(
           0,
-          state.guardianHealth -
-            monster.damage * (1 - state.guardianDefenseLevel * PROGRESSION.defensePerLevel),
+          state.guardianHealth - guardianDamageTaken(state, monster.damage),
         );
         monster.attackTimerMs = BALANCE.guardian.enemyAttackIntervalMs;
         emitEvent(state, 'guard', BALANCE.guardian.blockX, BALANCE.groundY, monster.damage);

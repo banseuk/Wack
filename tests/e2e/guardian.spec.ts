@@ -26,17 +26,17 @@ test('기사 1회 뽑기·강화·웨이브 퇴장과 저장 복구', async ({ p
     window.__world.update(100);
   });
   await expect(page.locator('[data-recruit]')).toHaveText('기사 퇴장 · 종료 후 부활');
-  await expect(page.locator('[data-guardian]')).toHaveText('0/110');
+  await expect(page.locator('[data-guardian]')).toHaveText('0/1260');
   await page.evaluate(() => {
     window.__world.state.monsters = [];
     window.__world.state.waveRemainingToSpawn = 0;
     window.__world.update(0);
   });
-  await expect(page.locator('[data-guardian]')).toHaveText('110/110');
+  await expect(page.locator('[data-guardian]')).toHaveText('1260/1260');
   await page.reload();
   await expect(page.locator('[data-recruit]')).toBeDisabled();
   for (const kind of ['regen', 'damage', 'defense'])
-    await expect(page.locator(`[data-guardian-${kind}]`)).toContainText('Lv1');
+    await expect(page.locator(`[data-guardian-${kind}]`)).toContainText('Lv2/');
 });
 
 test('웨이브 6·10 해금과 강화 마법사 시각 점검', async ({ page }) => {

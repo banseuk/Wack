@@ -9,12 +9,16 @@ export const BALANCE = {
   groundY: 364,
   airY: 216,
   initialGold: 120,
+  /** 처치·웨이브 완료 골드 공통 하향 배율(사양 45~65%의 중앙값, 임시). */
+  goldRewardMultiplier: 0.55,
   castleHealth: 160,
   castle: { upgradeCost: 100, costGrowth: 1.45, healthPerLevel: 40 },
   archer: {
     initialCount: 3,
     squadSize: 5,
     squadsPerCompany: 5,
+    /** 성벽에 나란히 서는 중대 수. 이 인원(5×5×4=100)을 넘으면 배치 슬롯을 순환한다. */
+    companiesPerWall: 4,
     baseDamage: 14,
     attackIntervalMs: 1100,
     range: 680,
@@ -31,23 +35,24 @@ export const BALANCE = {
   },
   mage: {
     initialCount: 0,
-    purchaseCost: 115,
-    damage: 8,
+    purchaseCost: 450,
+    purchaseGrowth: 1.08,
+    damage: 6,
     skillPower: 0.4,
     damageUpgradeGrowth: 0.11,
-    skillUpgradeGrowth: 0.13,
+    skillUpgradeGrowth: 0.2,
     upgradeCost: 100,
     upgradeGrowth: 1.42,
     radius: 64,
     range: 680,
-    attackIntervalMs: 2600,
+    attackIntervalMs: 1540,
     projectileSpeed: 330,
   },
   guardian: {
-    initialHealth: 110,
+    initialHealth: 1200,
     recruitCost: 75,
-    damage: 13,
-    attackIntervalMs: 820,
+    damage: 85,
+    attackIntervalMs: 1111,
     blockX: fieldX(4, 960),
     blockRange: 30,
     knockback: 24,
@@ -102,14 +107,20 @@ export function rampartY(row: number): number {
   return RAMPART.baseY - row * RAMPART.rowSpacing;
 }
 
+/** 화면에 개별로 그리는 궁수 수이자 성벽 배치 슬롯 수. 전투 계산은 인원 전체가 한다. */
+export const ARCHER_WALL_SLOTS =
+  BALANCE.archer.squadSize * BALANCE.archer.squadsPerCompany * BALANCE.archer.companiesPerWall;
+
+/** 궁수 수에 상한이 없으므로 슬롯을 넘는 궁수는 같은 슬롯을 공유해 성벽 밖으로 밀리지 않는다. */
 export function archerPosition(index: number): { x: number; y: number } {
-  const squad = Math.floor(index / BALANCE.archer.squadSize);
+  const slot = index % ARCHER_WALL_SLOTS;
+  const squad = Math.floor(slot / BALANCE.archer.squadSize);
   const company = Math.floor(squad / BALANCE.archer.squadsPerCompany);
   const row = squad % BALANCE.archer.squadsPerCompany;
   return {
     x:
       fieldX(1.12, BALANCE.fieldWidth) +
-      (index % BALANCE.archer.squadSize) * 17 +
+      (slot % BALANCE.archer.squadSize) * 17 +
       (row % 2 ? 8 : 0) +
       company * 13,
     y: rampartY(row),
@@ -121,19 +132,36 @@ export function archerBowPosition(index: number): { x: number; y: number } {
   return { x: x + 12, y: y - 17 };
 }
 
-export function archerAttackInterval(speedLevel: number): number {
+/** 공속 강화 1레벨의 간격 감소율(12%)에 효율을 곱한다. 효율 1.4면 레벨당 16.8% 감소. */
+export function archerAttackInterval(speedLevel: number, efficiency = 1): number {
   const config = BALANCE.archer;
+  const perLevel = 1 - (1 - config.intervalMultiplierPerUpgrade) * efficiency;
   return Math.max(
     config.minAttackIntervalMs,
-    Math.round(config.attackIntervalMs * config.intervalMultiplierPerUpgrade ** speedLevel),
+    Math.round(config.attackIntervalMs * perLevel ** speedLevel),
   );
 }
 
 export function archerTierAttackInterval(tier: number, speedLevel: number): number {
-  const base = archerAttackInterval(speedLevel);
-  return Math.max(
-    BALANCE.archer.minAttackIntervalMs,
-    Math.round(base * archerTierStats(tier).intervalMultiplier),
+  const stats = archerTierStats(tier);
+  const base = archerAttackInterval(speedLevel, stats.speedEfficiency);
+  return Math.max(BALANCE.archer.minAttackIntervalMs, Math.round(base * stats.intervalMultiplier));
+}
+
+/** 강화궁수는 파워 강화 1레벨당 상승폭에 효율 배율을 곱한다. */
+export function archerTierDamage(tier: number, damageLevel: number): number {
+  const stats = archerTierStats(tier);
+  const config = BALANCE.archer;
+  return (
+    (config.baseDamage + damageLevel * config.damagePerUpgrade * stats.powerEfficiency) *
+    stats.damageMultiplier
+  );
+}
+
+export function waveCompletionReward(wave: number): number {
+  const config = BALANCE.wave;
+  return Math.round(
+    (config.completionGold + wave * config.completionGrowth) * BALANCE.goldRewardMultiplier,
   );
 }
 

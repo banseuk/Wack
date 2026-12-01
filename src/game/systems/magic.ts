@@ -22,6 +22,7 @@ export function updateMagic(state: GameState, delta: number, nextId: () => numbe
       state.targetZone,
     );
     if (!target) return;
+    // 승급 마법사의 평타는 스킬 판정을 쓰며 등급당 FUSION.magePower(2.0배)로 증폭된다.
     const tierPower = FUSION.magePower ** mage.tier;
     const power = (1 + state.mageDamageLevel * BALANCE.mage.damageUpgradeGrowth) * tierPower;
     const skillPower = (1 + state.mageSkillLevel * BALANCE.mage.skillUpgradeGrowth) * tierPower;

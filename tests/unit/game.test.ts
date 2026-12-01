@@ -1,9 +1,14 @@
 import { updateMagic } from '../../src/game/systems/magic';
 import { describe, expect, it } from 'vitest';
-import { BALANCE, airRatioForWave, waveAirCount } from '../../src/data/balance';
+import {
+  BALANCE,
+  airRatioForWave,
+  waveAirCount,
+  waveCompletionReward,
+} from '../../src/data/balance';
 import { GameWorld } from '../../src/game/core/GameWorld';
 import { moveProjectiles } from '../../src/game/systems/combat';
-import { archerCost, damageUpgradeCost } from '../../src/game/systems/economy';
+import { archerCost, damageUpgradeCost, mageBatchCost } from '../../src/game/systems/economy';
 import { chooseTarget } from '../../src/game/systems/targeting';
 
 describe('wave composition', () => {
@@ -43,12 +48,13 @@ describe('new defenders and spell', () => {
     expect(world.state.castleLevel).toBe(2);
     expect(world.state.castleMaxHealth).toBe(BALANCE.castleHealth + BALANCE.castle.healthPerLevel);
     world.state.clearedWave = 5;
-    world.state.gold = 500;
+    world.state.gold = 5000;
+    const price = mageBatchCost(world.state, 3);
     expect(world.buyMage()).toBe(true);
     expect(world.buyMage()).toBe(true);
     expect(world.buyMage()).toBe(true);
     expect(world.state.mageCount).toBe(3);
-    expect(world.state.gold).toBe(500 - 3 * BALANCE.mage.purchaseCost);
+    expect(world.state.gold).toBe(5000 - price);
   });
 
   it('blocks a ground enemy and knocks it back before it reaches the castle', () => {
@@ -108,11 +114,14 @@ describe('new defenders and spell', () => {
   it('charges gold only for valid mage and guardian purchases', () => {
     const world = new GameWorld();
     world.state.clearedWave = 5;
+    world.state.gold = BALANCE.mage.purchaseCost - 1;
+    expect(world.buyMage()).toBe(false);
+    world.state.gold = BALANCE.mage.purchaseCost;
     expect(world.buyMage()).toBe(true);
     expect(world.state.mageCount).toBe(1);
-    expect(world.state.gold).toBe(BALANCE.initialGold - BALANCE.mage.purchaseCost);
+    expect(world.state.gold).toBe(0);
     expect(world.recruitGuardian()).toBe(false);
-    expect(world.state.gold).toBe(BALANCE.initialGold - BALANCE.mage.purchaseCost);
+    expect(world.state.gold).toBe(0);
     world.state.guardianHealth = 0;
     expect(world.recruitGuardian()).toBe(false);
     world.state.clearedWave = 9;
@@ -288,8 +297,6 @@ describe('battle lifecycle', () => {
     }
     expect(world.state.phase).toBe('idle');
     expect(world.state.clearedWave).toBe(1);
-    expect(world.state.gold).toBe(
-      BALANCE.initialGold + BALANCE.wave.completionGold + BALANCE.wave.completionGrowth,
-    );
+    expect(world.state.gold).toBe(BALANCE.initialGold + waveCompletionReward(1));
   });
 });

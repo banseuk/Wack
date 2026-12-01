@@ -1,6 +1,7 @@
 import { mageUnlocked } from '../game/systems/unlocks';
 import { connectGuardianControls } from './guardianControls';
-import { ELEMENTS, FUSION, archerTierStats } from '../data/units';
+import { connectArcherControls } from './archerControls';
+import { ELEMENTS, FUSION } from '../data/units';
 import type { SoundEngine } from '../audio/SoundEngine';
 import type { GameWorld } from '../game/core/GameWorld';
 import { BALANCE, archerAttackInterval } from '../data/balance';
@@ -12,6 +13,7 @@ import {
   damageBatchCost,
   damageUpgradeCost,
   mageBatchCost,
+  mageCost,
   mageUpgradeBatchCost,
   speedUpgradeCost,
 } from '../game/systems/economy';
@@ -140,16 +142,6 @@ export function createInterface(root: HTMLElement, world: GameWorld, sound: Soun
       `${(100 * state.castleHealth) / state.castleMaxHealth}%`;
     content('[data-gold]', `${state.gold} G`);
     content('[data-wave]', `${state.clearedWave + 1}`);
-    content('[data-archers]', `${state.archerCount}`);
-    const highest = Math.max(0, ...state.archerTiers);
-    content('[data-formation]', state.archerTiers.map((tier) => '★' + (tier + 1)).join(' · '));
-    required<HTMLElement>(root, '.archer-panel').classList.toggle('is-elite', highest > 0);
-    required<HTMLElement>(root, '[data-formation-bar]').style.width =
-      (state.archerTiers.filter((tier) => tier === 0).length / FUSION.archerCount) * 100 + '%';
-    content(
-      '[data-damage]',
-      `${Math.round((BALANCE.archer.baseDamage + state.archerDamageLevel * BALANCE.archer.damagePerUpgrade) * archerTierStats(highest).damageMultiplier)} (최고)`,
-    );
     content('[data-mages]', `${state.mageCount}`);
     required<HTMLElement>(root, '.mage-panel').classList.toggle(
       'is-elite',
@@ -192,7 +184,10 @@ export function createInterface(root: HTMLElement, world: GameWorld, sound: Soun
         ) / 10,
       ),
     );
-    content('[data-guardian]', `${Math.ceil(state.guardianHealth)}/${state.guardianMaxHealth}`);
+    content(
+      '[data-guardian]',
+      `${Math.ceil(state.guardianHealth)}/${Math.round(state.guardianMaxHealth)}`,
+    );
     required<HTMLElement>(root, '[data-guardian-bar]').style.width =
       `${(state.guardianHealth / state.guardianMaxHealth) * 100}%`;
     content(
@@ -236,8 +231,9 @@ export function createInterface(root: HTMLElement, world: GameWorld, sound: Soun
       '[data-attack-speed]',
       `${(1000 / archerAttackInterval(state.archerSpeedLevel)).toFixed(2)}/초 · Lv${state.archerSpeedLevel}`,
     );
+    const magePrice = mageCost(state.magesSummoned);
     mageBuy.textContent = mageUnlocked(state)
-      ? `랜덤 마법사 뽑기 · ${BALANCE.mage.purchaseCost} G`
+      ? `랜덤 마법사 뽑기 · ${magePrice} G`
       : '마법사 잠금 · 웨이브 6';
     mageBuyBatch.textContent = `마법사 10뽑기 · ${mageBatchCost(state, 10)} G`;
     mageUpgradeBatch.textContent = `마법사 10강화 · ${mageUpgradeBatchCost(state, 10)} G`;
@@ -246,8 +242,7 @@ export function createInterface(root: HTMLElement, world: GameWorld, sound: Soun
     castleUpgrade.disabled = state.gold < castleCost || state.phase === 'paused';
     buy.disabled = state.gold < buyPrice || state.phase === 'paused';
     upgrade.disabled = state.gold < upgradePrice || state.phase === 'paused';
-    mageBuy.disabled =
-      !mageUnlocked(state) || state.gold < BALANCE.mage.purchaseCost || state.phase === 'paused';
+    mageBuy.disabled = !mageUnlocked(state) || state.gold < magePrice || state.phase === 'paused';
     buyBatch.disabled = state.gold < archerBatchCost(state, 10) || state.phase === 'paused';
     upgradeBatch.disabled =
       state.gold < damageBatchCost(state.archerDamageLevel, 10) || state.phase === 'paused';
@@ -261,4 +256,5 @@ export function createInterface(root: HTMLElement, world: GameWorld, sound: Soun
     zone.disabled = state.phase === 'paused' || state.targetMode !== 'zone';
   });
   connectGuardianControls(root, world);
+  connectArcherControls(root, world);
 }

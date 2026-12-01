@@ -1,7 +1,11 @@
 import { BALANCE } from '../data/balance';
 import { PROGRESSION, type GuardianUpgrade } from '../data/progression';
 import type { GameWorld } from '../game/core/GameWorld';
-import { guardianLevel, guardianUpgradeCost } from '../game/systems/guardianGrowth';
+import {
+  guardianLevel,
+  guardianLevelMaxed,
+  guardianUpgradeCost,
+} from '../game/systems/guardianGrowth';
 import { guardianUnlocked } from '../game/systems/unlocks';
 
 export function connectGuardianControls(root: HTMLElement, world: GameWorld): void {
@@ -28,14 +32,13 @@ export function connectGuardianControls(root: HTMLElement, world: GameWorld): vo
       state.phase === 'paused';
     for (const kind of kinds) {
       const button = root.querySelector<HTMLButtonElement>(`[data-guardian-${kind}]`)!;
-      const level = guardianLevel(state, kind);
+      // 내부 레벨 0이 사양의 Lv.1이다.
+      const level = guardianLevel(state, kind) + 1;
+      const maxed = guardianLevelMaxed(state, kind);
       const cost = guardianUpgradeCost(state, kind);
-      button.textContent = `${labels[kind]} Lv${level} · ${level >= PROGRESSION.guardianMaxLevel ? '최대' : cost + ' G'}`;
+      button.textContent = `${labels[kind]} Lv${level}/${PROGRESSION.guardianMaxLevels[kind] + 1} · ${maxed ? '최대' : cost + ' G'}`;
       button.disabled =
-        !state.guardianSummoned ||
-        state.phase === 'paused' ||
-        level >= PROGRESSION.guardianMaxLevel ||
-        state.gold < cost;
+        !state.guardianSummoned || state.phase === 'paused' || maxed || state.gold < cost;
     }
   });
 }

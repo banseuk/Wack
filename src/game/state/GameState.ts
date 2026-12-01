@@ -34,6 +34,9 @@ export interface ProjectileState {
   vy?: number;
   impactX?: number;
   impactY?: number;
+  /** 강화궁수 화살이 앞으로 더 관통할 수 있는 몬스터 수와 이미 맞힌 몬스터. */
+  pierceLeft?: number;
+  hitIds?: number[];
 }
 
 export interface GameEvent {
@@ -72,6 +75,8 @@ export interface GameState {
   archerDamageLevel: number;
   archerSpeedLevel: number;
   mageCount: number;
+  /** 누적 마법사 뽑기 횟수. 합체로 명단이 줄어도 뽑기 비용은 이 값으로 계산한다. */
+  magesSummoned: number;
   mageDamageLevel: number;
   mageSkillLevel: number;
   guardianSummoned: boolean;

@@ -1,40 +1,48 @@
 import { BALANCE } from '../../data/balance';
-import { PROGRESSION } from '../../data/progression';
+import { PROGRESSION, guardianMaxHealthAt } from '../../data/progression';
 import type { GameWorld } from '../core/GameWorld';
 import type { GameState } from './GameState';
 
+/** 키는 기존 저장을 읽기 위해 유지하고, 내부 version으로 스키마를 구분한다. */
 export const GUARDIAN_SAVE_KEY = 'castle-defense.guardian.v1';
+export const GUARDIAN_SAVE_VERSION = 2;
+/** 버전 1 스키마의 최대 레벨과 고정 최대 체력. */
+const V1 = { maxLevel: 10, maxHealth: 110 } as const;
 type StoragePort = Pick<Storage, 'getItem' | 'setItem'>;
+
+const validLevel = (value: unknown, max: number): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= max;
 
 export function restoreGuardian(state: GameState, storage: StoragePort): boolean {
   try {
     const raw: unknown = JSON.parse(storage.getItem(GUARDIAN_SAVE_KEY) ?? 'null');
     if (!raw || typeof raw !== 'object') return false;
     const save = raw as Record<string, unknown>;
-    if (save.version !== 1 || save.summoned !== true) return false;
-    const levels = [save.regen, save.damage, save.defense];
+    if ((save.version !== 1 && save.version !== 2) || save.summoned !== true) return false;
+    const legacy = save.version === 1;
+    const max = PROGRESSION.guardianMaxLevels;
     if (
-      !levels.every(
-        (value) =>
-          typeof value === 'number' &&
-          Number.isInteger(value) &&
-          value >= 0 &&
-          value <= PROGRESSION.guardianMaxLevel,
-      )
+      !validLevel(save.regen, legacy ? V1.maxLevel : max.regen) ||
+      !validLevel(save.damage, legacy ? V1.maxLevel : max.damage) ||
+      !validLevel(save.defense, legacy ? V1.maxLevel : max.defense)
     )
       return false;
+    const maxHealth = guardianMaxHealthAt(BALANCE.guardian.initialHealth, save.regen);
+    const savedMax = legacy ? V1.maxHealth : maxHealth;
     if (
       typeof save.health !== 'number' ||
       !Number.isFinite(save.health) ||
       save.health < 0 ||
-      save.health > BALANCE.guardian.initialHealth
+      save.health > savedMax
     )
       return false;
     state.guardianSummoned = true;
-    state.guardianHealth = save.health;
-    state.guardianRegenLevel = save.regen as number;
-    state.guardianDamageLevel = save.damage as number;
-    state.guardianDefenseLevel = save.defense as number;
+    state.guardianRegenLevel = save.regen;
+    state.guardianDamageLevel = save.damage;
+    state.guardianDefenseLevel = save.defense;
+    state.guardianMaxHealth = maxHealth;
+    // 버전 1은 체력 비율을 새 최대 체력에 옮긴다.
+    state.guardianHealth = legacy ? (save.health / V1.maxHealth) * maxHealth : save.health;
     return true;
   } catch {
     return false;
@@ -46,7 +54,7 @@ export function saveGuardian(state: GameState, storage: StoragePort): boolean {
     storage.setItem(
       GUARDIAN_SAVE_KEY,
       JSON.stringify({
-        version: 1,
+        version: GUARDIAN_SAVE_VERSION,
         summoned: state.guardianSummoned,
         health: state.guardianHealth,
         regen: state.guardianRegenLevel,

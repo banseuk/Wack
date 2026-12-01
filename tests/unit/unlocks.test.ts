@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { GameWorld } from '../../src/game/core/GameWorld';
 import { BALANCE, waveMonsterCount } from '../../src/data/balance';
-import { guardianRange, PROGRESSION } from '../../src/data/progression';
+import {
+  guardianDamageAt,
+  guardianDefenseAt,
+  guardianRange,
+  guardianRegenRateAt,
+  mitigatedDamage,
+  PROGRESSION,
+} from '../../src/data/progression';
 import { updateGuardian, moveMonsters } from '../../src/game/systems/combat';
 import { updateMagic } from '../../src/game/systems/magic';
 import { fuseMages } from '../../src/game/systems/fusion';
@@ -26,9 +33,9 @@ describe('웨이브 해금과 영구 1회 소환', () => {
     expect(world.state.mages).toHaveLength(0);
     expect(world.state.guardianHealth).toBe(0);
     world.state.clearedWave = wave - 1;
-    const gold = world.state.gold;
+    world.state.gold = BALANCE.mage.purchaseCost;
     expect(world.buyMage()).toBe(wave >= 6);
-    expect(world.state.gold).toBe(gold - (wave >= 6 ? BALANCE.mage.purchaseCost : 0));
+    expect(world.state.gold).toBe(wave >= 6 ? 0 : BALANCE.mage.purchaseCost);
   });
   it('잠긴 일괄 소환과 강등 후 공격·강화는 상태를 소비하지 않는다', () => {
     const world = new GameWorld();
@@ -64,8 +71,11 @@ describe('웨이브 해금과 영구 1회 소환', () => {
     expect(restoreGuardian(restored.state, storage)).toBe(true);
     restored.state.clearedWave = 9;
     expect(restored.recruitGuardian()).toBe(false);
+    expect(restored.state.guardianMaxHealth).toBe(BALANCE.guardian.initialHealth);
+    restored.state.guardianHealth = 0;
     regenerateGuardian(restored.state, 1000);
-    expect(restored.state.guardianHealth).toBe(1);
+    // 초당 최대 체력의 0.8% = 1,200 × 0.008 = 9.6
+    expect(restored.state.guardianHealth).toBeCloseTo(9.6);
     value = '{broken';
     expect(restoreGuardian(new GameWorld().state, storage)).toBe(false);
     expect(
@@ -113,7 +123,7 @@ describe('기사 전용 성장과 거리', () => {
     expect(guardianRange(960)).toBe(192);
     expect(guardianRange(1920)).toBe(384);
     const world = new GameWorld();
-    world.state.guardianHealth = 110;
+    world.state.guardianHealth = BALANCE.guardian.initialHealth;
     const target = enemy(BALANCE.guardian.blockX + 193);
     world.state.monsters = [target];
     updateGuardian(world.state, 100);
@@ -131,26 +141,69 @@ describe('기사 전용 성장과 거리', () => {
     world.state.clearedWave = 9;
     world.state.gold = 100000;
     world.recruitGuardian();
+    expect(world.state.guardianMaxHealth).toBe(1200);
     for (const kind of ['regen', 'damage', 'defense'] as const)
       expect(world.upgradeGuardian(kind)).toBe(true);
+    // 회복 Lv.2: 최대 체력 +5%, 초당 0.92%를 0.5초 틱으로 나눠 회복
+    expect(world.state.guardianMaxHealth).toBe(1260);
     world.state.guardianHealth = 50;
-    regenerateGuardian(world.state, 999);
+    regenerateGuardian(world.state, 499);
     expect(world.state.guardianHealth).toBe(50);
     regenerateGuardian(world.state, 1);
-    expect(world.state.guardianHealth).toBe(52);
+    expect(world.state.guardianHealth).toBeCloseTo(50 + 1260 * 0.0092 * 0.5);
+    const healthBefore = world.state.guardianHealth;
     const target = { ...enemy(BALANCE.guardian.blockX), attackTimerMs: 0 };
     world.state.monsters = [target];
     moveMonsters(world.state, 1);
-    expect(world.state.guardianHealth).toBeCloseTo(52 - 20 * 0.96);
+    // 방어 Lv.2 = 14 → 피해 × 100 / 114
+    expect(world.state.guardianHealth).toBeCloseTo(healthBefore - (20 * 100) / 114);
     updateGuardian(world.state, 1);
-    expect(target.health).toBe(10000 - BALANCE.guardian.damage - 4);
-    world.state.guardianRegenLevel = PROGRESSION.guardianMaxLevel;
+    // 공격 Lv.2 = (85 + 15) × 1.02
+    expect(target.health).toBe(10000 - 102);
+    world.state.guardianRegenLevel = PROGRESSION.guardianMaxLevels.regen;
     expect(world.upgradeGuardian('regen')).toBe(false);
+    world.state.guardianDefenseLevel = PROGRESSION.guardianMaxLevels.defense;
+    expect(world.upgradeGuardian('defense')).toBe(false);
     world.togglePause();
     const before = structuredClone(world.state);
     expect(world.upgradeGuardian('damage')).toBe(false);
     regenerateGuardian(world.state, 1000);
     expect(world.state).toEqual(before);
+  });
+  it('사양 수치: 회복 Lv.10 1.88%·Lv.30 4.28%, 방어 Lv.25 51.5%·Lv.50 67.3% 경감', () => {
+    expect(guardianRegenRateAt(9)).toBeCloseTo(0.0188);
+    expect(guardianRegenRateAt(PROGRESSION.guardianMaxLevels.regen)).toBeCloseTo(0.0428);
+    expect(guardianDefenseAt(0)).toBe(10);
+    expect(guardianDefenseAt(24)).toBe(106);
+    expect(1 - mitigatedDamage(1, guardianDefenseAt(24))).toBeCloseTo(0.515, 3);
+    expect(1 - mitigatedDamage(1, guardianDefenseAt(49))).toBeCloseTo(0.673, 3);
+    expect(mitigatedDamage(100, 10000)).toBeGreaterThan(0);
+    expect(guardianDamageAt(BALANCE.guardian.damage, 0)).toBe(85);
+    expect(1000 / BALANCE.guardian.attackIntervalMs).toBeCloseTo(0.9, 2);
+  });
+  it('버전 1 저장은 레벨을 유지하고 체력 비율을 새 최대 체력으로 옮긴다', () => {
+    const storage = {
+      getItem: () =>
+        JSON.stringify({
+          version: 1,
+          summoned: true,
+          health: 55,
+          regen: 2,
+          damage: 3,
+          defense: 10,
+        }),
+      setItem: () => undefined,
+    };
+    const state = new GameWorld().state;
+    expect(restoreGuardian(state, storage)).toBe(true);
+    expect(state.guardianMaxHealth).toBe(1320);
+    expect(state.guardianHealth).toBe(660);
+    expect(state.guardianDefenseLevel).toBe(10);
+    const tooHigh = {
+      ...storage,
+      getItem: () => storage.getItem().replace('"regen":2', '"regen":11'),
+    };
+    expect(restoreGuardian(new GameWorld().state, tooHigh)).toBe(false);
   });
   it('회복은 프레임 분할과 무관하고 최대 체력을 넘지 않는다', () => {
     const a = new GameWorld().state;
@@ -158,7 +211,7 @@ describe('기사 전용 성장과 거리', () => {
     const b = structuredClone(a);
     regenerateGuardian(a, 10000);
     for (let i = 0; i < 100; i++) regenerateGuardian(b, 100);
-    expect(a.guardianHealth).toBe(b.guardianHealth);
+    expect(a.guardianHealth).toBeCloseTo(b.guardianHealth);
     regenerateGuardian(a, 1000000);
     expect(a.guardianHealth).toBe(a.guardianMaxHealth);
   });

@@ -27,6 +27,7 @@ describe('game speed', () => {
     const fast = new GameWorld(() => 0.5);
     for (const world of [normal, fast]) {
       world.state.clearedWave = 5;
+      world.state.gold = 10000;
       world.buyMage();
       world.state.guardianSummoned = true;
       world.state.guardianHealth = 10;

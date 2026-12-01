@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BALANCE } from '../../src/data/balance';
+import { waveCompletionReward } from '../../src/data/balance';
 import { SPECIES, pickSpecies, unlockedSpecies } from '../../src/data/monsters';
 import { GameWorld } from '../../src/game/core/GameWorld';
 
@@ -34,8 +34,6 @@ describe('monster species progression', () => {
   });
 
   it('pays more gold for each later wave clear', () => {
-    const reward = (wave: number) =>
-      BALANCE.wave.completionGold + wave * BALANCE.wave.completionGrowth;
-    expect(reward(10)).toBeGreaterThan(reward(9));
+    expect(waveCompletionReward(10)).toBeGreaterThan(waveCompletionReward(9));
   });
 });

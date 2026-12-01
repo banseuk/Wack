@@ -1,27 +1,55 @@
-export const FUSION = { mageCount: 10, magePower: 3.2, power: 3.2, archerCount: 10 } as const;
+export const FUSION = { mageCount: 10, magePower: 2, power: 3.2, archerCount: 10 } as const;
+
+/**
+ * 관통 화살 피해: 첫 대상 100%, 이후 대상마다 직전 대비 falloff배(50%).
+ * 감쇠 결과가 minDamage보다 작으면 minDamage를 준다.
+ */
+export const ARCHER_PIERCE = { falloff: 0.5, minDamage: 1 } as const;
 
 export interface ArcherTierStats {
   projectileCount: number;
   damageMultiplier: number;
   intervalMultiplier: number;
   dpsBudgetMultiplier: number;
+  /** 화살 하나가 첫 대상 이후 추가로 관통하는 몬스터 수. */
+  pierce: number;
+  /** 일반 궁수 대비 파워·공속 강화 레벨당 효율. */
+  powerEfficiency: number;
+  speedEfficiency: number;
 }
 
+const BASIC = { pierce: 0, powerEfficiency: 1, speedEfficiency: 1 } as const;
+const UPGRADED = { pierce: 3, powerEfficiency: 1.5, speedEfficiency: 1.4 } as const;
+
 export const ARCHER_TIERS: ArcherTierStats[] = [
-  { projectileCount: 1, damageMultiplier: 1, intervalMultiplier: 1, dpsBudgetMultiplier: 1 },
+  {
+    projectileCount: 1,
+    damageMultiplier: 1,
+    intervalMultiplier: 1,
+    dpsBudgetMultiplier: 1,
+    ...BASIC,
+  },
   {
     projectileCount: 3,
     damageMultiplier: 1.25,
     intervalMultiplier: 0.88,
     dpsBudgetMultiplier: 0.72,
+    ...UPGRADED,
   },
   {
     projectileCount: 3,
     damageMultiplier: 1.95,
     intervalMultiplier: 0.78,
     dpsBudgetMultiplier: 0.62,
+    ...UPGRADED,
   },
-  { projectileCount: 4, damageMultiplier: 2.7, intervalMultiplier: 0.7, dpsBudgetMultiplier: 0.52 },
+  {
+    projectileCount: 4,
+    damageMultiplier: 2.7,
+    intervalMultiplier: 0.7,
+    dpsBudgetMultiplier: 0.52,
+    ...UPGRADED,
+  },
 ];
 
 export function archerTierStats(tier: number): ArcherTierStats {
@@ -31,6 +59,7 @@ export function archerTierStats(tier: number): ArcherTierStats {
       damageMultiplier: 2.7 * 1.42 ** (tier - 3),
       intervalMultiplier: Math.max(0.58, 0.7 * 0.94 ** (tier - 3)),
       dpsBudgetMultiplier: Math.max(0.28, 0.52 * 0.92 ** (tier - 3)),
+      ...UPGRADED,
     }
   );
 }

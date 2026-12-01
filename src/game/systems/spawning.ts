@@ -38,6 +38,7 @@ export function spawnMonster(
         template.gold *
           stats.gold *
           monsterGoldMultiplier(wave) *
+          BALANCE.goldRewardMultiplier *
           (wave === 0 ? BALANCE.idle.goldMultiplier : 1),
       ),
     ),

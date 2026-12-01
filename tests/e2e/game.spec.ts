@@ -40,14 +40,19 @@ test('can recruit a mage and toggle sound', async ({ page }) => {
   await page.evaluate(() => {
     const world = (
       window as unknown as {
-        __world: { state: { clearedWave: number }; update: (delta: number) => void };
+        __world: {
+          state: { clearedWave: number; gold: number };
+          update: (delta: number) => void;
+        };
       }
     ).__world;
     world.state.clearedWave = 5;
+    world.state.gold = 455;
     world.update(0);
   });
-  await page.getByRole('button', { name: '랜덤 마법사 뽑기 · 115 G' }).click();
+  await page.getByRole('button', { name: '랜덤 마법사 뽑기 · 450 G' }).click();
   await expect(page.getByText('5 G', { exact: true })).toBeVisible();
+  await expect(page.locator('[data-mage-buy]')).toContainText('486 G');
   await expect(page.getByText('배치 1명')).toBeVisible();
   await page.getByRole('button', { name: '소리 끄기' }).click();
   await expect(page.getByRole('button', { name: '소리 켜기' })).toBeVisible();
@@ -108,4 +113,29 @@ test('castle status sits inside the battlefield and actions sit below it', async
       await expect(page.locator('[data-mage-buy]')).toBeInViewport();
     }
   }
+});
+
+test('promotes ten archers only when the archer level button is pressed', async ({ page }) => {
+  await page.goto('/');
+  const promote = page.locator('[data-archer-promote]');
+  await expect(promote).toHaveText('궁수 레벨 강화 · 3/10');
+  await expect(promote).toBeDisabled();
+  await page.evaluate(() => {
+    const world = (
+      window as unknown as {
+        __world: { state: { gold: number }; update: (delta: number) => void };
+      }
+    ).__world;
+    world.state.gold = 100_000;
+    world.update(0);
+  });
+  await page.locator('[data-buy-batch]').click();
+  await expect(page.locator('[data-archers]')).toHaveText('13');
+  await expect(page.locator('[data-formation]')).toHaveText('★1 ×13');
+  await expect(promote).toHaveText('궁수 레벨 강화 · 10명 → ★2');
+  await promote.click();
+  await expect(page.locator('[data-archers]')).toHaveText('4');
+  await expect(page.locator('[data-formation]')).toHaveText('★1 ×3 · ★2 ×1');
+  await expect(page.locator('.archer-panel')).toHaveClass(/is-elite/);
+  await expect(promote).toBeDisabled();
 });

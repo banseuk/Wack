@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { GameWorld } from '../../src/game/core/GameWorld';
-import { BALANCE } from '../../src/data/balance';
+import { BALANCE, waveCompletionReward } from '../../src/data/balance';
 import { ELEMENT_IDS, ELEMENTS, FUSION } from '../../src/data/units';
-import { archerCost } from '../../src/game/systems/economy';
+import { archerCost, mageBatchCost } from '../../src/game/systems/economy';
 import { fireArcher } from '../../src/game/systems/combat';
-import { fuseArchers, fuseMages } from '../../src/game/systems/fusion';
+import { fuseMages, promoteArchers } from '../../src/game/systems/fusion';
 import { updateMagic } from '../../src/game/systems/magic';
 
 const enemy = () => ({
@@ -31,8 +31,7 @@ describe('자동 웨이브와 전투 중 성장', () => {
     world.state.monsters = [];
     world.update(10);
     expect(world.state.activeWave).toBe(2);
-    const rewarded =
-      BALANCE.initialGold + BALANCE.wave.completionGold + BALANCE.wave.completionGrowth;
+    const rewarded = BALANCE.initialGold + waveCompletionReward(1);
     expect(world.state.gold).toBe(rewarded);
     world.update(10);
     expect(world.state.gold).toBe(rewarded);
@@ -85,12 +84,17 @@ describe('자동 웨이브와 전투 중 성장', () => {
 });
 
 describe('자동 합체와 속성 뽑기', () => {
-  it('10궁수를 1강화 궁수로 승급하고 3발을 발사한다', () => {
+  it('10명이 모여도 자동 승급하지 않고, 궁수 레벨 강화로 1강화 궁수가 되어 3발을 발사한다', () => {
     const world = new GameWorld();
     world.state.clearedWave = 5;
     world.state.mageCount = 1;
     world.state.gold = 1000;
     for (let i = 0; i < 7; i += 1) world.buyArcher();
+    expect(world.state.archerCount).toBe(10);
+    expect(world.state.archerTiers).toEqual(Array(10).fill(0));
+    const gold = world.state.gold;
+    expect(world.promoteArchers()).toBe(true);
+    expect(world.state.gold).toBe(gold);
     expect(world.state.archerCount).toBe(1);
     expect(world.state.archerTiers).toEqual([1]);
     expect(world.state.archerAttackTimersMs).toHaveLength(1);
@@ -101,15 +105,18 @@ describe('자동 합체와 속성 뽑기', () => {
     expect(world.state.projectiles[0]!.damage).toBeGreaterThan(BALANCE.archer.baseDamage);
   });
 
-  it('100명의 기본 궁수가 2강화 궁수로 연쇄 승급한다', () => {
+  it('100명의 기본 궁수는 버튼 1회당 1번만 승급하고 11회 누르면 2강화 1명이 된다', () => {
     const world = new GameWorld();
     world.state.clearedWave = 5;
     world.state.mageCount = 1;
     world.state.archerTiers = Array(100).fill(0);
     world.state.archerAttackTimersMs = Array(100).fill(500);
-    fuseArchers(world.state);
+    expect(promoteArchers(world.state)).toBe(true);
+    expect(world.state.archerCount).toBe(91);
+    for (let i = 0; i < 10; i += 1) expect(promoteArchers(world.state)).toBe(true);
     expect(world.state.archerTiers).toEqual([2]);
     expect(world.state.archerAttackTimersMs).toEqual([500]);
+    expect(promoteArchers(world.state)).toBe(false);
     world.state.mages = Array.from({ length: 100 }, () => ({
       element: 'ice',
       tier: 0,
@@ -120,18 +127,20 @@ describe('자동 합체와 속성 뽑기', () => {
     expect(world.state.mages).toEqual([
       { element: 'ice', tier: 2, attackTimerMs: 100, skillTimerMs: 500 },
     ]);
-    expect(FUSION.magePower ** 2).toBeGreaterThan(10);
+    expect(FUSION.magePower).toBeGreaterThanOrEqual(1.8);
+    expect(FUSION.magePower).toBeLessThanOrEqual(2.2);
   });
 
   it.each(ELEMENT_IDS)('%s 속성 뽑기와 같은 속성 합체', (element) => {
     const world = new GameWorld(() => (ELEMENT_IDS.indexOf(element) + 0.5) / ELEMENT_IDS.length);
     world.state.mages = [];
     world.state.clearedWave = 5;
-    world.state.gold = 2000;
+    world.state.gold = 20000;
+    const price = mageBatchCost(world.state, 10);
     for (let i = 0; i < 10; i++) expect(world.buyMage()).toBe(true);
     expect(world.state.mages).toHaveLength(1);
     expect(world.state.mages[0]).toMatchObject({ element, tier: 1 });
-    expect(world.state.gold).toBe(2000 - 10 * BALANCE.mage.purchaseCost);
+    expect(world.state.gold).toBe(20000 - price);
   });
 
   it('다른 속성은 섞어서 합체하지 않고 골드 부족 시 뽑기를 하지 않는다', () => {

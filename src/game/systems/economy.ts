@@ -1,6 +1,6 @@
 import { mageUnlocked, guardianUnlocked } from './unlocks';
 import { ELEMENTS, ELEMENT_IDS } from '../../data/units';
-import { fuseArchers, fuseMages } from './fusion';
+import { fuseMages } from './fusion';
 import { BALANCE } from '../../data/balance';
 import { magePositions } from '../../data/units';
 import type { BatchActionResult, GameState } from '../state/GameState';
@@ -30,8 +30,13 @@ export function damageBatchCost(level: number, count: number): number {
   return repeatedCost(damageUpgradeCost, level, count);
 }
 
+/** 마법사 뽑기는 누적 뽑기 횟수마다 비용이 오른다(합체 후에도 내려가지 않음). */
+export function mageCost(summoned: number): number {
+  return Math.floor(BALANCE.mage.purchaseCost * BALANCE.mage.purchaseGrowth ** summoned);
+}
+
 export function mageBatchCost(state: GameState, count: number): number {
-  return repeatedCost(() => BALANCE.mage.purchaseCost, state.mageCount, count);
+  return repeatedCost(mageCost, state.magesSummoned, count);
 }
 
 export function mageUpgradeBatchCost(state: GameState, count: number): number {
@@ -140,8 +145,8 @@ export function buyArcher(state: GameState): boolean {
   state.archersRecruited += 1;
   state.archerTiers.push(0);
   state.archerAttackTimersMs.push(BALANCE.archer.attackIntervalMs / BALANCE.archer.squadSize);
+  state.archerCount = state.archerTiers.length;
   state.message = '궁수 1명이 증원되었습니다.';
-  fuseArchers(state);
   emitEvent(state, 'gold', BALANCE.castleX, BALANCE.groundY - 76, -cost);
   return true;
 }
@@ -177,11 +182,13 @@ export function buyMage(state: GameState, random: () => number = Math.random): b
     state.message = '마법사는 웨이브 6부터 해금됩니다.';
     return false;
   }
-  if (state.gold < BALANCE.mage.purchaseCost) {
+  const cost = mageCost(state.magesSummoned);
+  if (state.gold < cost) {
     state.message = '골드가 부족합니다.';
     return false;
   }
-  state.gold -= BALANCE.mage.purchaseCost;
+  state.gold -= cost;
+  state.magesSummoned += 1;
   const element =
     ELEMENT_IDS[Math.min(ELEMENT_IDS.length - 1, Math.floor(random() * ELEMENT_IDS.length))]!;
   state.mages.push({

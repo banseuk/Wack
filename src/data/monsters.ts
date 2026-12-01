@@ -107,9 +107,9 @@ export function pickSpecies(kind: MonsterKind, wave: number, roll: number): Mons
   return pool[pool.length - 1]!;
 }
 
-/** Bounty rises with the wave so later fights pay more. */
+/** 처치 골드는 웨이브마다 4%씩만 늘어 체력·물량 증가보다 느리게 따라간다. */
 export function monsterGoldMultiplier(wave: number): number {
-  return 1 + wave * 0.06;
+  return 1 + wave * 0.04;
 }
 
 /** Korean name of a species first appearing at exactly this wave, if any. */

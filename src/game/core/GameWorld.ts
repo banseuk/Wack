@@ -4,6 +4,7 @@ import { upgradeGuardian } from '../systems/guardianGrowth';
 import type { GuardianUpgrade } from '../../data/progression';
 import { newSpeciesAt } from '../../data/monsters';
 import { updateMagic } from '../systems/magic';
+import { promoteArchers } from '../systems/fusion';
 import {
   BALANCE,
   archerTierAttackInterval,
@@ -139,6 +140,14 @@ export class GameWorld {
   upgradeArcherSpeed(): boolean {
     if (this.state.phase === 'paused') return false;
     const success = upgradeArcherSpeed(this.state);
+    this.notify();
+    return success;
+  }
+
+  /** '궁수 레벨 강화': 같은 등급 10명을 상위 궁수 1명으로 승급한다(무료, 1회). */
+  promoteArchers(): boolean {
+    if (this.state.phase === 'paused') return false;
+    const success = promoteArchers(this.state);
     this.notify();
     return success;
   }
