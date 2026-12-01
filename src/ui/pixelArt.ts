@@ -64,15 +64,25 @@ const EMBLEMS: Record<Emblem, string[]> = {
   ],
 };
 
-export function pixelEmblem(emblem: Emblem): string {
-  const rows = EMBLEMS[emblem];
+/** 문자 도트 맵을 crispEdges SVG로 바꾼다. 팔레트에 없는 문자는 투명. */
+export function pixelSvg(
+  rows: readonly string[],
+  palette: Record<string, string>,
+  cell: number,
+  className: string,
+): string {
+  const width = Math.max(...rows.map((row) => row.length));
   const rects = rows
     .flatMap((row, y) =>
       row.split('').map((char, x) => {
-        const color = colors[char];
+        const color = palette[char];
         return color ? `<rect x="${x}" y="${y}" width="1" height="1" fill="${color}"/>` : '';
       }),
     )
     .join('');
-  return `<svg class="pixel-emblem" viewBox="0 0 16 ${rows.length}" width="96" height="${rows.length * 6}" shape-rendering="crispEdges" aria-hidden="true">${rects}</svg>`;
+  return `<svg class="${className}" viewBox="0 0 ${width} ${rows.length}" width="${width * cell}" height="${rows.length * cell}" shape-rendering="crispEdges" aria-hidden="true">${rects}</svg>`;
+}
+
+export function pixelEmblem(emblem: Emblem): string {
+  return pixelSvg(EMBLEMS[emblem], colors, 6, 'pixel-emblem');
 }

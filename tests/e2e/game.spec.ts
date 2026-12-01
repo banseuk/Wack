@@ -18,7 +18,9 @@ test('shows the initial state and starts a wave', async ({ page }) => {
 
 test('can buy an archer and toggle double speed', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: '1명 증원 · 65 G' }).click();
+  const buy = page.getByRole('button', { name: '궁수 뽑기' });
+  await expect(buy).toHaveAttribute('title', /65G/);
+  await buy.click();
   await expect(page.getByText('55 G')).toBeVisible();
   await expect(page.locator('[data-archers]')).toHaveText('4');
   await page.getByRole('button', { name: /1 웨이브 시작/ }).click();
@@ -47,12 +49,12 @@ test('can recruit a mage and toggle sound', async ({ page }) => {
       }
     ).__world;
     world.state.clearedWave = 5;
-    world.state.gold = 455;
+    world.state.gold = 1005;
     world.update(0);
   });
-  await page.getByRole('button', { name: '랜덤 마법사 뽑기 · 450 G' }).click();
+  await page.getByRole('button', { name: '랜덤 마법사 뽑기 · 1000 G' }).click();
   await expect(page.getByText('5 G', { exact: true })).toBeVisible();
-  await expect(page.locator('[data-mage-buy]')).toContainText('486 G');
+  await expect(page.locator('[data-mage-buy]')).toContainText('1500 G');
   await expect(page.getByText('배치 1명')).toBeVisible();
   await page.getByRole('button', { name: '소리 끄기' }).click();
   await expect(page.getByRole('button', { name: '소리 켜기' })).toBeVisible();
@@ -60,8 +62,12 @@ test('can recruit a mage and toggle sound', async ({ page }) => {
 
 test('offers separate archer power and attack-speed upgrades', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('button', { name: '파워 강화 · 90 G' })).toBeVisible();
-  await page.getByRole('button', { name: '공속 강화 · 80 G' }).click();
+  const power = page.getByRole('button', { name: '궁수 파워 강화' });
+  await expect(power.locator('[data-upgrade-price]')).toHaveText('90G');
+  const speed = page.getByRole('button', { name: '궁수 속도 강화' });
+  await expect(speed.locator('[data-speed-price]')).toHaveText('80G');
+  await speed.click();
+  await expect(speed.locator('[data-speed-level]')).toHaveText('Lv1');
   await expect(page.getByText('40 G', { exact: true })).toBeVisible();
   await expect(page.locator('[data-attack-speed]')).toContainText('Lv1');
 });
@@ -118,7 +124,8 @@ test('castle status sits inside the battlefield and actions sit below it', async
 test('promotes ten archers only when the archer level button is pressed', async ({ page }) => {
   await page.goto('/');
   const promote = page.locator('[data-archer-promote]');
-  await expect(promote).toHaveText('궁수 레벨 강화 · 3/10');
+  await expect(promote).toHaveAccessibleName('궁수 레벨 강화');
+  await expect(page.locator('[data-promote-badge]')).toHaveText('3/10');
   await expect(promote).toBeDisabled();
   await page.evaluate(() => {
     const world = (
@@ -129,10 +136,10 @@ test('promotes ten archers only when the archer level button is pressed', async 
     world.state.gold = 100_000;
     world.update(0);
   });
-  await page.locator('[data-buy-batch]').click();
+  for (let i = 0; i < 10; i += 1) await page.locator('[data-buy]').click();
   await expect(page.locator('[data-archers]')).toHaveText('13');
   await expect(page.locator('[data-formation]')).toHaveText('★1 ×13');
-  await expect(promote).toHaveText('궁수 레벨 강화 · 10명 → ★2');
+  await expect(page.locator('[data-promote-badge]')).toHaveText('★2');
   await promote.click();
   await expect(page.locator('[data-archers]')).toHaveText('4');
   await expect(page.locator('[data-formation]')).toHaveText('★1 ×3 · ★2 ×1');

@@ -28,6 +28,8 @@ export function failWave(state: GameState): void {
   state.waveRemainingToSpawn = 0;
   state.monsters = [];
   state.projectiles = [];
+  state.shadowOrbs = [];
+  state.voidZones = [];
   state.castleHealth = state.castleMaxHealth;
   if (state.guardianSummoned && state.guardianHealth <= 0) {
     state.guardianHealth = state.guardianMaxHealth;

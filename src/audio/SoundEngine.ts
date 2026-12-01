@@ -1,7 +1,12 @@
 import type { GameEvent } from '../game/state/GameState';
 
+/** 같은 종류 효과음의 최소 간격(초)과 동시 재생 상한. 마법사가 많아도 오실레이터가 폭증하지 않는다. */
+export const SOUND_LIMITS = { minGapSeconds: 0.04, maxVoices: 16 } as const;
+
 export class SoundEngine {
   private context?: AudioContext;
+  private lastPlayed = new Map<GameEvent['type'], number>();
+  private voices = 0;
   muted = false;
 
   unlock(): void {
@@ -29,11 +34,17 @@ export class SoundEngine {
       guard: [175, 0.09, 'triangle', 0.03],
       wave: [220, 0.42, 'sawtooth', 0.045],
       castle: [70, 0.22, 'sawtooth', 0.045],
+      shadow: [180, 0.2, 'sine', 0.035],
+      void: [60, 0.5, 'sawtooth', 0.04],
     };
     const preset = presets[event.type];
     if (!preset) return;
-    const [frequency, duration, type, volume] = preset;
     const now = this.context.currentTime;
+    const last = this.lastPlayed.get(event.type) ?? -Infinity;
+    if (now - last < SOUND_LIMITS.minGapSeconds || this.voices >= SOUND_LIMITS.maxVoices) return;
+    this.lastPlayed.set(event.type, now);
+    this.voices += 1;
+    const [frequency, duration, type, volume] = preset;
     const oscillator = this.context.createOscillator();
     const gain = this.context.createGain();
     oscillator.type = type;
@@ -45,6 +56,9 @@ export class SoundEngine {
     gain.gain.setValueAtTime(volume, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
     oscillator.connect(gain).connect(this.context.destination);
+    oscillator.onended = () => {
+      this.voices -= 1;
+    };
     oscillator.start(now);
     oscillator.stop(now + duration);
   }

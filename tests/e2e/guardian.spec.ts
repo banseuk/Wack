@@ -53,8 +53,7 @@ test('웨이브 6·10 해금과 강화 마법사 시각 점검', async ({ page }
   }
   await page.evaluate(() => {
     const state = window.__world.state;
-    state.mages = [{ element: 'ice', tier: 1, attackTimerMs: 0, skillTimerMs: 0 }];
-    state.mageCount = 1;
+    state.elementalMages = [{ attackTimerMs: 0 }];
     window.__world.update(0);
   });
   await expect(page.locator('.mage-panel')).toHaveClass(/is-elite/);

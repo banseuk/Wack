@@ -1,7 +1,13 @@
 import { mageUnlocked } from '../systems/unlocks';
 import { drawGatehouse } from './GatehouseArt';
 import Phaser from 'phaser';
-import { ELEMENTS, magePositions } from '../../data/units';
+import {
+  ELEMENTS,
+  ELEMENT_IDS,
+  MAGE_SLOTS_PER_ELEMENT,
+  mageFormationSlot,
+  magePositions,
+} from '../../data/units';
 import {
   ARCHER_WALL_SLOTS,
   BALANCE,
@@ -15,13 +21,22 @@ import type { GameState } from '../state/GameState';
 import { BattleEffects } from './BattleEffects';
 import { drawCastle, drawParapet } from './CastleArt';
 import { drawSpellProjectile } from './ElementVisuals';
-import { archerTexture, mageTexture, registerHeroTextures } from './heroTextures';
+import {
+  ELEMENTAL_TEXTURE,
+  GLOW_TEXTURE,
+  archerTexture,
+  mageShadowTexture,
+  mageTexture,
+  registerHeroTextures,
+} from './heroTextures';
+import { drawDarkAura, drawShadowOrb, drawVoidZone } from './DarkEffects';
+import { ELEMENTAL_MAGE, elementalSkyPosition } from '../../data/elemental';
 import { drawLandscape } from './Landscape';
 import { drawMonster } from './MonsterArt';
 import { drawGuardian } from './PixelActors';
 
-// Depth layers: background < rampart rows (archers + parapet) < mages < monsters < effects.
-const DEPTH = { rampart: 10, mage: 40, actors: 60, effects: 80 } as const;
+// Depth layers: background < rampart rows < mages < void zones < monsters < sky elementals < effects.
+const DEPTH = { rampart: 10, mage: 40, voids: 55, actors: 60, sky: 70, effects: 80 } as const;
 const rampartDepth = (row: number) => DEPTH.rampart + (RAMPART.rows - row) * 2;
 
 export class BattleScene extends Phaser.Scene {
@@ -33,6 +48,12 @@ export class BattleScene extends Phaser.Scene {
   private fx!: Phaser.GameObjects.Graphics;
   private archers: Phaser.GameObjects.Image[] = [];
   private mages: Phaser.GameObjects.Image[] = [];
+  private elementals: Phaser.GameObjects.Image[] = [];
+  private mageShadows: Phaser.GameObjects.Image[] = [];
+  private mageGlows: Phaser.GameObjects.Image[] = [];
+  private mageCounts: Phaser.GameObjects.Text[] = [];
+  private voids!: Phaser.GameObjects.Graphics;
+  private sky!: Phaser.GameObjects.Graphics;
   private effects!: BattleEffects;
   private parapetLevel = -1;
   private readonly world: GameWorld;
@@ -52,6 +73,8 @@ export class BattleScene extends Phaser.Scene {
     this.gatehouse = this.add.graphics().setDepth(25);
     this.markers = this.add.graphics().setDepth(DEPTH.mage + 5);
     this.actors = this.add.graphics().setDepth(DEPTH.actors);
+    this.voids = this.add.graphics().setDepth(DEPTH.voids);
+    this.sky = this.add.graphics().setDepth(DEPTH.sky - 1);
     this.fx = this.add.graphics().setDepth(DEPTH.effects);
     this.effects = new BattleEffects(this);
     this.draw();
@@ -69,8 +92,17 @@ export class BattleScene extends Phaser.Scene {
     this.draw();
   }
 
-  private pooled(pool: Phaser.GameObjects.Image[], count: number): void {
-    while (pool.length < count) pool.push(this.add.image(0, 0, archerTexture(false)));
+  private pooled(
+    pool: Phaser.GameObjects.Image[],
+    count: number,
+    key = archerTexture(false),
+    depth?: number,
+  ): void {
+    while (pool.length < count) {
+      const image = this.add.image(0, 0, key);
+      if (depth !== undefined) image.setDepth(depth);
+      pool.push(image);
+    }
     pool.forEach((image, index) => image.setVisible(index < count));
   }
 
@@ -97,8 +129,10 @@ export class BattleScene extends Phaser.Scene {
     this.markers.clear();
     this.drawArchers(state);
     this.drawMages(state);
+    this.drawElementals(state);
     this.drawActors(state);
     this.fx.clear();
+    for (const orb of state.shadowOrbs) drawShadowOrb(this.fx, orb, state.elapsedMs);
     for (const projectile of state.projectiles) {
       if (projectile.kind === 'fireball') drawSpellProjectile(this.fx, projectile, state.elapsedMs);
       else this.drawArrow(projectile.x, projectile.y, projectile.vx ?? 1, projectile.vy ?? 0);
@@ -127,33 +161,73 @@ export class BattleScene extends Phaser.Scene {
     }
   }
 
+  /** 조감도 블록 대형으로 그린다. 블록 정원을 넘는 인원은 자리를 공유하므로 ×N으로만 표시한다. */
   private drawMages(state: GameState): void {
-    this.pooled(this.mages, mageUnlocked(state) ? state.mages.length : 0);
-    if (!mageUnlocked(state)) return;
-    const feet = magePositions(state.mages);
-    state.mages.forEach((mage, index) => {
-      const { x, y } = feet[index]!;
+    const unlocked = mageUnlocked(state);
+    const feet = unlocked ? magePositions(state.mages) : [];
+    const shown = state.mages.flatMap((mage, index) =>
+      feet[index] && !feet[index].overflow ? [{ mage, index, ...feet[index] }] : [],
+    );
+    this.pooled(this.mages, shown.length);
+    this.pooled(this.mageShadows, shown.length, mageShadowTexture('fire'), 1);
+    this.pooled(this.mageGlows, shown.length, GLOW_TEXTURE, DEPTH.mage + 5);
+    shown.forEach(({ mage, index, x, y }, slot) => {
       const bob = Math.round(Math.sin((state.elapsedMs + index * 250) * 0.004) * 1.5);
       const casting = mage.attackTimerMs > BALANCE.mage.attackIntervalMs - 350;
-      const color = ELEMENTS[mage.element].color;
-      const promoted = mage.tier > 0;
-      this.mages[index]!.setTexture(mageTexture(mage.element, casting))
+      this.mages[slot]!.setTexture(mageTexture(mage.element, casting))
         .setOrigin(0.42, 1)
-        .setScale(promoted ? 1.25 : 1)
         .setPosition(x, y + bob)
         .setDepth(DEPTH.mage + y * 0.01);
-      this.background.fillStyle(0x132723, 0.4).fillEllipse(x, y, 26, 6);
-      this.background.lineStyle(1, color, 0.55).strokeEllipse(x, y, 24, 6);
-      this.markers
-        .fillStyle(color, casting ? 0.35 : 0.16)
-        .fillCircle(x + 11, y - 37 + bob, casting ? 10 : 7);
-      if (promoted) {
-        // 승급 마법사: 1.25배 외형, 속성색 오라, 금빛 왕관·발밑 고리로 일반 마법사와 구분한다.
-        this.markers.fillStyle(color, casting ? 0.22 : 0.12).fillCircle(x + 2, y - 26 + bob, 22);
-        this.markers.fillStyle(0xffdc75).fillTriangle(x - 6, y - 56, x + 6, y - 56, x, y - 64);
-        this.markers.lineStyle(2, 0xffdc75, 0.8).strokeEllipse(x, y + 1, 36, 10);
-      }
+      // 발밑 그림자와 지팡이 빛은 미리 만든 텍스처라 마법사가 많아도 도형 분할 연산이 없다.
+      this.mageShadows[slot]!.setTexture(mageShadowTexture(mage.element)).setPosition(x, y);
+      this.mageGlows[slot]!.setPosition(x + 11, y - 37 + bob)
+        .setTint(ELEMENTS[mage.element].color)
+        .setAlpha(casting ? 0.35 : 0.16)
+        .setScale(casting ? 1 : 0.7);
     });
+    this.drawMageCounts(state, unlocked);
+  }
+
+  private drawMageCounts(state: GameState, unlocked: boolean): void {
+    ELEMENT_IDS.forEach((element, column) => {
+      const count = state.mages.filter((mage) => mage.element === element).length;
+      const label = (this.mageCounts[column] ??= this.add
+        .text(0, 0, '', {
+          fontFamily: 'monospace',
+          fontSize: '11px',
+          color: '#fff2d7',
+          stroke: '#222031',
+          strokeThickness: 3,
+          fontStyle: 'bold',
+        })
+        .setOrigin(0.5, 1)
+        .setDepth(DEPTH.mage + 6));
+      const visible = unlocked && count > MAGE_SLOTS_PER_ELEMENT;
+      label.setVisible(visible);
+      if (!visible) return;
+      const back = mageFormationSlot(element, MAGE_SLOTS_PER_ELEMENT - 2);
+      label.setText(`×${count}`).setPosition(back.x + 4, back.y - 44);
+    });
+  }
+
+  /** 엘리멘털 마법사: 궁수·성 위 하늘 라인에 떠서 다크 오라를 두른다. */
+  private drawElementals(state: GameState): void {
+    const unlocked = mageUnlocked(state);
+    const visible = unlocked ? Math.min(state.elementalMages.length, ELEMENTAL_MAGE.skySlots) : 0;
+    this.pooled(this.elementals, visible, ELEMENTAL_TEXTURE);
+    this.sky.clear();
+    this.voids.clear();
+    if (!unlocked) return;
+    for (const zone of state.voidZones) drawVoidZone(this.voids, zone, state.elapsedMs);
+    for (let index = 0; index < visible; index += 1) {
+      const { x, y } = elementalSkyPosition(index);
+      const hover = Math.round(Math.sin(state.elapsedMs * 0.003 + index * 1.7) * 3);
+      drawDarkAura(this.sky, x, y - 22 + hover, state.elapsedMs, index);
+      this.elementals[index]!.setTexture(ELEMENTAL_TEXTURE)
+        .setOrigin(0.5, 1)
+        .setPosition(x, y + hover)
+        .setDepth(DEPTH.sky);
+    }
   }
 
   private drawActors(state: GameState): void {

@@ -12,6 +12,7 @@ import './ui/responsive.css';
 import './ui/pixel-ui.css';
 import './ui/pixel-party.css';
 import './ui/field-layout.css';
+import './ui/icon-buttons.css';
 
 const app = document.querySelector<HTMLElement>('#app');
 if (!app) throw new Error('Game root element was not found.');

@@ -34,27 +34,3 @@ export function promoteArchers(state: GameState): boolean {
   state.message = `궁수 ${FUSION.archerCount}명이 ${tier + 1}강화 궁수로 승급했습니다!`;
   return true;
 }
-
-export function fuseMages(state: GameState): void {
-  let merged = true;
-  while (merged) {
-    merged = false;
-    for (const mage of state.mages) {
-      const group = state.mages
-        .filter((unit) => unit.element === mage.element && unit.tier === mage.tier)
-        .slice(0, FUSION.mageCount);
-      if (group.length < FUSION.mageCount) continue;
-      state.mages = state.mages.filter((unit) => !group.includes(unit));
-      state.mages.push({
-        element: mage.element,
-        tier: mage.tier + 1,
-        attackTimerMs: Math.max(...group.map((unit) => unit.attackTimerMs)),
-        skillTimerMs: Math.max(...group.map((unit) => unit.skillTimerMs)),
-      });
-      state.message = `같은 속성 마법사 ${FUSION.mageCount}명이 ${mage.tier + 1}강화 마법사로 승급했습니다!`;
-      merged = true;
-      break;
-    }
-  }
-  state.mageCount = state.mages.length;
-}

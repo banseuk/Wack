@@ -31,14 +31,17 @@ describe('경제 하향과 마법사 뽑기 비용', () => {
     }
   });
 
-  it('마법사 뽑기는 궁수 첫 증원의 3배 이상이며 누적 뽑기마다 오르고 합체 후에도 내려가지 않는다', () => {
+  it('마법사 뽑기는 1000G에서 시작해 누적 뽑기마다 500G씩 오르고 10명이 모여도 합체하지 않는다', () => {
+    expect(mageCost(0)).toBe(1000);
+    expect(mageCost(1)).toBe(1500);
+    expect(mageCost(7)).toBe(1000 + 500 * 7);
     expect(mageCost(0)).toBeGreaterThanOrEqual(archerCost(0) * 3);
-    expect(mageCost(1)).toBeGreaterThan(mageCost(0));
     const world = new GameWorld(() => 0);
     world.state.clearedWave = 5;
     world.state.gold = 100000;
     for (let i = 0; i < 10; i++) world.buyMage();
-    expect(world.state.mages).toHaveLength(1);
+    expect(world.state.mages).toHaveLength(10);
+    expect(world.state.gold).toBe(100000 - (10 * 1000 + 500 * 45));
     expect(world.state.magesSummoned).toBe(10);
     const gold = world.state.gold;
     expect(world.buyMage()).toBe(true);

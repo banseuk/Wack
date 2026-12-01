@@ -5,6 +5,7 @@ import { BALANCE, archerBowPosition, archerPosition, archerTierDamage } from '..
 import type { GameState, MonsterState, ProjectileState } from '../state/GameState';
 import { chooseTarget } from './targeting';
 import { emitEvent } from './events';
+import { acquireProjectile, releaseProjectile } from './projectilePool';
 
 export function fireArcher(state: GameState, index: number, nextId: () => number): boolean {
   const position = archerPosition(index);
@@ -27,18 +28,20 @@ export function fireArcher(state: GameState, index: number, nextId: () => number
     const dx = target.x - bow.x;
     const dy = target.y - bow.y;
     const angle = Math.atan2(dy, dx) + spread;
-    state.projectiles.push({
-      id: nextId(),
-      x: bow.x,
-      y: bow.y,
-      targetId: target.id,
-      damage,
-      speed: BALANCE.archer.projectileSpeed,
-      kind: 'arrow',
-      ...(stats.pierce > 0 ? { pierceLeft: stats.pierce, hitIds: [] } : {}),
-      vx: Math.cos(angle) * BALANCE.archer.projectileSpeed,
-      vy: Math.sin(angle) * BALANCE.archer.projectileSpeed,
-    });
+    state.projectiles.push(
+      acquireProjectile({
+        id: nextId(),
+        x: bow.x,
+        y: bow.y,
+        targetId: target.id,
+        damage,
+        speed: BALANCE.archer.projectileSpeed,
+        kind: 'arrow',
+        ...(stats.pierce > 0 ? { pierceLeft: stats.pierce, hitIds: [] } : {}),
+        vx: Math.cos(angle) * BALANCE.archer.projectileSpeed,
+        vy: Math.sin(angle) * BALANCE.archer.projectileSpeed,
+      }),
+    );
   }
   return true;
 }
@@ -66,53 +69,57 @@ export function updateGuardian(state: GameState, deltaMs: number): void {
 export function moveProjectiles(state: GameState, deltaMs: number): void {
   const survivors: ProjectileState[] = [];
   for (const projectile of state.projectiles) {
-    if (projectile.kind !== 'fireball') {
-      const target = state.monsters.find((monster) => monster.id === projectile.targetId);
-      if (projectile.vx === undefined || projectile.vy === undefined) {
-        if (!target) continue;
-        const length = Math.hypot(target.x - projectile.x, target.y - projectile.y) || 1;
-        projectile.vx = ((target.x - projectile.x) / length) * projectile.speed;
-        projectile.vy = ((target.y - projectile.y) / length) * projectile.speed;
-      }
-      const nextX = projectile.x + (projectile.vx * deltaMs) / 1000;
-      const nextY = projectile.y + (projectile.vy * deltaMs) / 1000;
-      if (resolveArrowHits(state, projectile, nextX, nextY)) continue;
-      projectile.x = nextX;
-      projectile.y = nextY;
-      if (nextX >= 0 && nextX <= BALANCE.fieldWidth && nextY >= 0 && nextY <= BALANCE.fieldHeight) {
-        survivors.push(projectile);
-      }
-      continue;
-    }
-    const target = state.monsters.find((monster) => monster.id === projectile.targetId);
-    if (target?.health) {
-      projectile.impactX = target.x;
-      projectile.impactY = target.y;
-    }
-    const impactX = projectile.impactX ?? target?.x;
-    const impactY = projectile.impactY ?? target?.y;
-    if (impactX === undefined || impactY === undefined) continue;
-    const dx = impactX - projectile.x;
-    const dy = impactY - projectile.y;
-    const distance = Math.hypot(dx, dy);
-    const step = (projectile.speed * deltaMs) / 1000;
-    if (distance <= step + 8) {
-      {
-        const victims = state.monsters.filter(
-          (monster) =>
-            monster.health > 0 &&
-            Math.hypot(monster.x - impactX, monster.y - impactY) <= BALANCE.mage.radius,
-        );
-        for (const victim of victims) damageMonster(state, victim, projectile.damage);
-        emitEvent(state, 'magic', impactX, impactY, projectile.damage, projectile.element);
-      }
-      continue;
-    }
-    projectile.x += (dx / distance) * step;
-    projectile.y += (dy / distance) * step;
-    survivors.push(projectile);
+    if (advanceProjectile(state, projectile, deltaMs)) survivors.push(projectile);
+    else releaseProjectile(projectile);
   }
   state.projectiles = survivors;
+}
+
+/** 투사체 1개를 이동·판정한다. 계속 날아가면 true, 소멸하면 false. */
+function advanceProjectile(
+  state: GameState,
+  projectile: ProjectileState,
+  deltaMs: number,
+): boolean {
+  if (projectile.kind !== 'fireball') {
+    if (projectile.vx === undefined || projectile.vy === undefined) {
+      const target = state.monsters.find((monster) => monster.id === projectile.targetId);
+      if (!target) return false;
+      const length = Math.hypot(target.x - projectile.x, target.y - projectile.y) || 1;
+      projectile.vx = ((target.x - projectile.x) / length) * projectile.speed;
+      projectile.vy = ((target.y - projectile.y) / length) * projectile.speed;
+    }
+    const nextX = projectile.x + (projectile.vx * deltaMs) / 1000;
+    const nextY = projectile.y + (projectile.vy * deltaMs) / 1000;
+    if (resolveArrowHits(state, projectile, nextX, nextY)) return false;
+    projectile.x = nextX;
+    projectile.y = nextY;
+    return nextX >= 0 && nextX <= BALANCE.fieldWidth && nextY >= 0 && nextY <= BALANCE.fieldHeight;
+  }
+  const target = state.monsters.find((monster) => monster.id === projectile.targetId);
+  if (target?.health) {
+    projectile.impactX = target.x;
+    projectile.impactY = target.y;
+  }
+  const impactX = projectile.impactX ?? target?.x;
+  const impactY = projectile.impactY ?? target?.y;
+  if (impactX === undefined || impactY === undefined) return false;
+  const dx = impactX - projectile.x;
+  const dy = impactY - projectile.y;
+  const distance = Math.hypot(dx, dy);
+  const step = (projectile.speed * deltaMs) / 1000;
+  if (distance <= step + 8) {
+    for (const monster of state.monsters) {
+      if (monster.health <= 0) continue;
+      if (Math.hypot(monster.x - impactX, monster.y - impactY) > BALANCE.mage.radius) continue;
+      damageMonster(state, monster, projectile.damage);
+    }
+    emitEvent(state, 'magic', impactX, impactY, projectile.damage, projectile.element);
+    return false;
+  }
+  projectile.x += (dx / distance) * step;
+  projectile.y += (dy / distance) * step;
+  return true;
 }
 
 /** 이동 구간의 충돌을 가까운 순서로 처리한다. 관통이 남아 있으면 계속 날아가고, 멈추면 true. */
@@ -184,8 +191,8 @@ export function damageMonster(state: GameState, monster: MonsterState, damage: n
     state.gold += monster.gold;
     if (state.phase === 'wave') state.waveDefeated += 1;
     emitEvent(state, 'kill', monster.x, monster.y);
+    // 처치 골드는 전장의 떠오르는 +G 표시로만 알린다(하단 상태 문구는 바꾸지 않음).
     emitEvent(state, 'gold', monster.x, monster.y - 20, monster.gold);
-    state.message = `${monster.kind === 'air' ? '공중' : '지상'} 몬스터 처치 +${monster.gold}G`;
   }
 }
 

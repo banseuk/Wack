@@ -11,7 +11,6 @@ import {
 } from '../../src/data/progression';
 import { updateGuardian, moveMonsters } from '../../src/game/systems/combat';
 import { updateMagic } from '../../src/game/systems/magic';
-import { fuseMages } from '../../src/game/systems/fusion';
 import { regenerateGuardian } from '../../src/game/systems/guardianGrowth';
 import { restoreGuardian, saveGuardian } from '../../src/game/state/guardianSave';
 
@@ -44,7 +43,7 @@ describe('웨이브 해금과 영구 1회 소환', () => {
     world.upgradeMages();
     expect(world.state.gold).toBe(10000);
     expect(world.state.mageSkillLevel).toBe(0);
-    world.state.mages = [{ element: 'fire', tier: 1, attackTimerMs: 0, skillTimerMs: 0 }];
+    world.state.mages = [{ element: 'fire', attackTimerMs: 0, skillTimerMs: 0 }];
     world.state.mageCount = 1;
     world.state.monsters = [enemy(400)];
     updateMagic(world.state, 100, () => 1);
@@ -217,33 +216,7 @@ describe('기사 전용 성장과 거리', () => {
   });
 });
 
-describe('마법사 승급과 4배 스폰', () => {
-  it('9명은 유지하고 10명을 소비하며 타이머를 보존한다', () => {
-    const state = new GameWorld().state;
-    const mage = { element: 'ice' as const, tier: 0, attackTimerMs: 300, skillTimerMs: 1000 };
-    state.mages = Array.from({ length: 9 }, () => ({ ...mage }));
-    fuseMages(state);
-    expect(state.mages).toHaveLength(9);
-    state.mages.push({ ...mage, skillTimerMs: 2000 });
-    fuseMages(state);
-    expect(state.mages).toEqual([{ ...mage, tier: 1, skillTimerMs: 2000 }]);
-  });
-  it('강화 평타는 얼음 스킬 범위·둔화를 적용하고 스킬 강화로 커진다', () => {
-    const state = new GameWorld().state;
-    state.clearedWave = 5;
-    state.mageCount = 1;
-    state.mages = [{ element: 'ice', tier: 1, attackTimerMs: 0, skillTimerMs: 12000 }];
-    state.monsters = [enemy(400), { ...enemy(510), id: 43 }];
-    updateMagic(state, 0, () => 1);
-    expect(state.projectiles).toHaveLength(0);
-    expect(state.monsters[0]!.slowMs).toBe(3500);
-    expect(state.monsters[1]!.health).toBe(10000);
-    state.mageSkillLevel = 10;
-    state.mages[0]!.attackTimerMs = 0;
-    updateMagic(state, 0, () => 1);
-    expect(state.monsters[1]!.health).toBeLessThan(10000);
-    expect(state.monsters[1]!.slowMs).toBe(5000);
-  });
+describe('4배 스폰', () => {
   it('전체 수량은 4배이고 동시 제한에 걸려도 남은 스폰을 잃지 않는다', () => {
     expect(waveMonsterCount(1)).toBe(40);
     expect(waveMonsterCount(10)).toBe(112);

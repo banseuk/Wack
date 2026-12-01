@@ -1,79 +1,77 @@
 import { PROGRESSION } from '../../data/progression';
 import { mageUnlocked } from './unlocks';
 import { BALANCE } from '../../data/balance';
-import { ELEMENTS, FUSION, magePositions, mageStaffPosition } from '../../data/units';
+import { ELEMENTS, magePositions, mageStaffPosition } from '../../data/units';
 import type { GameState } from '../state/GameState';
-import { chooseTarget } from './targeting';
 import { damageMonster } from './combat';
 import { emitEvent } from './events';
+import { acquireProjectile } from './projectilePool';
+import { cachedTarget } from './targetCache';
 
+/**
+ * 일반 속성 마법사의 평타(속성 투사체)와 자동 스킬.
+ * 대상은 마법사 무리가 공유하는 캐시로 찾으므로 마법사 수만큼 몬스터를 전수 탐색하지 않는다.
+ */
 export function updateMagic(state: GameState, delta: number, nextId: () => number): void {
   if (state.phase === 'paused' || !mageUnlocked(state)) return;
+  const active = state.mages.slice(0, state.mageCount);
+  if (active.length === 0) return;
   const feet = magePositions(state.mages);
-  state.mages.slice(0, state.mageCount).forEach((mage, index) => {
+  const staffs = active.map((_, index) => mageStaffPosition(feet[index]!));
+  const frontX = staffs.reduce((max, staff) => Math.max(max, staff.x), -Infinity);
+  const target = cachedTarget(
+    state.mageTarget,
+    state.monsters,
+    frontX,
+    BALANCE.mage.range,
+    delta,
+    BALANCE.mage.retargetMs,
+  );
+  const power = 1 + state.mageDamageLevel * BALANCE.mage.damageUpgradeGrowth;
+  const skillPower = 1 + state.mageSkillLevel * BALANCE.mage.skillUpgradeGrowth;
+  const radiusScale = Math.min(
+    PROGRESSION.maxRadiusMultiplier,
+    1 + state.mageSkillLevel * PROGRESSION.skillRadiusPerLevel,
+  );
+
+  active.forEach((mage, index) => {
     mage.attackTimerMs = Math.max(0, mage.attackTimerMs - delta);
     mage.skillTimerMs = Math.max(0, mage.skillTimerMs - delta);
-    const position = mageStaffPosition(feet[index]!);
-    const target = chooseTarget(
-      state.monsters,
-      position.x,
-      BALANCE.mage.range,
-      'nearest',
-      state.targetZone,
-    );
-    if (!target) return;
-    // 승급 마법사의 평타는 스킬 판정을 쓰며 등급당 FUSION.magePower(2.0배)로 증폭된다.
-    const tierPower = FUSION.magePower ** mage.tier;
-    const power = (1 + state.mageDamageLevel * BALANCE.mage.damageUpgradeGrowth) * tierPower;
-    const skillPower = (1 + state.mageSkillLevel * BALANCE.mage.skillUpgradeGrowth) * tierPower;
-    const skill = ELEMENTS[mage.element];
-    const radius =
-      skill.radius *
-      Math.min(
-        PROGRESSION.maxRadiusMultiplier,
-        1 + state.mageSkillLevel * PROGRESSION.skillRadiusPerLevel,
-      );
-    const castSkill = () => {
-      for (const monster of state.monsters) {
-        if (monster.health <= 0 || Math.hypot(monster.x - target.x, monster.y - target.y) > radius)
-          continue;
-        if (mage.element === 'ice')
-          monster.slowMs = Math.min(
-            PROGRESSION.maxSlowMs,
-            BALANCE.frost.slowMs + state.mageSkillLevel * PROGRESSION.slowPerLevelMs,
-          );
-        damageMonster(state, monster, skill.damage * BALANCE.mage.skillPower * skillPower);
-      }
-      emitEvent(
-        state,
-        'skill',
-        target.x,
-        target.y,
-        skill.damage * BALANCE.mage.skillPower * skillPower,
-        mage.element,
-      );
-    };
-    if (mage.attackTimerMs === 0 && mage.tier > 0) {
-      castSkill();
-      mage.attackTimerMs = BALANCE.mage.attackIntervalMs;
-    }
+    const position = staffs[index]!;
+    if (!target || target.health <= 0) return;
+    if (Math.abs(target.x - position.x) > BALANCE.mage.range) return;
     if (mage.attackTimerMs === 0) {
-      state.projectiles.push({
-        id: nextId(),
-        ...position,
-        targetId: target.id,
-        damage: BALANCE.mage.damage * power,
-        speed: BALANCE.mage.projectileSpeed,
-        kind: 'fireball',
-        element: mage.element,
-        impactX: target.x,
-        impactY: target.y,
-      });
+      state.projectiles.push(
+        acquireProjectile({
+          id: nextId(),
+          ...position,
+          targetId: target.id,
+          damage: BALANCE.mage.damage * power,
+          speed: BALANCE.mage.projectileSpeed,
+          kind: 'fireball',
+          element: mage.element,
+          impactX: target.x,
+          impactY: target.y,
+        }),
+      );
       mage.attackTimerMs = BALANCE.mage.attackIntervalMs;
       emitEvent(state, 'cast', position.x, position.y, undefined, mage.element);
     }
     if (mage.skillTimerMs > 0) return;
-    castSkill();
+    const skill = ELEMENTS[mage.element];
+    const radius = skill.radius * radiusScale;
+    const damage = skill.damage * BALANCE.mage.skillPower * skillPower;
+    const { x, y } = target;
+    for (const monster of state.monsters) {
+      if (monster.health <= 0 || Math.hypot(monster.x - x, monster.y - y) > radius) continue;
+      if (mage.element === 'ice')
+        monster.slowMs = Math.min(
+          PROGRESSION.maxSlowMs,
+          BALANCE.frost.slowMs + state.mageSkillLevel * PROGRESSION.slowPerLevelMs,
+        );
+      damageMonster(state, monster, damage);
+    }
+    emitEvent(state, 'skill', x, y, damage, mage.element);
     mage.skillTimerMs = skill.intervalMs;
   });
 }

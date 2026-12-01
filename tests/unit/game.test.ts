@@ -99,7 +99,7 @@ describe('new defenders and spell', () => {
     ];
     world.state.clearedWave = 5;
     world.state.mageCount = 1;
-    world.state.mages = [{ element: 'ice', tier: 0, attackTimerMs: 2000, skillTimerMs: 100 }];
+    world.state.mages = [{ element: 'ice', attackTimerMs: 2000, skillTimerMs: 100 }];
     updateMagic(world.state, 100, () => 100);
     expect(world.state.monsters[0]?.health).toBe(
       100 - BALANCE.frost.damage * BALANCE.mage.skillPower,

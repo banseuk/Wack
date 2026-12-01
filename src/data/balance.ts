@@ -35,18 +35,22 @@ export const BALANCE = {
   },
   mage: {
     initialCount: 0,
-    purchaseCost: 450,
-    purchaseGrowth: 1.08,
+    /** 마법사 뽑기 비용 = purchaseCost + purchaseStep × 누적 뽑기 횟수. */
+    purchaseCost: 1000,
+    purchaseStep: 500,
     damage: 6,
     skillPower: 0.4,
     damageUpgradeGrowth: 0.11,
     skillUpgradeGrowth: 0.2,
-    upgradeCost: 100,
-    upgradeGrowth: 1.42,
+    /** 마법사 1회 강화: 첫 강화 2500G, 이후 레벨마다 ×1.2(점진 상승률은 임시값). */
+    upgradeCost: 2500,
+    upgradeGrowth: 1.2,
     radius: 64,
     range: 680,
     attackIntervalMs: 1540,
     projectileSpeed: 330,
+    /** 마법사 공용 대상 캐시를 다시 탐색하는 게임 시간 간격. */
+    retargetMs: 200,
   },
   guardian: {
     initialHealth: 1200,

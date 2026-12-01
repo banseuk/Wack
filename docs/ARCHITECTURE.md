@@ -18,13 +18,13 @@ UI 엠블럼(활·지팡이)은 `src/ui/pixelArt.ts`의 도트 맵 SVG로 생성
 
 ## 데이터 흐름
 
-전장 규칙은 정규화된 1~10 좌표를 사용하고 Phaser 장면만 960×480 픽셀로 변환한다. 궁수 10명 승급과 마법사 10명 합체는 서로 다른 데이터 상수를 사용한다.
+전장 규칙은 정규화된 1~10 좌표를 사용하고 Phaser 장면만 960×480 픽셀로 변환한다. 궁수 10명 승급은 `FUSION.archerCount`, 엘리멘털 변신 세트와 수치는 `data/elemental.ts`를 사용한다.
 
 버튼 입력 → `GameWorld`의 공개 메서드 → 규칙 시스템 → `GameState` 변경 → 구독 중인 UI 갱신. Phaser 장면은 상태를 읽고 그린다. 장면의 `update(delta)`만 게임 시간을 진행한다. X2 배속은 `GameWorld`가 한 프레임에 동일한 제한 시간 단계를 두 번 실행해 전투 규칙의 시간 간격을 유지한다. 일시정지 시 `GameWorld.update`가 즉시 반환한다.
 
 몬스터는 고유 ID를 가지며 투사체는 해당 ID를 추적한다. 화염구는 마지막 착탄 좌표도 보존해 대상이 먼저 제거되어도 비행과 폭발을 마친다. 사망 판정과 보상 지급은 `combat.ts`에서 한 번 처리한다. 화면 객체를 저장 데이터로 사용하지 않는다.
 
-전투 시스템은 상태에 순번이 있는 이벤트를 남긴다. 장면은 새 이벤트만 읽어 파티클·플로팅 텍스트·화면 흔들림을 만들고 사운드 엔진에 전달한다. 유닛 고용과 자동 도전 설정은 `GameWorld`의 공개 메서드를 통해서만 호출한다. 지형, 캐릭터 픽셀 드로잉, 효과는 장면 안에서도 파일별로 분리한다.
+전투 시스템은 상태에 순번이 있는 이벤트를 남긴다. 장면은 새 이벤트만 읽어 파티클·플로팅 텍스트를 만들고 사운드 엔진에 전달한다. 화면 흔들림은 쓰지 않는다. 유닛 고용과 자동 도전 설정은 `GameWorld`의 공개 메서드를 통해서만 호출한다. 지형, 캐릭터 픽셀 드로잉, 효과는 장면 안에서도 파일별로 분리한다.
 
 ## 확장 방법
 
@@ -36,8 +36,17 @@ UI 엠블럼(활·지팡이)은 `src/ui/pixelArt.ts`의 도트 맵 SVG로 생성
 
 ## 자동 성장과 속성 마법사
 
-초기 상태는 `state/initialState.ts`에서 만들고 `GameWorld`는 시간 진행과 웨이브 전환을 담당한다. `systems/fusion.ts`는 실제 명단과 타이머를 합치고(궁수는 `GameWorld.promoteArchers` 호출 시에만), `systems/magic.ts`는 마법사별 자동 공격·스킬을 처리한다. 피해와 보상은 기존 전투 시스템을 공유한다. `data/units.ts`에 합체·속성·스킬·몬스터 깊이 배치 데이터를 둔다. UI·Phaser는 상태를 표시하며 전투 규칙을 실행하지 않는다. 궁수 승급 버튼과 궁수 카드 갱신은 `src/ui/archerControls.ts`가 담당한다.
+초기 상태는 `state/initialState.ts`에서 만들고 `GameWorld`는 시간 진행과 웨이브 전환을 담당한다. `systems/fusion.ts`는 궁수 승급(`GameWorld.promoteArchers` 호출 시에만), `systems/elementalFusion.ts`는 5속성 세트 판정과 수동 변신, `systems/magic.ts`는 일반 마법사 평타·자동 스킬, `systems/elementalMagic.ts`는 어둠 구체·블랙홀을 처리한다. 피해와 보상은 기존 전투 시스템을 공유한다. `data/units.ts`에 합체·속성·스킬·몬스터 깊이 배치 데이터를 둔다. UI·Phaser는 상태를 표시하며 전투 규칙을 실행하지 않는다. 궁수 아이콘 버튼 4개와 궁수 카드 갱신은 `src/ui/archerControls.ts`, 마법사 버튼·변신 버튼·카드는 `src/ui/mageControls.ts`가 담당한다. 아이콘 도트 맵은 `src/ui/actionIcons.ts`.
 
 최신 해금·승급·수호기사·4배 스폰 규칙과 임시 수치는 [게임 설계](GAME_DESIGN.md)의 2026-12-01 개정 항목을 따른다.
 
 `systems/unlocks.ts`는 해금, `guardianGrowth.ts`는 기사 강화·회복, `spawning.ts`는 몬스터 생성, `waveLifecycle.ts`는 성공·실패 상태 전환을 담당한다. `state/guardianSave.ts`만 브라우저 저장 API를 사용한다. `GatehouseArt.ts`는 정적 성문 레이어를 성 레벨 변경 때만 다시 그린다.
+
+## 성능 구조 (2026-12-01 4차)
+
+- 대상 탐색: 일반 마법사 무리와 엘리멘털 무리는 각각 상태의 `TargetCache`(`mageTarget`, `elementalTarget`)를 공유한다. 대상이 유효하면 게임 시간 200ms(`BALANCE.mage.retargetMs`)마다 한 번만 전수 탐색하고, 대상이 죽거나 사거리를 벗어나면 즉시 다시 찾는다(`systems/targetCache.ts`). 마법사 수 × 몬스터 수 탐색이 프레임당 1회로 줄었다.
+- 투사체 풀: `systems/projectilePool.ts`가 소멸한 화살·속성 구체 객체를 상태 밖에 보관했다가 선택 필드를 초기화해 재사용한다.
+- 이펙트 풀: `scenes/EffectPool.ts`(Phaser 미의존)의 `PooledList`가 파티클 600·고리 80·번개 12개 상한으로 객체를 재사용하고, `ImpactBudget`이 프레임당 착탄·스킬 이펙트 12개, 같은 종류 24px 이내 중복을 합친다. 사용률 70% 초과 시 새 이펙트 파티클을 절반으로 줄인다.
+- 떠오르는 숫자: `scenes/FloatingLabels.ts`가 Phaser Text 40개를 재사용하고, 같은 프레임의 가까운 피해 숫자를 합친다.
+- 그리기: 마법사 발밑 그림자·지팡이 빛을 장면 시작 시 텍스처로 만들어 이미지로 배치한다(매 프레임 타원 분할 연산 제거). 블랙홀 소용돌이는 사각 도트로 그린다.
+- 효과음: 같은 종류 40ms 간격, 동시 16음 상한.

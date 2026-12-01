@@ -1,22 +1,11 @@
-import { mageUnlocked } from '../game/systems/unlocks';
 import { connectGuardianControls } from './guardianControls';
 import { connectArcherControls } from './archerControls';
-import { ELEMENTS, FUSION } from '../data/units';
+import { connectMageControls } from './mageControls';
 import type { SoundEngine } from '../audio/SoundEngine';
 import type { GameWorld } from '../game/core/GameWorld';
 import { BALANCE, archerAttackInterval } from '../data/balance';
 import { fieldX } from '../data/field';
-import {
-  archerCost,
-  archerBatchCost,
-  castleUpgradeCost,
-  damageBatchCost,
-  damageUpgradeCost,
-  mageBatchCost,
-  mageCost,
-  mageUpgradeBatchCost,
-  speedUpgradeCost,
-} from '../game/systems/economy';
+import { castleUpgradeCost } from '../game/systems/economy';
 import { INTERFACE_MARKUP } from './interfaceMarkup';
 
 function required<T extends Element>(root: Element, selector: string): T {
@@ -27,18 +16,12 @@ function required<T extends Element>(root: Element, selector: string): T {
 
 export function createInterface(root: HTMLElement, world: GameWorld, sound: SoundEngine): void {
   root.innerHTML = INTERFACE_MARKUP;
+  // 모든 버튼 클릭에서 오디오 컨텍스트를 깨운다(브라우저 자동재생 정책).
+  root.addEventListener('click', () => sound.unlock(), { capture: true });
 
   const start = required<HTMLButtonElement>(root, '[data-start]');
   const speed = required<HTMLButtonElement>(root, '[data-speed]');
   const soundButton = required<HTMLButtonElement>(root, '[data-sound]');
-  const buy = required<HTMLButtonElement>(root, '[data-buy]');
-  const upgrade = required<HTMLButtonElement>(root, '[data-upgrade]');
-  const speedUpgrade = required<HTMLButtonElement>(root, '[data-speed-upgrade]');
-  const buyBatch = required<HTMLButtonElement>(root, '[data-buy-batch]');
-  const upgradeBatch = required<HTMLButtonElement>(root, '[data-upgrade-batch]');
-  const mageBuy = required<HTMLButtonElement>(root, '[data-mage-buy]');
-  const mageBuyBatch = required<HTMLButtonElement>(root, '[data-mage-buy-batch]');
-  const mageUpgradeBatch = required<HTMLButtonElement>(root, '[data-mage-upgrade-batch]');
   const castleUpgrade = required<HTMLButtonElement>(root, '[data-castle-upgrade]');
   const recruit = required<HTMLButtonElement>(root, '[data-recruit]');
   const auto = required<HTMLButtonElement>(root, '[data-auto]');
@@ -61,46 +44,6 @@ export function createInterface(root: HTMLElement, world: GameWorld, sound: Soun
   speed.addEventListener(
     'click',
     action(() => world.toggleTimeScale()),
-  );
-  buy.addEventListener(
-    'click',
-    action(() => {
-      world.buyArcher();
-    }),
-  );
-  upgrade.addEventListener(
-    'click',
-    action(() => {
-      world.upgradeArcherDamage();
-    }),
-  );
-  speedUpgrade.addEventListener(
-    'click',
-    action(() => {
-      world.upgradeArcherSpeed();
-    }),
-  );
-  buyBatch.addEventListener(
-    'click',
-    action(() => world.buyArchers()),
-  );
-  upgradeBatch.addEventListener(
-    'click',
-    action(() => world.upgradeArchersDamage()),
-  );
-  mageBuy.addEventListener(
-    'click',
-    action(() => {
-      world.buyMage();
-    }),
-  );
-  mageBuyBatch.addEventListener(
-    'click',
-    action(() => world.buyMages()),
-  );
-  mageUpgradeBatch.addEventListener(
-    'click',
-    action(() => world.upgradeMages()),
   );
   castleUpgrade.addEventListener(
     'click',
@@ -142,48 +85,6 @@ export function createInterface(root: HTMLElement, world: GameWorld, sound: Soun
       `${(100 * state.castleHealth) / state.castleMaxHealth}%`;
     content('[data-gold]', `${state.gold} G`);
     content('[data-wave]', `${state.clearedWave + 1}`);
-    content('[data-mages]', `${state.mageCount}`);
-    required<HTMLElement>(root, '.mage-panel').classList.toggle(
-      'is-elite',
-      state.mages.some((mage) => mage.tier > 0),
-    );
-    const roster = state.mages
-      .map((mage) => {
-        const element = ELEMENTS[mage.element];
-        return (
-          element.name +
-          ' ★' +
-          (mage.tier + 1) +
-          ' · ' +
-          element.skill +
-          ' ' +
-          (mage.skillTimerMs > 0 ? Math.ceil(mage.skillTimerMs / 1000) + '초' : '대상 대기')
-        );
-      })
-      .join(' / ');
-    content(
-      '[data-mage-roster]',
-      mageUnlocked(state) ? roster || '마법사를 뽑아 배치하세요.' : '웨이브 6부터 배치·소환 가능',
-    );
-    content(
-      '[data-mage-damage]',
-      String(
-        Math.round(
-          state.mages.reduce(
-            (sum, mage) =>
-              sum +
-              (mage.tier > 0
-                ? ELEMENTS[mage.element].damage *
-                  BALANCE.mage.skillPower *
-                  (1 + state.mageSkillLevel * BALANCE.mage.skillUpgradeGrowth)
-                : BALANCE.mage.damage *
-                  (1 + state.mageDamageLevel * BALANCE.mage.damageUpgradeGrowth)) *
-                FUSION.magePower ** mage.tier,
-            0,
-          ) * 10,
-        ) / 10,
-      ),
-    );
     content(
       '[data-guardian]',
       `${Math.ceil(state.guardianHealth)}/${Math.round(state.guardianMaxHealth)}`,
@@ -218,43 +119,17 @@ export function createInterface(root: HTMLElement, world: GameWorld, sound: Soun
       state.phase === 'wave' ? '전투 중' : `${state.clearedWave + 1} 웨이브 시작 <span>➜</span>`;
     speed.setAttribute('aria-pressed', String(state.timeScale === 2));
     content('[data-speed-value]', `X${state.timeScale}`);
-    const buyPrice = archerCost(state.archersRecruited);
-    const upgradePrice = damageUpgradeCost(state.archerDamageLevel);
-    buy.textContent = `1명 증원 · ${buyPrice} G`;
-    buyBatch.textContent = `궁수 10명 · ${archerBatchCost(state, 10)} G`;
-    upgrade.textContent = `파워 강화 · ${upgradePrice} G`;
-    upgradeBatch.textContent = `파워 10강화 · ${damageBatchCost(state.archerDamageLevel, 10)} G`;
-    const speedPrice = speedUpgradeCost(state.archerSpeedLevel);
-    speedUpgrade.textContent = `공속 강화 · ${speedPrice} G`;
-    speedUpgrade.disabled = state.gold < speedPrice || state.phase === 'paused';
     content(
       '[data-attack-speed]',
       `${(1000 / archerAttackInterval(state.archerSpeedLevel)).toFixed(2)}/초 · Lv${state.archerSpeedLevel}`,
     );
-    const magePrice = mageCost(state.magesSummoned);
-    mageBuy.textContent = mageUnlocked(state)
-      ? `랜덤 마법사 뽑기 · ${magePrice} G`
-      : '마법사 잠금 · 웨이브 6';
-    mageBuyBatch.textContent = `마법사 10뽑기 · ${mageBatchCost(state, 10)} G`;
-    mageUpgradeBatch.textContent = `마법사 10강화 · ${mageUpgradeBatchCost(state, 10)} G`;
     const castleCost = castleUpgradeCost(state.castleLevel);
     castleUpgrade.textContent = `성 강화 · ${castleCost} G`;
     castleUpgrade.disabled = state.gold < castleCost || state.phase === 'paused';
-    buy.disabled = state.gold < buyPrice || state.phase === 'paused';
-    upgrade.disabled = state.gold < upgradePrice || state.phase === 'paused';
-    mageBuy.disabled = !mageUnlocked(state) || state.gold < magePrice || state.phase === 'paused';
-    buyBatch.disabled = state.gold < archerBatchCost(state, 10) || state.phase === 'paused';
-    upgradeBatch.disabled =
-      state.gold < damageBatchCost(state.archerDamageLevel, 10) || state.phase === 'paused';
-    mageBuyBatch.disabled =
-      !mageUnlocked(state) || state.gold < mageBatchCost(state, 10) || state.phase === 'paused';
-    mageUpgradeBatch.disabled =
-      !mageUnlocked(state) ||
-      state.gold < mageUpgradeBatchCost(state, 10) ||
-      state.phase === 'paused';
     mode.disabled = state.phase === 'paused';
     zone.disabled = state.phase === 'paused' || state.targetMode !== 'zone';
   });
   connectGuardianControls(root, world);
   connectArcherControls(root, world);
+  connectMageControls(root, world);
 }

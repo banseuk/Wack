@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { GameWorld } from '../../src/game/core/GameWorld';
 import { BALANCE, waveCompletionReward } from '../../src/data/balance';
-import { ELEMENT_IDS, ELEMENTS, FUSION } from '../../src/data/units';
+import { ELEMENT_IDS, ELEMENTS } from '../../src/data/units';
 import { archerCost, mageBatchCost } from '../../src/game/systems/economy';
 import { fireArcher } from '../../src/game/systems/combat';
-import { fuseMages, promoteArchers } from '../../src/game/systems/fusion';
+import { promoteArchers } from '../../src/game/systems/fusion';
 import { updateMagic } from '../../src/game/systems/magic';
 
 const enemy = () => ({
@@ -117,44 +117,29 @@ describe('자동 합체와 속성 뽑기', () => {
     expect(world.state.archerTiers).toEqual([2]);
     expect(world.state.archerAttackTimersMs).toEqual([500]);
     expect(promoteArchers(world.state)).toBe(false);
-    world.state.mages = Array.from({ length: 100 }, () => ({
-      element: 'ice',
-      tier: 0,
-      attackTimerMs: 100,
-      skillTimerMs: 500,
-    }));
-    fuseMages(world.state);
-    expect(world.state.mages).toEqual([
-      { element: 'ice', tier: 2, attackTimerMs: 100, skillTimerMs: 500 },
-    ]);
-    expect(FUSION.magePower).toBeGreaterThanOrEqual(1.8);
-    expect(FUSION.magePower).toBeLessThanOrEqual(2.2);
   });
 
-  it.each(ELEMENT_IDS)('%s 속성 뽑기와 같은 속성 합체', (element) => {
+  it.each(ELEMENT_IDS)('%s 속성 뽑기는 합체 없이 명단에 쌓이고 등차 비용을 낸다', (element) => {
     const world = new GameWorld(() => (ELEMENT_IDS.indexOf(element) + 0.5) / ELEMENT_IDS.length);
     world.state.mages = [];
     world.state.clearedWave = 5;
-    world.state.gold = 20000;
+    world.state.gold = 100000;
     const price = mageBatchCost(world.state, 10);
     for (let i = 0; i < 10; i++) expect(world.buyMage()).toBe(true);
-    expect(world.state.mages).toHaveLength(1);
-    expect(world.state.mages[0]).toMatchObject({ element, tier: 1 });
-    expect(world.state.gold).toBe(20000 - price);
+    expect(world.state.mages).toHaveLength(10);
+    expect(world.state.mages.every((mage) => mage.element === element)).toBe(true);
+    expect(world.state.gold).toBe(100000 - price);
   });
 
-  it('다른 속성은 섞어서 합체하지 않고 골드 부족 시 뽑기를 하지 않는다', () => {
+  it('골드 부족 시 뽑기를 하지 않는다', () => {
     const world = new GameWorld();
     world.state.clearedWave = 5;
-    world.state.mageCount = 1;
     world.state.mages = ELEMENT_IDS.map((element) => ({
       element,
-      tier: 0,
       attackTimerMs: 0,
       skillTimerMs: 100,
     }));
-    fuseMages(world.state);
-    expect(world.state.mageCount).toBe(5);
+    world.state.mageCount = 5;
     world.state.gold = 0;
     const before = structuredClone(world.state.mages);
     expect(world.buyMage()).toBe(false);
@@ -167,7 +152,7 @@ describe('독립 자동 스킬과 깊이 배치', () => {
     const world = new GameWorld();
     world.state.clearedWave = 5;
     world.state.mageCount = 1;
-    world.state.mages = [{ element, tier: 0, attackTimerMs: 100000, skillTimerMs: 200 }];
+    world.state.mages = [{ element, attackTimerMs: 100000, skillTimerMs: 200 }];
     world.state.monsters = [enemy()];
     updateMagic(world.state, 199, () => 100);
     expect(world.state.monsters[0]!.health).toBe(10000);
@@ -193,8 +178,8 @@ describe('독립 자동 스킬과 깊이 배치', () => {
     world.state.clearedWave = 5;
     world.state.mageCount = 1;
     world.state.mages = [
-      { element: 'ice', tier: 0, attackTimerMs: 1000, skillTimerMs: 0 },
-      { element: 'fire', tier: 0, attackTimerMs: 1000, skillTimerMs: 500 },
+      { element: 'ice', attackTimerMs: 1000, skillTimerMs: 0 },
+      { element: 'fire', attackTimerMs: 1000, skillTimerMs: 500 },
     ];
     world.state.mageCount = 2;
     world.state.monsters = [{ ...enemy(), x: 1100 }];

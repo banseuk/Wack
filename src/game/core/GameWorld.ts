@@ -5,6 +5,8 @@ import type { GuardianUpgrade } from '../../data/progression';
 import { newSpeciesAt } from '../../data/monsters';
 import { updateMagic } from '../systems/magic';
 import { promoteArchers } from '../systems/fusion';
+import { transformElemental } from '../systems/elementalFusion';
+import { updateElementalMages } from '../systems/elementalMagic';
 import {
   BALANCE,
   archerTierAttackInterval,
@@ -13,7 +15,7 @@ import {
   waveSpawnInterval,
   type TargetMode,
 } from '../../data/balance';
-import type { GameState } from '../state/GameState';
+import type { BatchActionResult, GameState } from '../state/GameState';
 import {
   batchAction,
   buyArcher,
@@ -82,6 +84,8 @@ export class GameWorld {
     this.waveAirRemaining = waveAirCount(wave);
     this.state.monsters = [];
     this.state.projectiles = [];
+    this.state.shadowOrbs = [];
+    this.state.voidZones = [];
     this.spawnTimer = 0;
     this.idleGroupRemaining = 0;
     const newcomer = newSpeciesAt(wave);
@@ -123,55 +127,26 @@ export class GameWorld {
     this.notify();
   }
 
-  buyArcher(): boolean {
-    if (this.state.phase === 'paused') return false;
-    const success = buyArcher(this.state);
+  /** 일시정지 중이면 무시하고, 실행 후 구독자에게 상태 변경을 알린다. */
+  private act<T>(fallback: T, run: () => T): T {
+    if (this.state.phase === 'paused') return fallback;
+    const result = run();
     this.notify();
-    return success;
+    return result;
   }
 
-  upgradeArcherDamage(): boolean {
-    if (this.state.phase === 'paused') return false;
-    const success = upgradeArcherDamage(this.state);
-    this.notify();
-    return success;
-  }
-
-  upgradeArcherSpeed(): boolean {
-    if (this.state.phase === 'paused') return false;
-    const success = upgradeArcherSpeed(this.state);
-    this.notify();
-    return success;
-  }
-
+  buyArcher = (): boolean => this.act(false, () => buyArcher(this.state));
+  upgradeArcherDamage = (): boolean => this.act(false, () => upgradeArcherDamage(this.state));
+  upgradeArcherSpeed = (): boolean => this.act(false, () => upgradeArcherSpeed(this.state));
   /** '궁수 레벨 강화': 같은 등급 10명을 상위 궁수 1명으로 승급한다(무료, 1회). */
-  promoteArchers(): boolean {
-    if (this.state.phase === 'paused') return false;
-    const success = promoteArchers(this.state);
-    this.notify();
-    return success;
-  }
-
-  buyMage(): boolean {
-    if (this.state.phase === 'paused') return false;
-    const success = buyMage(this.state, this.random);
-    this.notify();
-    return success;
-  }
-
-  upgradeCastle(): boolean {
-    if (this.state.phase === 'paused') return false;
-    const success = upgradeCastle(this.state);
-    this.notify();
-    return success;
-  }
-
-  recruitGuardian(): boolean {
-    if (this.state.phase === 'paused') return false;
-    const success = recruitGuardian(this.state);
-    this.notify();
-    return success;
-  }
+  promoteArchers = (): boolean => this.act(false, () => promoteArchers(this.state));
+  buyMage = (): boolean => this.act(false, () => buyMage(this.state, this.random));
+  /** 5속성 마법사 각 1명을 엘리멘털 마법사 1명으로 수동 변신한다. */
+  transformElemental = (): boolean => this.act(false, () => transformElemental(this.state));
+  /** 마법사 1회 강화: 스킬 레벨 +1(일반 마법사 스킬·엘리멘털 평타가 함께 강해진다). */
+  upgradeMage = (): boolean => this.act(false, () => upgradeMage(this.state));
+  upgradeCastle = (): boolean => this.act(false, () => upgradeCastle(this.state));
+  recruitGuardian = (): boolean => this.act(false, () => recruitGuardian(this.state));
 
   upgradeGuardian(kind: GuardianUpgrade): boolean {
     const success = upgradeGuardian(this.state, kind);
@@ -179,35 +154,22 @@ export class GameWorld {
     return success;
   }
 
-  buyArchers(count = 10): void {
-    if (this.state.phase === 'paused') return;
-    batchAction(this.state, count, 'archerRecruit', () => buyArcher(this.state));
-    this.notify();
+  private batch(count: number, action: BatchActionResult['action'], run: () => boolean): void {
+    this.act(undefined, () => {
+      batchAction(this.state, count, action, run);
+    });
   }
 
-  buyMages(count = 10): void {
-    if (this.state.phase === 'paused') return;
-    batchAction(this.state, count, 'mageSummon', () => buyMage(this.state, this.random));
-    this.notify();
-  }
-
-  upgradeArchersDamage(count = 10): void {
-    if (this.state.phase === 'paused') return;
-    batchAction(this.state, count, 'archerDamage', () => upgradeArcherDamage(this.state));
-    this.notify();
-  }
-
-  upgradeArchersSpeed(count = 10): void {
-    if (this.state.phase === 'paused') return;
-    batchAction(this.state, count, 'archerSpeed', () => upgradeArcherSpeed(this.state));
-    this.notify();
-  }
-
-  upgradeMages(count = 10): void {
-    if (this.state.phase === 'paused') return;
-    batchAction(this.state, count, 'mageUpgrade', () => upgradeMage(this.state));
-    this.notify();
-  }
+  buyArchers = (count = 10): void =>
+    this.batch(count, 'archerRecruit', () => buyArcher(this.state));
+  buyMages = (count = 10): void =>
+    this.batch(count, 'mageSummon', () => buyMage(this.state, this.random));
+  upgradeArchersDamage = (count = 10): void =>
+    this.batch(count, 'archerDamage', () => upgradeArcherDamage(this.state));
+  upgradeArchersSpeed = (count = 10): void =>
+    this.batch(count, 'archerSpeed', () => upgradeArcherSpeed(this.state));
+  upgradeMages = (count = 10): void =>
+    this.batch(count, 'mageUpgrade', () => upgradeMage(this.state));
 
   update(deltaMs: number): void {
     if (this.state.phase === 'paused') return;
@@ -232,6 +194,7 @@ export class GameWorld {
           : Math.max(0, remaining);
     }
     updateMagic(this.state, delta, this.getId);
+    updateElementalMages(this.state, delta, this.getId);
     moveProjectiles(this.state, delta);
     updateGuardian(this.state, delta);
     const castleDestroyed = moveMonsters(this.state, delta);

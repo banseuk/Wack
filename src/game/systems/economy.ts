@@ -1,6 +1,5 @@
 import { mageUnlocked, guardianUnlocked } from './unlocks';
 import { ELEMENTS, ELEMENT_IDS } from '../../data/units';
-import { fuseMages } from './fusion';
 import { BALANCE } from '../../data/balance';
 import { magePositions } from '../../data/units';
 import type { BatchActionResult, GameState } from '../state/GameState';
@@ -30,13 +29,18 @@ export function damageBatchCost(level: number, count: number): number {
   return repeatedCost(damageUpgradeCost, level, count);
 }
 
-/** 마법사 뽑기는 누적 뽑기 횟수마다 비용이 오른다(합체 후에도 내려가지 않음). */
+/** 마법사 뽑기 비용 = 1000 + 500 × 누적 뽑기 횟수(엘리멘털 변신으로 명단이 줄어도 내려가지 않음). */
 export function mageCost(summoned: number): number {
-  return Math.floor(BALANCE.mage.purchaseCost * BALANCE.mage.purchaseGrowth ** summoned);
+  return BALANCE.mage.purchaseCost + BALANCE.mage.purchaseStep * summoned;
 }
 
+/** N회 연속 뽑기 총액: 등차수열 합 count × 1000 + 500 × (count × N + count(count−1)/2). */
 export function mageBatchCost(state: GameState, count: number): number {
-  return repeatedCost(mageCost, state.magesSummoned, count);
+  const start = state.magesSummoned;
+  return (
+    count * BALANCE.mage.purchaseCost +
+    BALANCE.mage.purchaseStep * (count * start + (count * (count - 1)) / 2)
+  );
 }
 
 export function mageUpgradeBatchCost(state: GameState, count: number): number {
@@ -193,12 +197,11 @@ export function buyMage(state: GameState, random: () => number = Math.random): b
     ELEMENT_IDS[Math.min(ELEMENT_IDS.length - 1, Math.floor(random() * ELEMENT_IDS.length))]!;
   state.mages.push({
     element,
-    tier: 0,
     attackTimerMs: 0,
     skillTimerMs: ELEMENTS[element].intervalMs,
   });
+  state.mageCount = state.mages.length;
   state.message = '랜덤 뽑기 결과: ' + ELEMENTS[element].name + ' 마법사가 합류했습니다.';
-  fuseMages(state);
   const position = magePositions(state.mages).at(-1)!;
   emitEvent(state, 'cast', position.x, position.y - 20, undefined, element);
   return true;
