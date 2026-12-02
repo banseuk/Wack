@@ -12,6 +12,9 @@ export function completeWave(state: GameState, wave: number): void {
   state.activeWave = null;
   state.phase = 'idle';
   state.projectiles = [];
+  state.slowMotionMs = 0;
+  state.hitStopMs = 0;
+  state.bossDefeatMs = 0;
   state.castleHealth = state.castleMaxHealth;
   if (state.guardianSummoned && state.guardianHealth <= 0) {
     state.guardianHealth = state.guardianMaxHealth;
@@ -32,8 +35,9 @@ export function failWave(state: GameState): void {
   state.waveRemainingToSpawn = 0;
   state.monsters = [];
   state.projectiles = [];
-  state.shadowOrbs = [];
-  state.voidZones = [];
+  state.slowMotionMs = 0;
+  state.hitStopMs = 0;
+  state.bossDefeatMs = 0;
   state.castleHealth = state.castleMaxHealth;
   if (state.guardianSummoned && state.guardianHealth <= 0) {
     state.guardianHealth = state.guardianMaxHealth;

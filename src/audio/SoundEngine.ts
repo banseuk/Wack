@@ -45,10 +45,11 @@ export class SoundEngine {
       skill: [240, 0.4, 'triangle', 0.05],
       gold: [740, 0.14, 'sine', 0.035],
       guard: [175, 0.09, 'triangle', 0.03],
+      slam: [105, 0.18, 'sawtooth', 0.05],
       wave: [220, 0.42, 'sawtooth', 0.045],
       castle: [70, 0.22, 'sawtooth', 0.045],
-      shadow: [180, 0.2, 'sine', 0.035],
-      void: [60, 0.5, 'sawtooth', 0.04],
+      chain: [680, 0.16, 'square', 0.035],
+      boss: [78, 0.5, 'sawtooth', 0.06],
     };
     const preset = presets[event.type];
     if (!preset) return;

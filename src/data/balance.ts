@@ -74,6 +74,9 @@ export const BALANCE = {
     blockX: fieldX(4, 960),
     blockRange: 30,
     knockback: 24,
+    knockbackMs: 260,
+    bossKnockbackMultiplier: 0.35,
+    maxTargets: 10,
     enemyAttackIntervalMs: 1250,
   },
   frost: {

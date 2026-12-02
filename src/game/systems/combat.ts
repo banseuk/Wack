@@ -53,18 +53,32 @@ export function updateGuardian(state: GameState, deltaMs: number): void {
   if (state.guardianHealth <= 0) return;
   state.guardianAttackTimerMs -= deltaMs;
   if (state.guardianAttackTimerMs > 0) return;
-  const target = state.monsters.find(
-    (monster) =>
-      monster.kind === 'ground' &&
-      monster.health > 0 &&
-      Math.abs(monster.x - BALANCE.guardian.blockX) <= guardianRange(BALANCE.fieldWidth),
-  );
-  if (!target) return;
+  const targets = state.monsters
+    .filter(
+      (monster) =>
+        monster.kind === 'ground' &&
+        monster.health > 0 &&
+        Math.abs(monster.x - BALANCE.guardian.blockX) <= guardianRange(BALANCE.fieldWidth),
+    )
+    .sort(
+      (left, right) =>
+        Math.abs(left.x - BALANCE.guardian.blockX) - Math.abs(right.x - BALANCE.guardian.blockX) ||
+        left.id - right.id,
+    )
+    .slice(0, BALANCE.guardian.maxTargets);
+  if (targets.length === 0) return;
   const damage = guardianAttackDamage(state);
-  damageMonster(state, target, damage, 'guardian');
-  if (target.health > 0) target.x += BALANCE.guardian.knockback;
+  for (const target of targets) {
+    damageMonster(state, target, damage, 'guardian');
+    if (target.health > 0) {
+      target.knockbackMs = target.isBoss
+        ? BALANCE.guardian.knockbackMs * BALANCE.guardian.bossKnockbackMultiplier
+        : BALANCE.guardian.knockbackMs;
+      target.x = Math.min(BALANCE.spawnX, target.x + BALANCE.guardian.knockback);
+    }
+  }
   state.guardianAttackTimerMs = BALANCE.guardian.attackIntervalMs;
-  emitEvent(state, 'guard', target.x, target.y, damage);
+  emitEvent(state, 'slam', BALANCE.guardian.blockX, BALANCE.groundY, damage);
 }
 
 export function moveProjectiles(state: GameState, deltaMs: number): void {
@@ -201,6 +215,14 @@ export function damageMonster(
   monster.hitFlashMs = 110;
   emitEvent(state, 'hit', monster.x, monster.y, damage);
   if (monster.health === 0) {
+    if (monster.isBoss && monster.deathMs === undefined) {
+      monster.deathMs = 1100;
+      state.slowMotionMs = 900;
+      state.hitStopMs = 90;
+      state.bossDefeatMs = 1100;
+      state.message = '보스 처치!';
+      emitEvent(state, 'boss', monster.x, monster.y);
+    }
     state.gold += monster.gold;
     if (state.battleReport) {
       state.battleReport.kills += 1;
@@ -214,7 +236,9 @@ export function damageMonster(
 }
 
 export function removeDefeatedMonsters(state: GameState): void {
-  state.monsters = state.monsters.filter((monster) => monster.health > 0);
+  state.monsters = state.monsters.filter(
+    (monster) => monster.health > 0 || (monster.deathMs ?? 0) > 0,
+  );
 }
 
 export { moveMonsters } from './monsterCombat';

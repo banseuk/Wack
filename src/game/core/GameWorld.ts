@@ -94,15 +94,16 @@ export class GameWorld {
     this.bossPending = wave % 10 === 0;
     this.state.monsters = [];
     this.state.projectiles = [];
-    this.state.shadowOrbs = [];
-    this.state.voidZones = [];
+    this.state.slowMotionMs = 0;
+    this.state.hitStopMs = 0;
+    this.state.bossDefeatMs = 0;
     this.spawnTimer = 0;
     this.idleGroupRemaining = 0;
     const newcomer = newSpeciesAt(wave);
     this.state.message = newcomer
       ? `${wave} 웨이브 시작! 새로운 적 등장: ${newcomer}`
       : `${wave} 웨이브 시작!`;
-    emitEvent(this.state, 'wave', 500, 180);
+    emitEvent(this.state, 'wave', 480, 112, wave, undefined, { isBossWave: this.bossPending });
     this.notify();
     return true;
   }
@@ -184,9 +185,15 @@ export class GameWorld {
   update(deltaMs: number): void {
     if (this.state.phase === 'paused') return;
     this.notificationClock += deltaMs;
+    this.state.slowMotionMs = Math.max(0, this.state.slowMotionMs - deltaMs);
+    this.state.hitStopMs = Math.max(0, this.state.hitStopMs - deltaMs);
+    this.state.bossDefeatMs = Math.max(0, this.state.bossDefeatMs - deltaMs);
     const delta = Math.min(deltaMs, 100);
-    for (let step = 0; step < this.state.timeScale; step += 1) {
-      this.advance(delta);
+    if (this.state.hitStopMs === 0) {
+      for (let step = 0; step < this.state.timeScale; step += 1) {
+        const effectScale = this.state.slowMotionMs > 0 ? 0.35 : 1;
+        this.advance(delta * effectScale);
+      }
     }
     this.notify(deltaMs === 0);
   }
@@ -266,7 +273,12 @@ export class GameWorld {
   private checkWaveComplete(): void {
     const wave = this.state.activeWave;
     if (this.state.phase !== 'wave' || wave === null) return;
-    if (this.state.waveRemainingToSpawn > 0 || this.state.monsters.length > 0) return;
+    if (
+      this.state.waveRemainingToSpawn > 0 ||
+      this.state.monsters.length > 0 ||
+      this.state.bossDefeatMs > 0
+    )
+      return;
     completeWave(this.state, wave);
     this.idleGroupTimer = BALANCE.idle.groupIntervalMs;
     if (this.state.autoWave) this.startWave();

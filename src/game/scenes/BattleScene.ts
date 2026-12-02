@@ -1,5 +1,4 @@
 import { mageUnlocked } from '../systems/unlocks';
-import { drawGatehouse } from './GatehouseArt';
 import Phaser from 'phaser';
 import {
   ELEMENTS,
@@ -29,19 +28,19 @@ import {
   mageTexture,
   registerHeroTextures,
 } from './heroTextures';
-import { drawDarkAura, drawShadowOrb, drawVoidZone } from './DarkEffects';
+import { drawDarkAura } from './DarkEffects';
 import { ELEMENTAL_MAGE, elementalSkyPosition } from '../../data/elemental';
 import { drawLandscape } from './Landscape';
 import { drawMonster } from './MonsterArt';
 import { drawGuardian } from './PixelActors';
 
-// Depth layers: background < rampart rows < mages < void zones < monsters < sky elementals < effects.
-const DEPTH = { rampart: 10, mage: 40, voids: 55, actors: 60, sky: 70, effects: 80 } as const;
+// Depth layers: background < rampart rows < mages < monsters < sky elementals < effects.
+const DEPTH = { rampart: 10, mage: 40, actors: 60, sky: 70, effects: 80 } as const;
 const rampartDepth = (row: number) => DEPTH.rampart + (RAMPART.rows - row) * 2;
 
 export class BattleScene extends Phaser.Scene {
-  private gatehouse!: Phaser.GameObjects.Graphics;
   private background!: Phaser.GameObjects.Graphics;
+  private castle!: Phaser.GameObjects.Graphics;
   private parapets: Phaser.GameObjects.Graphics[] = [];
   private markers!: Phaser.GameObjects.Graphics;
   private actors!: Phaser.GameObjects.Graphics;
@@ -52,7 +51,6 @@ export class BattleScene extends Phaser.Scene {
   private mageShadows: Phaser.GameObjects.Image[] = [];
   private mageGlows: Phaser.GameObjects.Image[] = [];
   private mageCounts: Phaser.GameObjects.Text[] = [];
-  private voids!: Phaser.GameObjects.Graphics;
   private sky!: Phaser.GameObjects.Graphics;
   private effects!: BattleEffects;
   private parapetLevel = -1;
@@ -70,10 +68,9 @@ export class BattleScene extends Phaser.Scene {
     this.background = this.add.graphics().setDepth(0);
     for (let row = 0; row < RAMPART.rows; row += 1)
       this.parapets.push(this.add.graphics().setDepth(rampartDepth(row) + 1));
-    this.gatehouse = this.add.graphics().setDepth(25);
+    this.castle = this.add.graphics().setDepth(5);
     this.markers = this.add.graphics().setDepth(DEPTH.mage + 5);
     this.actors = this.add.graphics().setDepth(DEPTH.actors);
-    this.voids = this.add.graphics().setDepth(DEPTH.voids);
     this.sky = this.add.graphics().setDepth(DEPTH.sky - 1);
     this.fx = this.add.graphics().setDepth(DEPTH.effects);
     this.effects = new BattleEffects(this);
@@ -116,11 +113,12 @@ export class BattleScene extends Phaser.Scene {
       g.fillStyle(0xf7d487, 0.08).fillRect(state.targetZone.start, 180, width, 230);
       g.lineStyle(2, 0xf7d487, 0.45).strokeRect(state.targetZone.start, 180, width, 230);
     }
-    drawCastle(g, state.castleLevel);
+    if (this.parapetLevel !== state.castleLevel) {
+      this.castle.clear();
+      drawCastle(this.castle, state.castleLevel);
+    }
     if (this.parapetLevel !== state.castleLevel) {
       this.parapetLevel = state.castleLevel;
-      this.gatehouse.clear();
-      drawGatehouse(this.gatehouse, state.castleLevel);
       this.parapets.forEach((parapet, row) => {
         parapet.clear();
         drawParapet(parapet, row, state.castleLevel);
@@ -132,7 +130,6 @@ export class BattleScene extends Phaser.Scene {
     this.drawElementals(state);
     this.drawActors(state);
     this.fx.clear();
-    for (const orb of state.shadowOrbs) drawShadowOrb(this.fx, orb, state.elapsedMs);
     for (const projectile of state.projectiles) {
       if (projectile.kind === 'fireball') drawSpellProjectile(this.fx, projectile, state.elapsedMs);
       else this.drawArrow(projectile.x, projectile.y, projectile.vx ?? 1, projectile.vy ?? 0);
@@ -216,9 +213,7 @@ export class BattleScene extends Phaser.Scene {
     const visible = unlocked ? Math.min(state.elementalMages.length, ELEMENTAL_MAGE.skySlots) : 0;
     this.pooled(this.elementals, visible, ELEMENTAL_TEXTURE);
     this.sky.clear();
-    this.voids.clear();
     if (!unlocked) return;
-    for (const zone of state.voidZones) drawVoidZone(this.voids, zone, state.elapsedMs);
     for (let index = 0; index < visible; index += 1) {
       const { x, y } = elementalSkyPosition(index);
       const hover = Math.round(Math.sin(state.elapsedMs * 0.003 + index * 1.7) * 3);
@@ -234,7 +229,17 @@ export class BattleScene extends Phaser.Scene {
     const g = this.actors;
     g.clear();
     const guardX = BALANCE.guardian.blockX;
-    drawGuardian(g, guardX, BALANCE.groundY, state.elapsedMs, state.guardianHealth);
+    const guardianAttacking =
+      state.guardianHealth > 0 &&
+      state.guardianAttackTimerMs > BALANCE.guardian.attackIntervalMs - 280;
+    drawGuardian(
+      g,
+      guardX,
+      BALANCE.groundY,
+      state.elapsedMs,
+      state.guardianHealth,
+      guardianAttacking,
+    );
     if (state.guardianHealth > 0) {
       g.fillStyle(0x17252c).fillRect(guardX - 22, 316, 44, 5);
       g.fillStyle(0x8fbf8e).fillRect(

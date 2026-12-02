@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import type { Element } from '../../data/units';
 import type { GameEvent } from '../state/GameState';
-import { shadowCast, voidImpact, type EffectSink } from './DarkEffects';
+import { type EffectSink } from './DarkEffects';
 import { EFFECT_LIMITS, ImpactBudget, PooledList, mergeNumbers } from './EffectPool';
 import { FloatingLabels } from './FloatingLabels';
 import { IMPACT, drawParticle, type Particle, type Shape } from './effectShapes';
@@ -40,6 +40,7 @@ const newParticle = (): Particle => ({
  * 프레임당 생성 예산과 동시 활성 상한을 넘지 않는다. 화면 흔들림은 사용하지 않는다.
  */
 export class BattleEffects implements EffectSink {
+  private readonly scene: Phaser.Scene;
   private readonly particles = new PooledList(newParticle, EFFECT_LIMITS.particles);
   private readonly rings = new PooledList<Ring>(
     () => ({ x: 0, y: 0, age: 0, color: 0, max: 0, squash: 1, life: 1 }),
@@ -52,11 +53,25 @@ export class BattleEffects implements EffectSink {
   private readonly impacts = new ImpactBudget();
   private readonly bursts = new ImpactBudget(16);
   private readonly labels: FloatingLabels;
+  private readonly waveBanner: Phaser.GameObjects.Text;
   private lastEventId = 0;
   private seed = 1;
 
   constructor(scene: Phaser.Scene) {
+    this.scene = scene;
     this.labels = new FloatingLabels(scene);
+    this.waveBanner = scene.add
+      .text(480, 112, '', {
+        fontFamily: 'monospace',
+        fontSize: '28px',
+        color: '#f7d487',
+        stroke: '#211b24',
+        strokeThickness: 8,
+        fontStyle: 'bold',
+      })
+      .setOrigin(0.5)
+      .setDepth(120)
+      .setAlpha(0);
   }
 
   rand(): number {
@@ -84,11 +99,11 @@ export class BattleEffects implements EffectSink {
       } else if (event.type === 'magic' || event.type === 'skill') {
         if (this.impacts.allow(`${event.type}:${element}`, x, y))
           this.impact(x, y, element, event.type === 'skill');
-      } else if (event.type === 'shadow') {
-        if (this.impacts.allow('shadow', x, y)) shadowCast(this, x, y);
-      } else if (event.type === 'void') {
-        if (this.impacts.allow('void', x, y)) voidImpact(this, x, y);
-      } else if (event.type !== 'wave' && event.type !== 'arrow') {
+      } else if (event.type === 'chain') {
+        if (this.impacts.allow('chain', x, y)) this.chain(event.points ?? []);
+      } else if (event.type === 'wave') {
+        this.showWaveBanner(event.value ?? 1, event.isBossWave ?? false);
+      } else if (event.type !== 'arrow') {
         if (this.bursts.allow(event.type, x, y)) this.burst(event);
       }
       if (event.type === 'hit' && event.value) hits.push({ x, y: y - 25, value: event.value });
@@ -97,12 +112,35 @@ export class BattleEffects implements EffectSink {
     }
     for (const hit of mergeNumbers(hits, 14))
       this.labels.add(hit.x, hit.y, `-${Math.max(1, Math.round(hit.value))}`, '#fff2d7', 600);
+    for (const event of fresh) {
+      if (event.type === 'slam') this.scene.cameras.main.shake(85, 0.0018);
+      if (event.type === 'boss') this.scene.cameras.main.shake(130, 0.0025);
+    }
     return fresh;
   }
 
+  private showWaveBanner(wave: number, boss: boolean): void {
+    this.waveBanner
+      .setText(boss ? `Wave ${wave} 도전 !  BOSS` : `Wave ${wave} 도전 !`)
+      .setColor(boss ? '#ffbd6b' : '#f7d487')
+      .setScale(0.55)
+      .setAlpha(0);
+    this.waveBanner.scene.tweens.add({
+      targets: this.waveBanner,
+      alpha: { from: 0, to: 1 },
+      scale: { from: 0.55, to: 1 },
+      duration: 180,
+      hold: 520,
+      yoyo: true,
+      ease: 'Quad.easeOut',
+    });
+  }
+
   private burst(event: GameEvent): void {
-    const color = event.type === 'gold' ? 0xf4d17d : 0xf8e4bd;
-    const amount = this.density(event.type === 'kill' ? 22 : 6);
+    const color = event.type === 'gold' ? 0xf4d17d : event.type === 'boss' ? 0xffbd6b : 0xf8e4bd;
+    const amount = this.density(
+      event.type === 'kill' || event.type === 'boss' ? 22 : event.type === 'slam' ? 14 : 6,
+    );
     for (let i = 0; i < amount; i += 1) {
       const angle = (i / amount) * Math.PI * 2;
       const speed = 40 + ((i * 31) % 85);
@@ -122,6 +160,12 @@ export class BattleEffects implements EffectSink {
       });
     }
     if (event.type === 'kill') this.ring(event.x, event.y, color, 55, 1, 430);
+    if (event.type === 'guard') {
+      this.ring(event.x, event.y, 0xe8dbc0, 52, 0.28, 220);
+      this.ring(event.x, event.y, 0xffd37d, 30, 0.5, 160);
+    }
+    if (event.type === 'slam') this.ring(event.x, event.y, 0xffd37d, 76, 0.24, 300);
+    if (event.type === 'boss') this.ring(event.x, event.y, 0xffbd6b, 82, 0.7, 700);
   }
 
   private cast(x: number, y: number, element: Element): void {
@@ -213,6 +257,21 @@ export class BattleEffects implements EffectSink {
     }
     bolt.life = 260;
     bolt.color = 0xfff6a0;
+  }
+
+  private chain(points: readonly { x: number; y: number }[]): void {
+    if (points.length < 2) return;
+    const bolt = this.bolts.acquire();
+    if (!bolt) return;
+    bolt.points.length = 0;
+    points.forEach((point, index) => {
+      bolt.points.push({
+        x: point.x + (index === 0 || index === points.length - 1 ? 0 : (this.rand() - 0.5) * 10),
+        y: point.y + (index === 0 || index === points.length - 1 ? 0 : (this.rand() - 0.5) * 10),
+      });
+    });
+    bolt.life = 240;
+    bolt.color = 0x9ef4ff;
   }
 
   update(deltaMs: number): void {

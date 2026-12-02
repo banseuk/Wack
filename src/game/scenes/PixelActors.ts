@@ -10,6 +10,7 @@ export function drawGuardian(
   y: number,
   time: number,
   health: number,
+  attacking = false,
 ): void {
   if (health <= 0) return;
   const bob = Math.sin(time * 0.006) > 0 ? 1 : 0;
@@ -25,7 +26,13 @@ export function drawGuardian(
   block(g, 0x9b6145, x - 13, y - 22 + bob, 7, 17);
   block(g, 0xc9b78b, x - 15, y - 25 + bob, 10, 22);
   block(g, 0x6b754e, x - 12, y - 20 + bob, 4, 13);
-  block(g, 0xd7d4c4, x + 13, y - 30 + bob, 3, 31);
-  block(g, 0xe8dbc0, x + 10, y - 31 + bob, 9, 3);
+  const weaponX = attacking ? x + 25 : x + 13;
+  const weaponY = attacking ? y - 42 + bob : y - 30 + bob;
+  block(g, 0xd7d4c4, weaponX, weaponY, 3, 31);
+  block(g, 0xe8dbc0, weaponX - 3, weaponY - 1, 9, 3);
   block(g, 0x72533f, x + 14, y - 1 + bob, 3, 8);
+  if (attacking) {
+    g.lineStyle(4, 0xffe7a6, 0.8).lineBetween(x + 8, y - 5, x + 48, y - 48);
+    g.lineStyle(1, 0xffffff, 0.65).lineBetween(x + 5, y - 1, x + 55, y - 55);
+  }
 }

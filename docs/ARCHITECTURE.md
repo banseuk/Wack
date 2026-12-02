@@ -28,7 +28,7 @@
 
 몬스터는 고유 ID를 가지며 투사체는 해당 ID를 추적한다. 화염구는 마지막 착탄 좌표도 보존해 대상이 먼저 제거되어도 비행과 폭발을 마친다. 사망 판정과 보상 지급은 `combat.ts`에서 한 번 처리한다. 화면 객체를 저장 데이터로 사용하지 않는다.
 
-전투 시스템은 상태에 순번이 있는 이벤트를 남긴다. 장면은 새 이벤트만 읽어 파티클·플로팅 텍스트를 만들고 사운드 엔진에 전달한다. 화면 흔들림은 쓰지 않는다. 유닛 고용과 자동 도전 설정은 `GameWorld`의 공개 메서드를 통해서만 호출한다. 지형, 캐릭터 픽셀 드로잉, 효과는 장면 안에서도 파일별로 분리한다.
+전투 시스템은 상태에 순번이 있는 이벤트를 남긴다. 장면은 새 이벤트만 읽어 파티클·플로팅 텍스트를 만들고 사운드 엔진에 전달한다. 일반 피격에는 화면 흔들림을 쓰지 않으며, 수호기사 강타와 보스 처치에만 짧고 약한 카메라 흔들림을 허용한다. 유닛 고용과 자동 도전 설정은 `GameWorld`의 공개 메서드를 통해서만 호출한다. 지형, 캐릭터 픽셀 드로잉, 효과는 장면 안에서도 파일별로 분리한다.
 
 ## 확장 방법
 
@@ -42,7 +42,7 @@
 
 초기 상태는 `state/initialState.ts`에서 만들고 `GameWorld`는 시간 진행과 웨이브 전환을 담당한다. `systems/fusion.ts`는 궁수 승급(`GameWorld.promoteArchers` 호출 시에만), `systems/elementalFusion.ts`는 5속성 세트 판정과 수동 변신, `systems/magic.ts`는 일반 마법사 평타·자동 스킬, `systems/elementalMagic.ts`는 어둠 구체·블랙홀을 처리한다. 피해와 보상은 기존 전투 시스템을 공유한다. `data/units.ts`에 합체·속성·스킬·몬스터 깊이 배치 데이터를 둔다. UI·Phaser는 상태를 표시하며 전투 규칙을 실행하지 않는다. 궁수 아이콘 버튼 4개와 궁수 카드 갱신은 `src/ui/archerControls.ts`, 마법사 버튼·변신 버튼·카드는 `src/ui/mageControls.ts`가 담당한다. 아이콘 도트 맵은 `src/ui/actionIcons.ts`.
 
-현재 규칙과 임시 수치는 [게임 설계](GAME_DESIGN.md)를 따른다.
+현재 규칙과 임시 수치는 [게임 설계](GAME_DESIGN.md)를 따른다. 엘리멘털 기본공격은 `elementalMagic.ts`가 최대 10명 대상에 즉시 피해를 적용하고 연쇄 점 목록 이벤트만 남긴다. 보스 마지막 처치는 `combat.ts`의 공통 사망 분기에서 보상 중복을 막고 런타임 연출 상태를 시작한다.
 
 `systems/unlocks.ts`는 해금, `guardianGrowth.ts`는 기사 강화·회복, `spawning.ts`는 몬스터 생성, `waveLifecycle.ts`는 성공·실패 상태 전환을 담당한다. `state/progressSave.ts`가 전체 저장·백업·탭 충돌을 처리하고 `state/progressCodec.ts`가 순수 검증·직렬화를 담당한다. `state/guardianSave.ts`는 이전 기사 저장의 변환을 위해 유지한다. `GatehouseArt.ts`는 정적 성문 레이어를 성 레벨 변경 때만 다시 그린다.
 
@@ -60,7 +60,7 @@
 
 현재 DOM UI는 `fortress-theme.css`, `fortress-actions.css`, `fortress-layout.css`, `fortress-responsive.css`로 색상·버튼·카드·반응형을 분리한다. `actionIcons.ts`가 SVG 선형 아이콘과 수비대 엠블럼을 공급한다. 이전 도트 UI 스타일(`pixel-ui.css`, `pixel-party.css`)과 도트 엠블럼(`pixelArt.ts`)은 2026-12-02에 삭제했으며 전장 텍스처 생성은 유지한다. 도움말은 기본 HTML details/summary로 구현하여 전투 상태와 분리한다.
 
-전장 배경은 `scenes/Landscape.ts`가 전담한다. 잿빛 하늘·화산 능선·용암빛 지평선·감시하는 불꽃 눈·재 평원을 Phaser Graphics의 정수 좌표 도형으로 그리며, 시간 값은 연기·불씨·눈의 밝기 애니메이션에만 사용한다.
+전장 배경은 `scenes/Landscape.ts`가 전담한다. 잿빛 하늘·화산 능선·용암빛 지평선·감시하는 불꽃 눈·재 평원을 Phaser Graphics의 정수 좌표 도형으로 그리며, 좌측 성은 별도 Graphics 레이어로 유지한다. 시간 값은 연기·불씨·눈의 밝기 애니메이션에만 사용한다.
 `landscapeChapter(wave)`가 10웨이브 단위 장을 선택하고, 장면은 진행 중 웨이브 또는 다음 도전 웨이브를 전달한다. 장면별 배경은 게임 로직과 분리되어 있다.
 
 ## 진행 저장·전투 정보·특수 행동

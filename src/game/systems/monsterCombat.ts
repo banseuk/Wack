@@ -8,9 +8,21 @@ import { updateMonsterBehavior } from './monsterBehaviors';
 export function moveMonsters(state: GameState, deltaMs: number): boolean {
   if (state.phase === 'paused') return false;
   for (const monster of state.monsters) {
-    if (monster.health <= 0) continue;
+    if (monster.health <= 0) {
+      monster.deathMs = Math.max(0, (monster.deathMs ?? 0) - deltaMs);
+      continue;
+    }
     monster.hitFlashMs = Math.max(0, (monster.hitFlashMs ?? 0) - deltaMs);
     monster.slowMs = Math.max(0, (monster.slowMs ?? 0) - deltaMs);
+    if (monster.knockbackMs && monster.knockbackMs > 0) {
+      const duration = Math.min(deltaMs, monster.knockbackMs);
+      monster.x = Math.min(
+        BALANCE.spawnX,
+        monster.x + (BALANCE.guardian.knockback / BALANCE.guardian.knockbackMs) * duration,
+      );
+      monster.knockbackMs -= duration;
+      continue;
+    }
     const movementScale = updateMonsterBehavior(state, monster, deltaMs);
     if (state.phase === 'wave' && state.castleHealth === 0) return true;
     const blocked =

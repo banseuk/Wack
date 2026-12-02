@@ -4,13 +4,12 @@ import {
   ELEMENTAL_MAGE,
   elementalAttackDamage,
   elementalSkyPosition,
-  voidTickDamage,
 } from '../../src/data/elemental';
-import { RAMPART, archerPosition } from '../../src/data/balance';
+import { BALANCE } from '../../src/data/balance';
 import { ELEMENT_IDS, type Element } from '../../src/data/units';
 import { mageBatchCost } from '../../src/game/systems/economy';
 import { canTransformElemental } from '../../src/game/systems/elementalFusion';
-import { updateElementalMages, updateVoidZones } from '../../src/game/systems/elementalMagic';
+import { updateElementalMages } from '../../src/game/systems/elementalMagic';
 import { damageMonster } from '../../src/game/systems/combat';
 import type { MonsterState } from '../../src/game/state/GameState';
 
@@ -87,57 +86,32 @@ describe('엘리멘털 변신', () => {
     expect(world.state.elementalMages).toHaveLength(0);
   });
 
-  it('하늘 라인은 궁수 성벽 맨 윗줄보다 위, 성(그리드 3) 왼쪽에 있다', () => {
-    const topArcherY = Math.min(
-      ...Array.from({ length: RAMPART.rows * 20 }, (_, i) => archerPosition(i).y),
-    );
+  it('수호기사 머리 위에서 서로 겹치지 않는 위치를 사용한다', () => {
     for (let i = 0; i < ELEMENTAL_MAGE.skySlots; i += 1) {
       const { x, y } = elementalSkyPosition(i);
-      expect(y).toBeLessThan(topArcherY - 30);
-      expect(x).toBeLessThanOrEqual(240);
+      expect(y).toBeLessThan(BALANCE.groundY - 70);
+      expect(x).toBeGreaterThan(BALANCE.guardian.blockX - 70);
+      expect(x).toBeLessThan(BALANCE.guardian.blockX + 70);
     }
   });
 });
 
-describe('엘리멘털 평타와 블랙홀', () => {
-  it('어둠 구체가 닿으면 평타 피해 후 블랙홀이 남는다', () => {
+describe('엘리멘털 즉발 연쇄 평타', () => {
+  it('투사체 없이 가까운 적 최대 10명에게 동시에 같은 피해를 준다', () => {
     const world = worldWith([]);
     world.state.elementalMages = [{ attackTimerMs: 0 }];
-    world.state.monsters = [monster(1, 400)];
+    world.state.monsters = Array.from({ length: 11 }, (_, index) =>
+      monster(index + 1, 400 + index * 18),
+    );
     let id = 100;
     updateElementalMages(world.state, 16, () => id++);
-    expect(world.state.shadowOrbs).toHaveLength(1);
-    world.state.elementalMages[0]!.attackTimerMs = 1e9; // 두 번째 발사를 막아 1발만 검증
-    for (let i = 0; i < 200 && world.state.shadowOrbs.length; i += 1)
-      updateElementalMages(world.state, 16, () => id++);
     const damage = elementalAttackDamage(0);
-    expect(world.state.monsters[0]!.health).toBeLessThanOrEqual(100000 - damage);
-    expect(world.state.voidZones).toHaveLength(1);
-    expect(world.state.voidZones[0]!.tickDamage).toBe(voidTickDamage(damage));
-  });
-
-  it('블랙홀 도트는 초당 평타 공격력의 50%를 반경 안 모든 몬스터에게 준다', () => {
-    const world = worldWith([]);
-    const attack = elementalAttackDamage(0);
-    world.state.monsters = [monster(1, 500), monster(2, 540), monster(3, 700)];
-    world.state.voidZones = [
-      {
-        id: 9,
-        x: 500,
-        y: 360,
-        radius: ELEMENTAL_MAGE.voidRadius,
-        remainingMs: ELEMENTAL_MAGE.voidDurationMs,
-        tickTimerMs: ELEMENTAL_MAGE.voidTickMs,
-        tickDamage: voidTickDamage(attack),
-      },
-    ];
-    for (let t = 0; t < 1000; t += 100) updateVoidZones(world.state, 100);
-    expect(100000 - world.state.monsters[0]!.health).toBeCloseTo(attack * 0.5);
-    expect(100000 - world.state.monsters[1]!.health).toBeCloseTo(attack * 0.5);
-    expect(world.state.monsters[2]!.health).toBe(100000);
-    for (let t = 0; t < 2000; t += 100) updateVoidZones(world.state, 100);
-    expect(100000 - world.state.monsters[0]!.health).toBeCloseTo(attack * 0.5 * 3);
-    expect(world.state.voidZones).toHaveLength(0);
+    expect(world.state.monsters.slice(0, 10).map((entry) => entry.health)).toEqual(
+      Array(10).fill(100000 - damage),
+    );
+    expect(world.state.monsters[10]!.health).toBe(100000);
+    expect(world.state.projectiles).toHaveLength(0);
+    expect(world.state.events.some((event) => event.type === 'chain')).toBe(true);
   });
 
   it('처치 골드는 +G 이벤트로만 알리고 하단 상태 문구는 바꾸지 않는다', () => {

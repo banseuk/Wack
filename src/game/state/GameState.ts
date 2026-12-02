@@ -27,8 +27,10 @@ export interface MonsterState {
   gold: number;
   attackTimerMs?: number;
   slowMs?: number;
+  knockbackMs?: number;
   hitFlashMs?: number;
   stuckArrows?: number;
+  deathMs?: number;
 }
 
 export interface ProjectileState {
@@ -60,14 +62,17 @@ export interface GameEvent {
     | 'kill'
     | 'gold'
     | 'guard'
+    | 'slam'
     | 'wave'
     | 'castle'
-    | 'shadow'
-    | 'void';
+    | 'chain'
+    | 'boss';
   x: number;
   y: number;
   value?: number;
   element?: Element;
+  points?: { x: number; y: number }[];
+  isBossWave?: boolean;
 }
 
 export interface MageState {
@@ -79,28 +84,6 @@ export interface MageState {
 /** 5속성 마법사 1세트를 소모해 변신한 공중 유닛. */
 export interface ElementalMageState {
   attackTimerMs: number;
-}
-
-/** 엘리멘털 마법사의 어둠 구체. 닿은 지점에 블랙홀을 남긴다. */
-export interface ShadowOrbState {
-  id: number;
-  x: number;
-  y: number;
-  targetId: number;
-  impactX: number;
-  impactY: number;
-  damage: number;
-}
-
-/** 블랙홀: 반경 안을 지나는 몬스터에게 tickMs마다 tickDamage를 준다. */
-export interface VoidZoneState {
-  id: number;
-  x: number;
-  y: number;
-  radius: number;
-  remainingMs: number;
-  tickTimerMs: number;
-  tickDamage: number;
 }
 
 /** 공용 대상 캐시. 대상이 유효하면 retargetMs 동안 전수 탐색을 생략한다. */
@@ -140,10 +123,7 @@ export interface GameState {
   mageDamageLevel: number;
   mageSkillLevel: number;
   elementalMages: ElementalMageState[];
-  shadowOrbs: ShadowOrbState[];
-  voidZones: VoidZoneState[];
   mageTarget: TargetCache;
-  elementalTarget: TargetCache;
   guardianSummoned: boolean;
   guardianRegenLevel: number;
   guardianDamageLevel: number;
@@ -155,6 +135,10 @@ export interface GameState {
   waveTotal: number;
   waveDefeated: number;
   elapsedMs: number;
+  /** 실제 시간 기준의 보스 처치 연출 상태. 저장하지 않는 런타임 필드. */
+  slowMotionMs: number;
+  hitStopMs: number;
+  bossDefeatMs: number;
   events: GameEvent[];
   nextEventId: number;
   targetMode: TargetMode;
