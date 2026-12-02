@@ -9,9 +9,10 @@ declare global {
 
 test('기사 1회 뽑기·강화·웨이브 퇴장과 저장 복구', async ({ page }) => {
   await page.goto('/');
+  await expect(page).toHaveTitle('성 키우기 rpg');
   await expect(page.locator('[data-recruit]')).toBeDisabled();
   await page.evaluate(() => {
-    window.__world.state.clearedWave = 9;
+    window.__world.state.clearedWave = 15;
     window.__world.state.gold = 10000;
     window.__world.update(0);
   });
@@ -39,17 +40,18 @@ test('기사 1회 뽑기·강화·웨이브 퇴장과 저장 복구', async ({ p
     await expect(page.locator(`[data-guardian-${kind}]`)).toContainText('Lv2/');
 });
 
-test('웨이브 6·10 해금과 강화 마법사 시각 점검', async ({ page }) => {
+test('웨이브 6·16 해금과 강화 마법사 시각 점검', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/');
-  for (const wave of [5, 6, 9, 10]) {
+  await expect(page).toHaveTitle('성 키우기 rpg');
+  for (const wave of [5, 6, 15, 16]) {
     await page.evaluate((wave) => {
       window.__world.state.clearedWave = wave - 1;
       window.__world.state.gold = 100000;
       window.__world.update(0);
     }, wave);
     await expect(page.locator('[data-mage-buy]')).toBeEnabled({ enabled: wave >= 6 });
-    await expect(page.locator('[data-recruit]')).toBeEnabled({ enabled: wave >= 10 });
+    await expect(page.locator('[data-recruit]')).toBeEnabled({ enabled: wave >= 16 });
   }
   await page.evaluate(() => {
     const state = window.__world.state;

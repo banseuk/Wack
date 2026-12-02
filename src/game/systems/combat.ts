@@ -1,4 +1,4 @@
-import { guardianRange } from '../../data/progression';
+import { guardianRange, mitigatedDamage } from '../../data/progression';
 import { guardianAttackDamage, regenerateGuardian } from './guardianGrowth';
 import { ARCHER_PIERCE, archerTierStats } from '../../data/units';
 import { BALANCE, archerBowPosition, archerPosition, archerTierDamage } from '../../data/balance';
@@ -195,6 +195,7 @@ export function damageMonster(
   source: DamageSource = 'other',
 ): void {
   if (monster.health <= 0) return;
+  if (monster.armor) damage = mitigatedDamage(damage, monster.armor);
   if (state.battleReport) state.battleReport.damage[source] += Math.min(monster.health, damage);
   monster.health = Math.max(0, monster.health - damage);
   monster.hitFlashMs = 110;

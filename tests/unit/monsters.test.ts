@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { waveCompletionReward } from '../../src/data/balance';
-import { SPECIES, pickSpecies, unlockedSpecies } from '../../src/data/monsters';
+import {
+  SPECIES,
+  monsterArmorAt,
+  monsterTier,
+  monsterTierHealthMultiplier,
+  pickSpecies,
+  unlockedSpecies,
+} from '../../src/data/monsters';
+import { spawnMonster } from '../../src/game/systems/spawning';
+import { damageMonster } from '../../src/game/systems/combat';
 import { GameWorld } from '../../src/game/core/GameWorld';
 
 describe('monster species progression', () => {
@@ -35,5 +44,51 @@ describe('monster species progression', () => {
 
   it('pays more gold for each later wave clear', () => {
     expect(waveCompletionReward(10)).toBeGreaterThan(waveCompletionReward(9));
+  });
+
+  it('grows armor each wave and jumps health and armor every 10 waves', () => {
+    expect(monsterTier(9)).toBe(0);
+    expect(monsterTier(10)).toBe(1);
+    expect(monsterArmorAt(0)).toBe(0);
+    expect(monsterArmorAt(5)).toBeGreaterThan(monsterArmorAt(4));
+    const regularStep = monsterArmorAt(9) - monsterArmorAt(8);
+    expect(monsterArmorAt(10) - monsterArmorAt(9)).toBeGreaterThan(regularStep * 10);
+    expect(monsterTierHealthMultiplier(9)).toBe(1);
+    expect(monsterTierHealthMultiplier(10)).toBeCloseTo(1.15);
+    expect(monsterArmorAt(100)).toBeLessThan(100);
+  });
+
+  it('stores tier and armor on spawned monsters and reduces damage by armor', () => {
+    const world = new GameWorld(() => 0);
+    let id = 0;
+    spawnMonster(
+      world.state,
+      'ground',
+      9,
+      () => 0,
+      () => ++id,
+    );
+    spawnMonster(
+      world.state,
+      'ground',
+      10,
+      () => 0,
+      () => ++id,
+    );
+    spawnMonster(
+      world.state,
+      'ground',
+      0,
+      () => 0,
+      () => ++id,
+    );
+    const [before, after, idle] = world.state.monsters;
+    expect(before!.tier).toBeUndefined();
+    expect(after!.tier).toBe(1);
+    expect(idle!.armor).toBeUndefined();
+    expect(after!.maxHealth / before!.maxHealth).toBeGreaterThan(1.15);
+    const health = after!.health;
+    damageMonster(world.state, after!, 20);
+    expect(health - after!.health).toBeCloseTo((20 * 100) / (100 + after!.armor!));
   });
 });

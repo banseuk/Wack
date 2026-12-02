@@ -68,7 +68,7 @@ export const BALANCE = {
   },
   guardian: {
     initialHealth: 1200,
-    recruitCost: 75,
+    recruitCost: 5000,
     damage: 85,
     attackIntervalMs: 1111,
     blockX: fieldX(4, 960),

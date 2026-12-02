@@ -4,8 +4,24 @@ import type { MonsterState } from '../state/GameState';
 
 type Graphics = Phaser.GameObjects.Graphics;
 type Draw = (g: Graphics, x: number, y: number, step: number) => void;
+/** 10웨이브 단계별 몸체 색조. 10단계 이후에는 순환한다. */
+const TIER_TINTS = [
+  0x4f9dff, 0xa45cff, 0xff4b4b, 0xffc23d, 0x2fe0c2, 0xff6ad0, 0xe6f0ff, 0x3a2f6e, 0xff7a1f,
+  0x6dff5a,
+] as const;
+const TIER_TINT_AMOUNT = 0.38;
+let tierTint = -1;
+const mix = (color: number): number => {
+  if (tierTint < 0) return color;
+  const blend = (shift: number) => {
+    const from = (color >> shift) & 0xff;
+    const to = (tierTint >> shift) & 0xff;
+    return Math.round(from + (to - from) * TIER_TINT_AMOUNT) << shift;
+  };
+  return blend(16) | blend(8) | blend(0);
+};
 const block = (g: Graphics, color: number, x: number, y: number, w: number, h: number) =>
-  g.fillStyle(color).fillRect(Math.round(x), Math.round(y), w, h);
+  g.fillStyle(mix(color)).fillRect(Math.round(x), Math.round(y), w, h);
 const eye = (g: Graphics, x: number, y: number, color = 0xffe07a) => {
   block(g, color, x, y, 3, 2);
   block(g, 0x1a1014, x, y, 1, 2);
@@ -88,7 +104,7 @@ const SPECIES_ART: Record<MonsterSpecies, Draw> = {
     block(g, 0xc0c8d4, x - 16, y - 44, 2, 20);
   },
   demon: (g, x, y, step) => {
-    g.fillStyle(0xff6a20, 0.25).fillCircle(x, y - 26, 26);
+    g.fillStyle(mix(0xff6a20), 0.25).fillCircle(x, y - 26, 26);
     block(g, 0x1a0a0c, x - 16, y - 48, 32, 46);
     block(g, 0x9a2420, x - 14, y - 46, 28, 30);
     block(g, 0xd04a2a, x - 13, y - 45, 9, 7);
@@ -101,14 +117,14 @@ const SPECIES_ART: Record<MonsterSpecies, Draw> = {
     block(g, 0x5a1418, x - 14, y - 16, 28, 10);
     block(g, 0x2a0a0c, x - 12, y - 6, 9, 6 + step);
     block(g, 0x2a0a0c, x + 3, y - 6, 9, 6 - step);
-    g.fillStyle(0x6a1418).fillTriangle(x + 10, y - 40, x + 30, y - 56, x + 26, y - 26);
-    g.fillStyle(0xffb040).fillCircle(x - 24, y - 26, 5);
-    g.fillStyle(0xfff0b0).fillCircle(x - 24, y - 26, 2);
+    g.fillStyle(mix(0x6a1418)).fillTriangle(x + 10, y - 40, x + 30, y - 56, x + 26, y - 26);
+    g.fillStyle(mix(0xffb040)).fillCircle(x - 24, y - 26, 5);
+    g.fillStyle(mix(0xfff0b0)).fillCircle(x - 24, y - 26, 2);
   },
   bat: (g, x, y, step) => {
     const flap = step * 4;
-    g.fillStyle(0x314759).fillTriangle(x - 25, y - flap, x - 3, y - 13, x - 4, y + 10);
-    g.fillStyle(0x688ba2).fillTriangle(x + 25, y - flap, x + 2, y - 13, x + 4, y + 10);
+    g.fillStyle(mix(0x314759)).fillTriangle(x - 25, y - flap, x - 3, y - 13, x - 4, y + 10);
+    g.fillStyle(mix(0x688ba2)).fillTriangle(x + 25, y - flap, x + 2, y - 13, x + 4, y + 10);
     block(g, 0x324153, x - 8, y - 12, 15, 23);
     block(g, 0x84b0bb, x - 5, y - 9, 9, 13);
     eye(g, x - 5, y - 7, 0xff5050);
@@ -117,15 +133,15 @@ const SPECIES_ART: Record<MonsterSpecies, Draw> = {
   },
   wyvern: (g, x, y, step) => {
     const flap = step * 6;
-    g.fillStyle(0x2a5a3a).fillTriangle(x - 8, y - 6, x + 6, y - 34 - flap, x + 24, y - 4);
-    g.fillStyle(0x4a8a5a).fillTriangle(x - 2, y - 6, x + 8, y - 26 - flap, x + 18, y - 6);
+    g.fillStyle(mix(0x2a5a3a)).fillTriangle(x - 8, y - 6, x + 6, y - 34 - flap, x + 24, y - 4);
+    g.fillStyle(mix(0x4a8a5a)).fillTriangle(x - 2, y - 6, x + 8, y - 26 - flap, x + 18, y - 6);
     block(g, 0x1a2a1e, x - 16, y - 12, 34, 16);
     block(g, 0x3a7a4a, x - 14, y - 11, 30, 12);
     block(g, 0xc8d890, x - 10, y - 3, 20, 4);
     block(g, 0x3a7a4a, x - 26, y - 18, 14, 9);
     eye(g, x - 22, y - 16, 0xffe040);
     block(g, 0xf0e8d0, x - 26, y - 11, 6, 1);
-    g.fillStyle(0x3a7a4a).fillTriangle(x + 16, y - 6, x + 34, y - 2, x + 16, y + 2);
+    g.fillStyle(mix(0x3a7a4a)).fillTriangle(x + 16, y - 6, x + 34, y - 2, x + 16, y + 2);
     block(g, 0x1a2a1e, x - 6, y + 4, 4, 6);
     block(g, 0x1a2a1e, x + 6, y + 4, 4, 6);
   },
@@ -151,7 +167,10 @@ export function drawMonster(g: Graphics, monster: MonsterState, time: number): v
   if (monster.isBoss) g.lineStyle(3, 0xffc85f, 0.9).strokeCircle(x, y - 24, 34);
   const step = Math.sin(time * 0.02 + monster.id) > 0 ? 1 : 0;
   g.fillStyle(0x132723, 0.4).fillEllipse(x, air ? 332 : y, species === 'troll' ? 44 : 33, 7);
+  const tier = monster.tier ?? 0;
+  tierTint = tier > 0 ? TIER_TINTS[(tier - 1) % TIER_TINTS.length]! : -1;
   SPECIES_ART[species](g, x, y, step);
+  tierTint = -1;
   if ((monster.hitFlashMs ?? 0) > 0) {
     g.fillStyle(0xffffff, 0.6).fillEllipse(
       x,

@@ -23,7 +23,7 @@ describe('전체 저장과 복구', () => {
   it('전투 중 재접속은 자원·강화를 유지하고 같은 웨이브 대기로 돌아간다', () => {
     const storage = memory();
     const world = new GameWorld();
-    world.state.clearedWave = 9;
+    world.state.clearedWave = 15;
     world.state.gold = 10000;
     world.recruitGuardian();
     world.upgradeGuardian('regen');
@@ -38,7 +38,7 @@ describe('전체 저장과 복구', () => {
     expect(restored.gold).toBe(world.state.gold);
     expect(restored.archersRecruited).toBe(4);
     expect(restored.mageCount).toBe(1);
-    expect(restored.clearedWave).toBe(9);
+    expect(restored.clearedWave).toBe(15);
     expect(restored.phase).toBe('idle');
     expect(restored.autoWave).toBe(false);
     expect(restored.guardianHealth).toBe(restored.guardianMaxHealth);

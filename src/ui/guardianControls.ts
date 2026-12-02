@@ -27,7 +27,7 @@ export function connectGuardianControls(root: HTMLElement, world: GameWorld): vo
           : '기사 뽑기 소진 · 1/1'
         : guardianUnlocked(state)
           ? `기사 1회 뽑기 · ${BALANCE.guardian.recruitCost} G`
-          : '기사 잠금 · 웨이브 10',
+          : `기사 잠금 · ${PROGRESSION.guardianWave}웨이브 클리어`,
     );
     setDisabled(
       recruit,

@@ -1,5 +1,6 @@
 import { mageUnlocked, guardianUnlocked } from './unlocks';
 import { ELEMENTS, ELEMENT_IDS } from '../../data/units';
+import { PROGRESSION } from '../../data/progression';
 import { BALANCE } from '../../data/balance';
 import { magePositions } from '../../data/units';
 import type { BatchActionResult, GameState } from '../state/GameState';
@@ -213,7 +214,7 @@ export function buyMage(state: GameState, random: () => number = Math.random): b
 
 export function recruitGuardian(state: GameState): boolean {
   if (!guardianUnlocked(state) || state.guardianSummoned) {
-    state.message = '수호기사는 웨이브 10부터 한 번만 뽑을 수 있습니다.';
+    state.message = `수호기사는 ${PROGRESSION.guardianWave}웨이브 클리어 후 한 번만 뽑을 수 있습니다.`;
     return false;
   }
   if (state.gold < BALANCE.guardian.recruitCost) {

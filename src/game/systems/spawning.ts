@@ -1,5 +1,12 @@
 import { BALANCE, type MonsterKind } from '../../data/balance';
-import { SPECIES, monsterGoldMultiplier, pickSpecies } from '../../data/monsters';
+import {
+  SPECIES,
+  monsterArmorAt,
+  monsterGoldMultiplier,
+  monsterTier,
+  monsterTierHealthMultiplier,
+  pickSpecies,
+} from '../../data/monsters';
 import { MONSTER_DEPTH } from '../../data/units';
 import type { GameState, MonsterState } from '../state/GameState';
 export function spawnMonster(
@@ -17,8 +24,11 @@ export function spawnMonster(
     template.health *
       stats.health *
       (1 + wave * BALANCE.wave.healthGrowth) *
-      (1 + BALANCE.wave.healthExponentialGrowth) ** wave,
+      (1 + BALANCE.wave.healthExponentialGrowth) ** wave *
+      monsterTierHealthMultiplier(wave),
   );
+  const tier = monsterTier(wave);
+  const armor = monsterArmorAt(wave);
   const lane = Math.floor(random() * MONSTER_DEPTH.lanes);
   const monster: MonsterState = {
     id: getId(),
@@ -43,6 +53,8 @@ export function spawnMonster(
           (wave === 0 ? BALANCE.idle.goldMultiplier : 1),
       ),
     ),
+    ...(armor > 0 ? { armor } : {}),
+    ...(tier > 0 ? { tier } : {}),
     ...(isBoss ? { isBoss: true } : {}),
   };
   if (isBoss) {

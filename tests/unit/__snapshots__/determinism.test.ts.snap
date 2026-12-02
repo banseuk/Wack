@@ -3,33 +3,33 @@
 exports[`deterministic simulation > keeps a crowded late wave identical at 3x speed 1`] = `
 {
   "checkpoints": [
-    "edf36e2f2e2fba8a",
-    "e502d52eedfc70bf",
-    "85e8337750318d9f",
-    "7eba8d6c1403b074",
-    "ef681f55dbd39efa",
-    "516464c51ada1f12",
-    "02f32b3b29adab57",
-    "6dd78dbfaacae736",
+    "1a319d25f8e406d4",
+    "c876b46ca883908d",
+    "57cf7fd27726b27a",
+    "0ca4ee43d97ac25c",
+    "f73360ee04c61373",
+    "83a0768389180192",
+    "3a11fa40ef3679c9",
+    "f23c4aff755353d0",
   ],
-  "clearedWave": 52,
+  "clearedWave": 51,
   "elementals": 2,
-  "monsters": 15,
-  "projectiles": 125,
+  "monsters": 65,
+  "projectiles": 150,
 }
 `;
 
 exports[`deterministic simulation > keeps the mixed growth policy identical 1`] = `
 {
   "checkpoints": [
-    "c9716447f7cce5a2",
-    "920a33b2e68b39f4",
-    "260617e7d2e2312c",
-    "f8e849030c3e2f68",
-    "0f604202112d0c0e",
-    "a6ffb8b33fd60559",
+    "c5e2cd4c940c966d",
+    "c6e1854aea2bc646",
+    "cb44c195084c794e",
+    "b17b1e15e98a9e8f",
+    "e8aa6b5d73cde941",
+    "803ca2c39c8a9eb5",
   ],
-  "clearedWave": 19,
-  "gold": 739,
+  "clearedWave": 18,
+  "gold": 464,
 }
 `;

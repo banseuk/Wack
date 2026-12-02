@@ -5,4 +5,4 @@ export const currentWave = (state: GameState): number => state.activeWave ?? sta
 export const mageUnlocked = (state: GameState): boolean =>
   currentWave(state) >= PROGRESSION.mageWave;
 export const guardianUnlocked = (state: GameState): boolean =>
-  currentWave(state) >= PROGRESSION.guardianWave;
+  state.clearedWave >= PROGRESSION.guardianWave;

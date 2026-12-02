@@ -10,6 +10,10 @@ export interface MonsterState {
   kind: MonsterKind;
   species?: MonsterSpecies;
   isBoss?: boolean;
+  /** 10웨이브 단위 강화 단계(색상 표시용). 0단계는 생략. */
+  tier?: number;
+  /** 받는 피해를 피해×100/(100+방어력)으로 줄인다. */
+  armor?: number;
   bossSkillTimerMs?: number;
   behaviorTimerMs?: number;
   warningMs?: number;

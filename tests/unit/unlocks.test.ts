@@ -27,6 +27,23 @@ const enemy = (x: number) => ({
 });
 
 describe('웨이브 해금과 영구 1회 소환', () => {
+  it('15웨이브 전투 중에는 잠기고 클리어 후 정확히 5000G가 필요하다', () => {
+    const world = new GameWorld();
+    world.state.clearedWave = 14;
+    world.state.activeWave = 15;
+    world.state.gold = 5000;
+    expect(world.recruitGuardian()).toBe(false);
+    expect(world.state.gold).toBe(5000);
+    world.state.activeWave = null;
+    world.state.clearedWave = 15;
+    world.state.gold = 4999;
+    expect(world.recruitGuardian()).toBe(false);
+    expect(world.state.gold).toBe(4999);
+    expect(world.state.guardianSummoned).toBe(false);
+    world.state.gold = 5000;
+    expect(world.recruitGuardian()).toBe(true);
+    expect(world.state.gold).toBe(0);
+  });
   it.each([1, 5, 6])('마법사 해금 경계 %i', (wave) => {
     const world = new GameWorld();
     expect(world.state.mages).toHaveLength(0);
@@ -49,12 +66,12 @@ describe('웨이브 해금과 영구 1회 소환', () => {
     updateMagic(world.state, 100, () => 1);
     expect(world.state.monsters[0]!.health).toBe(10000);
   });
-  it('9에서는 잠기고 10에서 단 한 번, 사망·복구 후에도 재소환되지 않는다', () => {
+  it('15 클리어 전에는 잠기고 클리어 후 단 한 번, 사망·복구 후에도 재소환되지 않는다', () => {
     const world = new GameWorld();
     world.state.gold = 10000;
-    world.state.clearedWave = 8;
+    world.state.clearedWave = 14;
     expect(world.recruitGuardian()).toBe(false);
-    world.state.clearedWave = 9;
+    world.state.clearedWave = 15;
     expect(world.recruitGuardian()).toBe(true);
     world.state.guardianHealth = 0;
     expect(world.recruitGuardian()).toBe(false);
@@ -68,7 +85,7 @@ describe('웨이브 해금과 영구 1회 소환', () => {
     expect(saveGuardian(world.state, storage)).toBe(true);
     const restored = new GameWorld();
     expect(restoreGuardian(restored.state, storage)).toBe(true);
-    restored.state.clearedWave = 9;
+    restored.state.clearedWave = 15;
     expect(restored.recruitGuardian()).toBe(false);
     expect(restored.state.guardianMaxHealth).toBe(BALANCE.guardian.initialHealth);
     restored.state.guardianHealth = 0;
@@ -93,7 +110,8 @@ describe('기사 전용 성장과 거리', () => {
     '사망한 기사는 웨이브 종료 후 부활한다: %s',
     (outcome) => {
       const world = new GameWorld();
-      world.state.clearedWave = 9;
+      world.state.clearedWave = 15;
+      world.state.gold = 5000;
       world.recruitGuardian();
       world.startWave();
       world.state.guardianHealth = 0;
@@ -115,7 +133,7 @@ describe('기사 전용 성장과 거리', () => {
       expect(world.state.guardianHealth).toBe(world.state.guardianMaxHealth);
       expect(world.state.guardianSummoned).toBe(true);
       expect(world.recruitGuardian()).toBe(false);
-      if (outcome === 'auto') expect(world.state.activeWave).toBe(11);
+      if (outcome === 'auto') expect(world.state.activeWave).toBe(17);
     },
   );
   it('사거리 2/10은 월드 너비에 비례하며 범위 밖·공중은 공격하지 않는다', () => {
@@ -137,7 +155,7 @@ describe('기사 전용 성장과 거리', () => {
   });
   it('회복·공격·방어 강화는 독립적이고 최대 레벨과 일시정지를 지킨다', () => {
     const world = new GameWorld();
-    world.state.clearedWave = 9;
+    world.state.clearedWave = 15;
     world.state.gold = 100000;
     world.recruitGuardian();
     expect(world.state.guardianMaxHealth).toBe(1200);

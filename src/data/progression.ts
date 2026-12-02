@@ -6,7 +6,7 @@ export type GuardianUpgrade = 'regen' | 'damage' | 'defense';
  */
 export const PROGRESSION = {
   mageWave: 6,
-  guardianWave: 10,
+  guardianWave: 15,
   guardianRangeRatio: 2 / 10,
   /** 0.5초 틱마다 초당 회복률의 절반을 회복한다. */
   regenIntervalMs: 500,

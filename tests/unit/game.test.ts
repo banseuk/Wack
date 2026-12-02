@@ -124,7 +124,7 @@ describe('new defenders and spell', () => {
     expect(world.state.gold).toBe(0);
     world.state.guardianHealth = 0;
     expect(world.recruitGuardian()).toBe(false);
-    world.state.clearedWave = 9;
+    world.state.clearedWave = 15;
     world.state.gold = BALANCE.guardian.recruitCost;
     expect(world.recruitGuardian()).toBe(true);
     expect(world.state.guardianHealth).toBe(world.state.guardianMaxHealth);

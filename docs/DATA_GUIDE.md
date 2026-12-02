@@ -17,6 +17,7 @@
 | 궁수 등급 `ARCHER_TIERS`(발사 수·관통·파워/공속 효율), 관통 감쇠·하한 `ARCHER_PIERCE`                            | `src/data/units.ts`             |
 | 속성별 마법사 배치 `magePositions`, 조감도 대형 `MAGE_FORMATION`                                                 | `src/data/units.ts`             |
 | 몬스터 종(고블린·오크 등) 배율·가중치·등장 웨이브. 이동 계층 ID는 `ground`, `air`                                | `src/data/monsters.ts`          |
+| 적 방어력·10웨이브 강화 단계(`MONSTER_GROWTH`)                                                                   | `src/data/monsters.ts`          |
 | 늑대·트롤·보스 특수 행동 수치                                                                                    | `src/data/behaviors.ts`         |
 | 엘리멘털 변신 세트·수치·하늘 좌표 (마법사 합체는 폐지)                                                           | `src/data/elemental.ts`         |
 | 기사 성장 공식                                                                                                   | `src/data/progression.ts`       |
