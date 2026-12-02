@@ -86,6 +86,27 @@ export function createInterface(root: HTMLElement, world: GameWorld, sound: Soun
     const node = required<HTMLElement>(root, selector);
     if (node.textContent !== value) node.textContent = value;
   };
+  const roster = root.querySelector<HTMLElement>('[data-battle-roster]')!;
+  const rosterWave = roster.querySelector<HTMLElement>('[data-roster-wave]')!;
+  const rosterCards = Array.from(roster.querySelectorAll<HTMLElement>('[data-roster-role]'));
+  const updateRoster = (state: GameWorld['state']): void => {
+    const report = state.battleReport ?? state.lastBattleReport;
+    const damage = report?.damage;
+    rosterWave.textContent = report ? `${report.wave} 웨이브 피해` : '웨이브 피해';
+    const rosterData = {
+      archer: { count: state.archerCount, damage: damage?.archer ?? 0 },
+      mage: { count: state.mages.length, damage: damage?.mage ?? 0 },
+      elemental: { count: state.elementalMages.length, damage: damage?.elemental ?? 0 },
+      guardian: { count: state.guardianSummoned ? 1 : 0, damage: damage?.guardian ?? 0 },
+    } as const;
+    for (const card of rosterCards) {
+      const role = card.dataset.rosterRole as keyof typeof rosterData;
+      const entry = rosterData[role];
+      card.hidden = entry.count === 0;
+      card.querySelector<HTMLElement>('[data-roster-count]')!.textContent = `${entry.count}명`;
+      card.querySelector<HTMLElement>('[data-roster-damage]')!.textContent = `${Math.round(entry.damage)} 피해`;
+    }
+  };
   world.subscribe((state) => {
     content('[data-hp]', `${state.castleHealth}/${state.castleMaxHealth}`);
     content('[data-castle-level]', `${state.castleLevel}`);
@@ -109,6 +130,7 @@ export function createInterface(root: HTMLElement, world: GameWorld, sound: Soun
           : '자동 사냥 · 성 무적',
     );
     content('[data-message]', state.message);
+    updateRoster(state);
     const progressed = state.waveTotal
       ? state.waveDefeated + state.waveTotal - state.waveRemainingToSpawn
       : 0;
