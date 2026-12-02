@@ -7,10 +7,20 @@ export interface RankingRow {
   place: number;
 }
 
+// publishable 키는 브라우저 공개용이다. 배포 환경변수 누락 시에도 랭킹이 연결되도록 기본값을 둔다.
+const DEFAULT_SUPABASE_URL = 'https://aooimafowsaettpixizb.supabase.co';
+const DEFAULT_SUPABASE_KEY = 'sb_publishable_MY_bS7y_5RldGRTWlEFg4A_ncnRw_dy';
+
 export function createRankingService() {
   const env = import.meta.env;
-  const url = env.VITE_SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = env.VITE_SUPABASE_PUBLISHABLE_KEY || env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  // e2e 테스트가 실서버 랭킹에 기록을 남기지 않게 한다.
+  if (env.MODE === 'e2e') return null;
+  const url = env.VITE_SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL || DEFAULT_SUPABASE_URL;
+  const key =
+    env.VITE_SUPABASE_PUBLISHABLE_KEY ||
+    env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+    DEFAULT_SUPABASE_KEY;
   if (!url || !key) return null;
   const client = createClient(url, key);
   let playerId = '';
