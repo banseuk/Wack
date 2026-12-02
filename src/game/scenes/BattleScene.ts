@@ -22,17 +22,19 @@ import { drawCastle, drawParapet } from './CastleArt';
 import { drawSpellProjectile } from './ElementVisuals';
 import {
   ELEMENTAL_TEXTURE,
+  GENERATED_ELEMENTAL_TEXTURE,
+  GENERATED_ARCHER_TEXTURE,
+  GENERATED_GUARDIAN_TEXTURE,
   GLOW_TEXTURE,
   archerTexture,
+  generatedMageTexture,
   mageShadowTexture,
-  mageTexture,
   registerHeroTextures,
 } from './heroTextures';
 import { drawDarkAura } from './DarkEffects';
 import { ELEMENTAL_MAGE, elementalSkyPosition } from '../../data/elemental';
 import { drawLandscape } from './Landscape';
 import { drawMonster } from './MonsterArt';
-import { drawGuardian } from './PixelActors';
 
 // Depth layers: background < rampart rows < mages < monsters < sky elementals < effects.
 const DEPTH = { rampart: 10, mage: 40, actors: 60, sky: 70, effects: 80 } as const;
@@ -46,6 +48,7 @@ export class BattleScene extends Phaser.Scene {
   private actors!: Phaser.GameObjects.Graphics;
   private fx!: Phaser.GameObjects.Graphics;
   private archers: Phaser.GameObjects.Image[] = [];
+  private guardianImage!: Phaser.GameObjects.Image;
   private mages: Phaser.GameObjects.Image[] = [];
   private elementals: Phaser.GameObjects.Image[] = [];
   private mageShadows: Phaser.GameObjects.Image[] = [];
@@ -64,6 +67,36 @@ export class BattleScene extends Phaser.Scene {
     this.soundEngine = sound;
   }
 
+  preload(): void {
+    this.load.spritesheet(GENERATED_ARCHER_TEXTURE, '/assets/heroes/generated/archer-strip.png', {
+      frameWidth: 914,
+      frameHeight: 860,
+    });
+    this.load.spritesheet(
+      GENERATED_GUARDIAN_TEXTURE,
+      '/assets/heroes/generated/guardian-strip.png',
+      {
+        frameWidth: 887,
+        frameHeight: 887,
+      },
+    );
+    this.load.spritesheet(
+      GENERATED_ELEMENTAL_TEXTURE,
+      '/assets/heroes/generated/elemental-strip.png',
+      {
+        frameWidth: 887,
+        frameHeight: 887,
+      },
+    );
+    for (const element of ELEMENT_IDS) {
+      this.load.spritesheet(
+        generatedMageTexture(element),
+        `/assets/heroes/generated/mage-${element}-strip.png`,
+        { frameWidth: 887, frameHeight: 887 },
+      );
+    }
+  }
+
   create(): void {
     registerHeroTextures(this);
     this.background = this.add.graphics().setDepth(0);
@@ -72,6 +105,11 @@ export class BattleScene extends Phaser.Scene {
     this.castle = this.add.graphics().setDepth(5);
     this.markers = this.add.graphics().setDepth(DEPTH.mage + 5);
     this.actors = this.add.graphics().setDepth(DEPTH.actors);
+    this.guardianImage = this.add
+      .image(0, 0, GENERATED_GUARDIAN_TEXTURE, 0)
+      .setOrigin(0.5, 1)
+      .setScale(0.065)
+      .setDepth(DEPTH.actors);
     this.sky = this.add.graphics().setDepth(DEPTH.sky - 1);
     this.fx = this.add.graphics().setDepth(DEPTH.effects);
     this.effects = new BattleEffects(this);
@@ -150,9 +188,11 @@ export class BattleScene extends Phaser.Scene {
       const row = Math.floor(index / BALANCE.archer.squadSize) % RAMPART.rows;
       const bob = Math.sin(state.elapsedMs * 0.005 + index) > 0.6 ? 1 : 0;
       const drawn = (state.archerAttackTimersMs[index] ?? 0) > drawThreshold;
-      this.archers[index]!.setTexture(archerTexture(drawn))
+      this.archers[index]!.setTexture(GENERATED_ARCHER_TEXTURE)
+        .setFrame(drawn ? 1 : 0)
         .setOrigin(0.42, 1)
         .setPosition(x, y + bob)
+        .setScale(0.055)
         .setDepth(rampartDepth(row));
       if ((state.archerTiers[index] ?? 0) > 0) {
         this.markers.fillStyle(0xffdc75).fillTriangle(x - 5, y - 38, x + 5, y - 38, x, y - 45);
@@ -173,9 +213,11 @@ export class BattleScene extends Phaser.Scene {
     shown.forEach(({ mage, index, x, y }, slot) => {
       const bob = Math.round(Math.sin((state.elapsedMs + index * 250) * 0.004) * 1.5);
       const casting = mage.attackTimerMs > BALANCE.mage.attackIntervalMs - 350;
-      this.mages[slot]!.setTexture(mageTexture(mage.element, casting))
+      this.mages[slot]!.setTexture(generatedMageTexture(mage.element))
+        .setFrame(casting ? 1 : 0)
         .setOrigin(0.42, 1)
         .setPosition(x, y + bob)
+        .setScale(0.05)
         .setDepth(DEPTH.mage + y * 0.01);
       // 발밑 그림자와 지팡이 빛은 미리 만든 텍스처라 마법사가 많아도 도형 분할 연산이 없다.
       this.mageShadows[slot]!.setTexture(mageShadowTexture(mage.element)).setPosition(x, y);
@@ -253,10 +295,11 @@ export class BattleScene extends Phaser.Scene {
       const attacking = motion > 0;
       const recoil = attacking ? Math.round(Math.sin((280 - motion) * 0.025) * 3) : 0;
       drawDarkAura(this.sky, x + recoil, y - 22 + hover, state.elapsedMs, index, attacking);
-      this.elementals[index]!.setTexture(ELEMENTAL_TEXTURE)
+      this.elementals[index]!.setTexture(GENERATED_ELEMENTAL_TEXTURE)
+        .setFrame(attacking ? 1 : 0)
         .setOrigin(0.5, 1)
         .setPosition(x + recoil, y + hover)
-        .setScale(attacking ? 1.08 : 1)
+        .setScale(attacking ? 0.054 : 0.05)
         .setAngle(attacking ? -8 : 0)
         .setDepth(DEPTH.sky);
     }
@@ -269,14 +312,10 @@ export class BattleScene extends Phaser.Scene {
     const guardianAttacking =
       state.guardianHealth > 0 &&
       state.guardianAttackTimerMs > BALANCE.guardian.attackIntervalMs - 280;
-    drawGuardian(
-      g,
-      guardX,
-      BALANCE.groundY,
-      state.elapsedMs,
-      state.guardianHealth,
-      guardianAttacking,
-    );
+    this.guardianImage
+      .setVisible(state.guardianHealth > 0)
+      .setFrame(guardianAttacking ? 1 : 0)
+      .setPosition(guardX, BALANCE.groundY);
     if (state.guardianHealth > 0) {
       g.fillStyle(0x17252c).fillRect(guardX - 22, 316, 44, 5);
       g.fillStyle(0x8fbf8e).fillRect(

@@ -10,6 +10,10 @@ export const mageTexture = (element: Element, casting: boolean): string =>
   `mage-${element}-${casting ? 'cast' : 'idle'}`;
 export const ELEMENTAL_TEXTURE = 'mage-elemental';
 export const GLOW_TEXTURE = 'soft-glow';
+export const GENERATED_ARCHER_TEXTURE = 'generated-archer';
+export const GENERATED_GUARDIAN_TEXTURE = 'generated-guardian';
+export const GENERATED_ELEMENTAL_TEXTURE = 'generated-elemental';
+export const generatedMageTexture = (element: Element): string => `generated-mage-${element}`;
 export const mageShadowTexture = (element: Element): string => `mage-shadow-${element}`;
 
 function register(scene: Phaser.Scene, key: string, image: PixelImage): void {
