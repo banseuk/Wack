@@ -8,7 +8,7 @@
 2. Authentication 설정에서 Anonymous Sign-Ins를 켠다. 공개 서비스에서는 요청 제한과 CAPTCHA 설정을 함께 검토한다.
 3. SQL Editor에서 [ranking.sql](../supabase/ranking.sql)을 실행한다. 테이블·RLS·RPC·Realtime publication을 구성한다.
 4. [.env.example](../.env.example)을 참고해 프로젝트 루트의 `.env.local`에 프로젝트 URL과 publishable key(또는 기존 anon key)를 넣는다. **service_role/secret key는 브라우저 설정에 넣지 않는다.**
-5. 개발 서버를 재시작하거나 배포 빌드를 다시 만든다.
+5. 개발 서버를 재시작하거나 배포 빌드를 다시 만든다. `.env.local`은 Git에 올라가지 않으므로 배포 서비스(Vercel 등)의 환경변수에 같은 값을 넣어야 한다. `VITE_SUPABASE_*`와 Vercel Supabase 연동이 만드는 `NEXT_PUBLIC_SUPABASE_*` 이름을 모두 읽는다.
 6. 별도 브라우저 프로필 두 개에서 이름을 등록하고 한쪽에서 웨이브를 클리어한다. 다른 쪽 랭킹에 변경이 반영되는지 확인한다.
 
 원격 프로젝트 생성, SQL 실행, 배포는 이번 로컬 코드 변경으로 수행하지 않았다. 설정이 없으면 전체 랭킹 서버 미연결을 표시하며 이름과 게임 진행은 로컬에 저장한다.

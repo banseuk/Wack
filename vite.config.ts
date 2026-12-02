@@ -2,6 +2,8 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig(({ mode }) => ({
   base: './',
+  // Vercel Supabase 연동은 NEXT_PUBLIC_ 이름으로 환경변수를 넣는다.
+  envPrefix: ['VITE_', 'NEXT_PUBLIC_'],
   cacheDir: mode === 'e2e' ? 'node_modules/.vite-e2e' : 'node_modules/.vite',
   server: {
     host: '127.0.0.1',
