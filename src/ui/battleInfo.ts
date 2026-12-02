@@ -1,3 +1,4 @@
+import { setAttr } from './domWrite';
 import type { GameWorld } from '../game/core/GameWorld';
 import { growthPreview, wavePreview } from '../game/systems/previews';
 
@@ -46,7 +47,7 @@ export function connectBattleInfo(root: HTMLElement, world: GameWorld): void {
       ['[data-guardian-damage]', 'damage'],
       ['[data-guardian-defense]', 'defense'],
     ] as const) {
-      root.querySelector<HTMLElement>(selector)!.title = growth[field]!;
+      setAttr(root.querySelector<HTMLElement>(selector)!, 'title', growth[field]!);
     }
     const report = state.lastBattleReport;
     if (!report) return;

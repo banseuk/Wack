@@ -14,9 +14,11 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "check": "npm run build --silent && vitest run --reporter=dot && eslint . && prettier --check . --log-level warn",
     "analyze": "node scripts/analyze.mjs"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
     "phaser": "3.90.0"
   },
   "devDependencies": {

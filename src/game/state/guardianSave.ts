@@ -1,6 +1,5 @@
 import { BALANCE } from '../../data/balance';
 import { PROGRESSION, guardianMaxHealthAt } from '../../data/progression';
-import type { GameWorld } from '../core/GameWorld';
 import type { GameState } from './GameState';
 
 /** 키는 기존 저장을 읽기 위해 유지하고, 내부 version으로 스키마를 구분한다. */
@@ -66,32 +65,4 @@ export function saveGuardian(state: GameState, storage: StoragePort): boolean {
   } catch {
     return false;
   }
-}
-
-/** 영구 뽑기와 강화는 즉시, 전투 체력은 초당 한 번 저장한다. */
-export function connectGuardianSave(world: GameWorld): void {
-  let storage: Storage;
-  try {
-    storage = window.localStorage;
-  } catch {
-    world.state.message = '브라우저 저장을 사용할 수 없습니다. 기사 상태가 유지되지 않습니다.';
-    return;
-  }
-  restoreGuardian(world.state, storage);
-  let signature = '';
-  let savedAt = -1000;
-  world.subscribe((state) => {
-    const next = [
-      state.guardianSummoned,
-      state.guardianRegenLevel,
-      state.guardianDamageLevel,
-      state.guardianDefenseLevel,
-    ].join(':');
-    if (next === signature && state.elapsedMs - savedAt < 1000) return;
-    if (!saveGuardian(state, storage))
-      state.message = '기사 상태 저장 실패 · 브라우저 저장 공간을 확인하세요.';
-    signature = next;
-    savedAt = state.elapsedMs;
-  });
-  window.addEventListener('pagehide', () => saveGuardian(world.state, storage));
 }

@@ -1,3 +1,4 @@
+import { setAttr, setDisabled, setHtml, setText } from './domWrite';
 import { connectGuardianControls } from './guardianControls';
 import { connectArcherControls } from './archerControls';
 import { connectMageControls } from './mageControls';
@@ -8,6 +9,8 @@ import { fieldX } from '../data/field';
 import { castleUpgradeCost } from '../game/systems/economy';
 import { INTERFACE_MARKUP } from './interfaceMarkup';
 import { connectBattleInfo } from './battleInfo';
+import { connectOpacityControl } from './opacityControl';
+import { connectRanking } from './ranking';
 
 function required<T extends Element>(root: Element, selector: string): T {
   const element = root.querySelector<T>(selector);
@@ -17,6 +20,7 @@ function required<T extends Element>(root: Element, selector: string): T {
 
 export function createInterface(root: HTMLElement, world: GameWorld, sound: SoundEngine): void {
   root.innerHTML = INTERFACE_MARKUP;
+  connectOpacityControl(root);
   // 모든 버튼 클릭에서 오디오 컨텍스트를 깨운다(브라우저 자동재생 정책).
   root.addEventListener('click', () => sound.unlock(), { capture: true });
 
@@ -116,13 +120,15 @@ export function createInterface(root: HTMLElement, world: GameWorld, sound: Soun
     );
     required<HTMLElement>(root, '[data-progress]').style.width =
       `${state.waveTotal && state.phase === 'wave' ? Math.min(100, (100 * progressed) / (state.waveTotal * 2)) : 0}%`;
-    auto.disabled = state.phase === 'paused';
-    auto.setAttribute('aria-pressed', String(state.autoWave));
-    auto.textContent = state.autoWave ? '자동 도전 ON · 중지' : '자동 도전 OFF';
-    start.disabled = state.phase !== 'idle';
-    start.innerHTML =
-      state.phase === 'wave' ? '전투 중' : `${state.clearedWave + 1} 웨이브 시작 <span>➜</span>`;
-    speed.setAttribute('aria-pressed', String(state.timeScale > 1));
+    setDisabled(auto, state.phase === 'paused');
+    setAttr(auto, 'aria-pressed', String(state.autoWave));
+    setText(auto, state.autoWave ? '자동 도전 ON · 중지' : '자동 도전 OFF');
+    setDisabled(start, state.phase !== 'idle');
+    setHtml(
+      start,
+      state.phase === 'wave' ? '전투 중' : `${state.clearedWave + 1} 웨이브 시작 <span>➜</span>`,
+    );
+    setAttr(speed, 'aria-pressed', String(state.timeScale > 1));
     content('[data-speed-value]', `X${state.timeScale}`);
     required<HTMLElement>(root, '[data-crossbow-bar]').style.width =
       `${state.castleLevel >= BALANCE.castle.modernLevel ? Math.min(100, state.crossbowChargeMs / 80) : 0}%`;
@@ -145,9 +151,9 @@ export function createInterface(root: HTMLElement, world: GameWorld, sound: Soun
       `${(1000 / archerAttackInterval(state.archerSpeedLevel)).toFixed(2)}/초 · Lv${state.archerSpeedLevel}`,
     );
     const castleCost = castleUpgradeCost(state.castleLevel);
-    castleUpgrade.textContent = `성 강화 · ${castleCost} G`;
-    castleUpgrade.disabled = state.gold < castleCost || state.phase === 'paused';
-    mode.disabled = state.phase === 'paused';
+    setText(castleUpgrade, `성 강화 · ${castleCost} G`);
+    setDisabled(castleUpgrade, state.gold < castleCost || state.phase === 'paused');
+    setDisabled(mode, state.phase === 'paused');
     mode.value = state.targetMode;
     zone.value =
       state.targetZone.start >= fieldX(7, BALANCE.fieldWidth)
@@ -155,10 +161,11 @@ export function createInterface(root: HTMLElement, world: GameWorld, sound: Soun
         : state.targetZone.start <= fieldX(3, BALANCE.fieldWidth)
           ? 'front'
           : 'middle';
-    zone.disabled = state.phase === 'paused' || state.targetMode !== 'zone';
+    setDisabled(zone, state.phase === 'paused' || state.targetMode !== 'zone');
   }, 100);
   connectGuardianControls(root, world);
   connectArcherControls(root, world);
   connectMageControls(root, world);
   connectBattleInfo(root, world);
+  connectRanking(root, world);
 }

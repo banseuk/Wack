@@ -1,0 +1,35 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`deterministic simulation > keeps a crowded late wave identical at 3x speed 1`] = `
+{
+  "checkpoints": [
+    "edf36e2f2e2fba8a",
+    "e502d52eedfc70bf",
+    "85e8337750318d9f",
+    "7eba8d6c1403b074",
+    "ef681f55dbd39efa",
+    "516464c51ada1f12",
+    "02f32b3b29adab57",
+    "6dd78dbfaacae736",
+  ],
+  "clearedWave": 52,
+  "elementals": 2,
+  "monsters": 15,
+  "projectiles": 125,
+}
+`;
+
+exports[`deterministic simulation > keeps the mixed growth policy identical 1`] = `
+{
+  "checkpoints": [
+    "c9716447f7cce5a2",
+    "920a33b2e68b39f4",
+    "260617e7d2e2312c",
+    "f8e849030c3e2f68",
+    "0f604202112d0c0e",
+    "a6ffb8b33fd60559",
+  ],
+  "clearedWave": 19,
+  "gold": 739,
+}
+`;

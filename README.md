@@ -17,11 +17,13 @@ npm run dev
 
 개발 서버는 VS Code의 `게임 개발 서버` 작업 또는 터미널의 `npm run dev` 중 한 방식으로만 실행하세요. VS Code 작업은 한 개만 실행되도록 제한했습니다. 재시작은 해당 작업을 종료한 뒤 다시 실행하거나, 실행한 터미널에서 Ctrl+C 후 같은 명령을 실행합니다. Windows/WSL 파일 변경은 500ms 주기로 감지하므로 저장 후 화면이 갱신됩니다. 기존 서버에는 새 설정을 적용하기 위해 최초 한 번 재시작이 필요합니다.
 
-개발 서버가 출력한 주소를 브라우저에서 엽니다. `npm run build`, `npm test`, `npm run lint`, `npm run format:check`, `npm run test:e2e`로 검증합니다. Playwright 브라우저가 없다면 `npx playwright install chromium`을 먼저 실행합니다.
+개발 서버가 출력한 주소를 브라우저에서 엽니다. `npm run check`(아래 네 검사를 한 번에 실행), `npm run build`, `npm test`, `npm run lint`, `npm run format:check`, `npm run test:e2e`로 검증합니다. Playwright 브라우저가 없다면 `npx playwright install chromium`을 먼저 실행합니다.
 
 VS Code에서 디버그하려면 `실행 및 디버그`에서 `게임 디버그 (Chrome)`을 선택하고 F5를 누릅니다. 개발 서버가 시작된 뒤 Chrome이 열리며 `src`의 TypeScript 파일에 중단점을 걸 수 있습니다. 이 작업 공간에 포함된 Linux용 Node 파일이 있으면 디버그 작업이 우선 사용합니다. 없으면 Node.js 24를 설치하고 터미널에서 `node`와 `npm`이 실행되는지 확인합니다.
 
 ## 현재 플레이 방법
+
+처음 접속하면 공개할 플레이어 이름을 등록합니다. 상단에서 화면 투명도를 조절하고 웨이브 랭킹을 펼쳐 볼 수 있습니다. 전체 사용자 실시간 랭킹은 [서버 연결 안내](docs/RANKING.md)에 따라 Supabase 연결이 필요합니다.
 
 1. 기본 상태에서 몬스터를 처치해 골드를 얻습니다. 이때 성은 무적입니다.
 2. 상단의 작은 아이콘 HUD에서 성 체력·골드·웨이브를 확인하고 성을 강화합니다. 전투 도중에도 증원·강화·마법사 뽑기가 가능합니다.
@@ -40,6 +42,8 @@ VS Code에서 디버그하려면 `실행 및 디버그`에서 `게임 디버그 
 - [데이터 수정](docs/DATA_GUIDE.md)
 - [화면 기준](docs/UI_GUIDE.md)
 - [테스트](docs/TEST_GUIDE.md)
+- [밸런스·성능 검증](docs/BALANCE_PERFORMANCE.md)
+- [랭킹 서버 연결](docs/RANKING.md)
 - [개발 일정](docs/ROADMAP.md)
 - [변경 내역](docs/CHANGELOG.md)
 

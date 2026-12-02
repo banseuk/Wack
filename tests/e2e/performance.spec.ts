@@ -4,6 +4,14 @@ import type { GameWorld } from '../../src/game/core/GameWorld';
 test('대규모 편성의 브라우저 프레임·DOM 변경 측정', async ({ page }, testInfo) => {
   test.skip(process.env.WACK_PERFORMANCE !== '1', 'WACK_PERFORMANCE=1로 명시적으로 실행');
   await page.goto('/');
+  // 프레임 간격은 화면 주사율에 묶이므로 메인 스레드 스크립트·작업 시간을 함께 기록한다.
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Performance.enable');
+  const metrics = async () =>
+    Object.fromEntries(
+      (await cdp.send('Performance.getMetrics')).metrics.map((m) => [m.name, m.value]),
+    );
+  const before = await metrics();
   const result = await page.evaluate(async () => {
     const world = (window as unknown as { __world: GameWorld }).__world;
     const state = world.state;
@@ -54,6 +62,29 @@ test('대규모 편성의 브라우저 프레임·DOM 변경 측정', async ({ p
       projectiles: state.projectiles.length,
       rosterCharacters: document.querySelector('[data-mage-roster]')!.textContent!.length,
     };
+  });
+  const after = await metrics();
+  Object.assign(result, {
+    scriptMsPerSecond: +(
+      ((after.ScriptDuration! - before.ScriptDuration!) * 1000) /
+      result.sampleSeconds
+    ).toFixed(1),
+    taskMsPerSecond: +(
+      ((after.TaskDuration! - before.TaskDuration!) * 1000) /
+      result.sampleSeconds
+    ).toFixed(1),
+    styleLayoutMsPerSecond: +(
+      ((after.RecalcStyleDuration! -
+        before.RecalcStyleDuration! +
+        after.LayoutDuration! -
+        before.LayoutDuration!) *
+        1000) /
+      result.sampleSeconds
+    ).toFixed(1),
+    styleRecalcsPerSecond: +(
+      (after.RecalcStyleCount! - before.RecalcStyleCount!) /
+      result.sampleSeconds
+    ).toFixed(1),
   });
   await testInfo.attach('performance', {
     body: JSON.stringify(result, null, 2),

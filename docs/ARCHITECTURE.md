@@ -1,5 +1,9 @@
 # 아키텍처
 
+## 플레이어 랭킹
+
+`ranking/profile.ts`는 이름 검증, `ranking/service.ts`는 Supabase 인증·RPC·Realtime, `ui/ranking.ts`는 최초 등록과 표시·동기화를 맡는다. 최고 클리어 기록은 `waveLifecycle`에서 갱신하고 `progressCodec`에서 이전 저장과 호환해 보존한다. 서버 적용은 [랭킹 안내](RANKING.md)를 따른다.
+
 ## 현재 폴더 역할
 
 - `src/data`: 수치와 웨이브 비율. 화면과 전투 코드에서 분리된 콘텐츠 설정.
@@ -12,7 +16,7 @@
 - `src/audio`: Web Audio API 합성 효과음과 음소거 상태.
 - `src/ui`: DOM 기반 상태 표시와 버튼 입력.
 
-UI 엠블럼(활·지팡이)은 `src/ui/pixelArt.ts`의 도트 맵 SVG로 생성하고, 화면 마크업은 `src/ui/interfaceMarkup.ts`에 둔다. 전장 궁수·마법사는 `src/game/scenes/sprites/`의 문자 도트 맵을 장면 시작 시 캔버스 텍스처로 한 번 변환해 이미지로 배치한다(`heroTextures.ts`). 성 계단식 성벽(`CastleArt.ts`)의 난간은 각 줄 궁수보다 앞 깊이에 그려 다리를 가린다. 몬스터 종(`src/data/monsters.ts`)은 기본 지상·공중 수치에 곱하는 배율과 등장 웨이브를 가지며 외형은 `MonsterArt.ts`에서 그린다. 속성별 투사체는 `ElementVisuals.ts`, 착탄·스킬 이펙트는 `BattleEffects.ts`/`effectShapes.ts`가 이벤트의 `element`로 구분한다. 궁수 편제 좌표는 `src/data/balance.ts`에서 결정하고 장면 렌더링과 개별 궁수 공격 판정이 공유한다. 화살은 발사 순간 속도 벡터가 고정되며, 이동 구간의 첫 충돌 대상은 전투 시스템에서 판정한다.
+화면 마크업은 `src/ui/interfaceMarkup.ts`에 둔다. 전장 궁수·마법사는 `src/game/scenes/sprites/`의 문자 도트 맵을 장면 시작 시 캔버스 텍스처로 한 번 변환해 이미지로 배치한다(`heroTextures.ts`). 성 계단식 성벽(`CastleArt.ts`)의 난간은 각 줄 궁수보다 앞 깊이에 그려 다리를 가린다. 몬스터 종(`src/data/monsters.ts`)은 기본 지상·공중 수치에 곱하는 배율과 등장 웨이브를 가지며 외형은 `MonsterArt.ts`에서 그린다. 속성별 투사체는 `ElementVisuals.ts`, 착탄·스킬 이펙트는 `BattleEffects.ts`/`effectShapes.ts`가 이벤트의 `element`로 구분한다. 궁수 편제 좌표는 `src/data/balance.ts`에서 결정하고 장면 렌더링과 개별 궁수 공격 판정이 공유한다. 화살은 발사 순간 속도 벡터가 고정되며, 이동 구간의 첫 충돌 대상은 전투 시스템에서 판정한다.
 
 - `tests`: 핵심 규칙과 브라우저 흐름 검증.
 
@@ -42,7 +46,7 @@ UI 엠블럼(활·지팡이)은 `src/ui/pixelArt.ts`의 도트 맵 SVG로 생성
 
 `systems/unlocks.ts`는 해금, `guardianGrowth.ts`는 기사 강화·회복, `spawning.ts`는 몬스터 생성, `waveLifecycle.ts`는 성공·실패 상태 전환을 담당한다. `state/progressSave.ts`가 전체 저장·백업·탭 충돌을 처리하고 `state/progressCodec.ts`가 순수 검증·직렬화를 담당한다. `state/guardianSave.ts`는 이전 기사 저장의 변환을 위해 유지한다. `GatehouseArt.ts`는 정적 성문 레이어를 성 레벨 변경 때만 다시 그린다.
 
-## 성능 구조 (2026-12-01 4차)
+## 성능 구조
 
 - 대상 탐색: 일반 마법사 무리와 엘리멘털 무리는 각각 상태의 `TargetCache`(`mageTarget`, `elementalTarget`)를 공유한다. 대상이 유효하면 게임 시간 200ms(`BALANCE.mage.retargetMs`)마다 한 번만 전수 탐색하고, 대상이 죽거나 사거리를 벗어나면 즉시 다시 찾는다(`systems/targetCache.ts`). 마법사 수 × 몬스터 수 탐색이 프레임당 1회로 줄었다.
 - 투사체 풀: `systems/projectilePool.ts`가 소멸한 화살·속성 구체 객체를 상태 밖에 보관했다가 선택 필드를 초기화해 재사용한다.
@@ -50,10 +54,11 @@ UI 엠블럼(활·지팡이)은 `src/ui/pixelArt.ts`의 도트 맵 SVG로 생성
 - 떠오르는 숫자: `scenes/FloatingLabels.ts`가 Phaser Text 40개를 재사용하고, 같은 프레임의 가까운 피해 숫자를 합친다.
 - 그리기: 마법사 발밑 그림자·지팡이 빛을 장면 시작 시 텍스처로 만들어 이미지로 배치한다(매 프레임 타원 분할 연산 제거). 블랙홀 소용돌이는 사각 도트로 그린다.
 - 효과음: 같은 종류 40ms 간격, 동시 16음 상한.
+- 측정상 렌더 비용 대부분은 투사체 원의 Phaser earcut 분할이다. 외형을 바꾸지 않는 범위에서 검토한 방안과 기각 이유는 [밸런스·성능 검증](BALANCE_PERFORMANCE.md#렌더링-비용-분석-2026-12-02)에 있다.
 
-## UI 테마 분리 (2026-12-01)
+## UI 테마
 
-현재 DOM UI는 `fortress-theme.css`, `fortress-actions.css`, `fortress-layout.css`, `fortress-responsive.css`로 색상·버튼·카드·반응형을 분리한다. `actionIcons.ts`가 SVG 선형 아이콘과 수비대 엠블럼을 공급한다. 기존 `pixel-ui.css`, `pixel-party.css`와 도트 엠블럼은 활성 UI에서 사용하지 않으며 전장 텍스처 생성은 유지한다. 도움말은 기본 HTML details/summary로 구현하여 전투 상태와 분리한다.
+현재 DOM UI는 `fortress-theme.css`, `fortress-actions.css`, `fortress-layout.css`, `fortress-responsive.css`로 색상·버튼·카드·반응형을 분리한다. `actionIcons.ts`가 SVG 선형 아이콘과 수비대 엠블럼을 공급한다. 이전 도트 UI 스타일(`pixel-ui.css`, `pixel-party.css`)과 도트 엠블럼(`pixelArt.ts`)은 2026-12-02에 삭제했으며 전장 텍스처 생성은 유지한다. 도움말은 기본 HTML details/summary로 구현하여 전투 상태와 분리한다.
 
 전장 배경은 `scenes/Landscape.ts`가 전담한다. 잿빛 하늘·화산 능선·용암빛 지평선·감시하는 불꽃 눈·재 평원을 Phaser Graphics의 정수 좌표 도형으로 그리며, 시간 값은 연기·불씨·눈의 밝기 애니메이션에만 사용한다.
 `landscapeChapter(wave)`가 10웨이브 단위 장을 선택하고, 장면은 진행 중 웨이브 또는 다음 도전 웨이브를 전달한다. 장면별 배경은 게임 로직과 분리되어 있다.
@@ -65,5 +70,5 @@ UI 엠블럼(활·지팡이)은 `src/ui/pixelArt.ts`의 도트 맵 SVG로 생성
 - `battleReport`는 처치·실제 피해·성 도달·획득 골드를 집계한다. 웨이브 종료 시 체력 회복 전에 결과를 확정하고 자동 도전 시 직전 결과를 유지한다.
 - `previews`는 기존 데이터/공식을 읽어 강화·웨이브 정보를 제공한다. `ui/battleInfo.ts`는 표시만 담당한다.
 - `monsterCombat`는 이동·기사 차단·성 도달, `monsterBehaviors`는 늑대/트롤/보스 행동을 맡는다. 수치는 `data/behaviors.ts`에 있다.
-- DOM 구독자는 `subscribe(listener, 100)`으로 실제 시간 100ms마다 갱신하며 구매·설정 조작 알림은 즉시 전달한다. 기본 구독과 전투 갱신 주기는 유지한다. 마법사 목록은 5속성별 인원과 가장 빠른 다음 스킬로 요약한다.
+- DOM 구독자는 `subscribe(listener, 100)`으로 실제 시간 100ms마다 갱신하며 구매·설정 조작 알림은 즉시 전달한다. 기본 구독과 전투 갱신 주기는 유지한다. 마법사 목록은 5속성별 인원과 가장 빠른 다음 스킬로 요약한다. 반복 갱신되는 버튼 문구·`disabled`·`title`·`aria-pressed`는 `ui/domWrite.ts`로 결과가 같으면 쓰지 않는다.
 - `scripts/analyze.mjs`는 Vite 모듈 로더로 실제 GameWorld를 불러와 고정 시드·구매 정책을 측정한다. 렌더링 성능은 별도 Playwright 시나리오로 측정한다.

@@ -30,6 +30,7 @@ export function encodeProgress(state: GameState): string {
     version: PROGRESS_VERSION,
     ...Object.fromEntries([...counters, ...amounts].map((key) => [key, state[key]])),
     castleLevel: state.castleLevel,
+    highestClearedWave: state.highestClearedWave,
     archerTiers: state.archerTiers,
     archerAttackTimersMs: state.archerAttackTimersMs,
     mages: state.mages,
@@ -56,6 +57,8 @@ export function decodeProgress(text: string): DecodedProgress {
     if (integer(raw.version) && raw.version > PROGRESS_VERSION) return { kind: 'future' };
     if (raw.version !== PROGRESS_VERSION) return { kind: 'invalid' };
     const state = createInitialState();
+    if (raw.highestClearedWave !== undefined && !integer(raw.highestClearedWave))
+      return { kind: 'invalid' };
     for (const key of counters) {
       if (!integer(raw[key])) return { kind: 'invalid' };
       state[key] = raw[key];
@@ -64,6 +67,10 @@ export function decodeProgress(text: string): DecodedProgress {
       if (!finite(raw[key])) return { kind: 'invalid' };
       state[key] = raw[key];
     }
+    state.highestClearedWave = Math.max(
+      state.clearedWave,
+      (raw.highestClearedWave as number | undefined) ?? 0,
+    );
     if (
       !integer(raw.castleLevel) ||
       raw.castleLevel < 1 ||

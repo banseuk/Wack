@@ -1,3 +1,4 @@
+import { setDisabled, setText } from './domWrite';
 import { BALANCE } from '../data/balance';
 import { PROGRESSION, type GuardianUpgrade } from '../data/progression';
 import type { GameWorld } from '../game/core/GameWorld';
@@ -18,27 +19,37 @@ export function connectGuardianControls(root: HTMLElement, world: GameWorld): vo
       .addEventListener('click', () => world.upgradeGuardian(kind));
   }
   world.subscribe((state) => {
-    recruit.textContent = state.guardianSummoned
-      ? state.guardianHealth <= 0 && state.activeWave !== null
-        ? '기사 퇴장 · 종료 후 부활'
-        : '기사 뽑기 소진 · 1/1'
-      : guardianUnlocked(state)
-        ? `기사 1회 뽑기 · ${BALANCE.guardian.recruitCost} G`
-        : '기사 잠금 · 웨이브 10';
-    recruit.disabled =
+    setText(
+      recruit,
+      state.guardianSummoned
+        ? state.guardianHealth <= 0 && state.activeWave !== null
+          ? '기사 퇴장 · 종료 후 부활'
+          : '기사 뽑기 소진 · 1/1'
+        : guardianUnlocked(state)
+          ? `기사 1회 뽑기 · ${BALANCE.guardian.recruitCost} G`
+          : '기사 잠금 · 웨이브 10',
+    );
+    setDisabled(
+      recruit,
       state.guardianSummoned ||
-      !guardianUnlocked(state) ||
-      state.gold < BALANCE.guardian.recruitCost ||
-      state.phase === 'paused';
+        !guardianUnlocked(state) ||
+        state.gold < BALANCE.guardian.recruitCost ||
+        state.phase === 'paused',
+    );
     for (const kind of kinds) {
       const button = root.querySelector<HTMLButtonElement>(`[data-guardian-${kind}]`)!;
       // 내부 레벨 0이 사양의 Lv.1이다.
       const level = guardianLevel(state, kind) + 1;
       const maxed = guardianLevelMaxed(state, kind);
       const cost = guardianUpgradeCost(state, kind);
-      button.textContent = `${labels[kind]} Lv${level}/${PROGRESSION.guardianMaxLevels[kind] + 1} · ${maxed ? '최대' : cost + ' G'}`;
-      button.disabled =
-        !state.guardianSummoned || state.phase === 'paused' || maxed || state.gold < cost;
+      setText(
+        button,
+        `${labels[kind]} Lv${level}/${PROGRESSION.guardianMaxLevels[kind] + 1} · ${maxed ? '최대' : cost + ' G'}`,
+      );
+      setDisabled(
+        button,
+        !state.guardianSummoned || state.phase === 'paused' || maxed || state.gold < cost,
+      );
     }
   }, 100);
 }

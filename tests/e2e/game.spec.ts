@@ -163,3 +163,23 @@ test('unit guidance expands without hiding live statistics', async ({ page }) =>
   await help.locator('summary').click();
   await expect(help).not.toHaveAttribute('open');
 });
+
+test('강화 버튼은 평소 자기 정보를 보이고 마우스를 올리면 강화 미리보기를 툴팁으로 보인다', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const preview = (field: string) => page.locator(`[data-preview="${field}"]`).textContent();
+  for (const [selector, field, label] of [
+    ['[data-upgrade]', 'archer', /파워/],
+    ['[data-speed-upgrade]', 'archer', /공속/],
+    ['[data-archer-promote]', 'promotion', /승급/],
+    ['[data-mage-upgrade]', 'mage', /마법사 강화 Lv\d+ · \d+ G/],
+    ['[data-elemental-transform]', 'elemental', /엘리멘털 변신 · \d\/\d/],
+  ] as const) {
+    const button = page.locator(selector);
+    await expect(button).toContainText(label);
+    const expected = (await preview(field))!;
+    expect(expected.length).toBeGreaterThan(0);
+    await expect(button).toHaveAttribute('title', expected);
+  }
+});

@@ -1,5 +1,26 @@
 # 변경 내역
 
+## 2026-12-02 외형 무변경 성능 정리·지침 축소
+
+- 화면 갱신에서 같은 값을 다시 쓰던 버튼 문구·속성 쓰기를 생략해 DOM 변경 기록을 약 68%, 스타일·레이아웃 시간을 약 12% 줄였다. 화면·조작·규칙은 바뀌지 않는다.
+- 회귀 기준선(상태 해시 스냅샷, 전장 픽셀 비교, DOM 헬퍼 검증)과 `npm run check`를 추가했다. 성능 측정에 스크립트·스타일·레이아웃 시간을 기록한다.
+- 쓰지 않던 도트 UI 스타일·엠블럼 파일과 호출되지 않던 기사 저장 연결 함수를 삭제했다.
+- `AGENTS.md`를 코드 지도·읽기 범위·검증 중심으로 재구성하고 문서 중복을 줄였다. 근거는 [결정 기록](decisions/2026-12-02-zero-change-performance.md).
+
+## 2026-12-02 플레이어 이름·최고 웨이브 랭킹
+
+- 최초 공개 이름 등록, 상단 내 순위·최고 기록과 펼침 랭킹 목록을 추가했다.
+- 최고 클리어 기록을 강등과 분리해 저장하며 기존 저장은 현재 클리어 기록으로 이전한다.
+- Supabase 익명 인증·인증 ID 기반 기록 제출·Realtime 구독·연결 실패 재시도를 추가했다. SQL과 환경변수 예제를 제공하며 원격 서버 적용은 미실시다.
+- 동점 공동 순위·동명이인 허용 등 임시 정책과 검증 한계는 [랭킹 안내](RANKING.md) 참조.
+
+## 2026-12-02 웹 화면 투명도 조절
+
+- 게임 화면 전체에 즉시 적용되는 투명도 슬라이더와 백분율 표시를 추가했다. 조절 바는 선명하게 유지한다.
+- 기본 0%, 최대 80%를 임시 UI 범위로 적용하고 별도 로컬 설정으로 저장한다. 키보드 조절, 잘못된 저장값 복구, 저장 차단 환경을 처리한다.
+- 가로 모바일 전장 높이에 조절 바 높이를 반영했다. 전투 규칙과 진행 저장 형식은 변경하지 않았다.
+- 브라우저 창 자체를 투명하게 하는 기능은 아니다.
+
 ## 2026-12-01 엘리멘털 마법사·성능 최적화·궁수 아이콘 UI
 
 - 목적: 마법사 대량 배치 시 프레임 저하를 줄이고, 마법사 성장을 5속성 세트 변신으로 바꾸고, 궁수 버튼을 아이콘으로 정리했다.
@@ -145,3 +166,42 @@
 - 배속을 1·2·3배 순환으로 바꾸고, DOM 갱신을 100ms 간격으로 묶었다.
 - `npm run analyze`와 선택 실행 성능 e2e를 추가하고 [밸런스·성능 검증](BALANCE_PERFORMANCE.md)에 결과를 기록했다.
 - `GAME_DESIGN.md`를 현재 규칙만 담도록 정리하고 이전 본문은 [개정 이력](decisions/2026-12-01-rule-history.md)으로 옮겼다.
+
+## 2026-12-02 작업 검증 및 파일 목록
+
+- 검증: build·lint·format:check 통과. 단위 테스트 124개·브라우저 테스트 18개 통과. 선택 실행 성능 테스트 1개 제외. 데스크톱·세로/가로 모바일 배치 확인.
+- 기존 영향: 전투 수치 유지, 최고 기록 저장 추가(기존 저장 호환), 최초 이름 등록창 추가. Supabase 의존성 추가.
+- 제한: Phaser 포함 번들 500KB 경고 유지. 실제 Supabase SQL·RLS·사용자 간 실시간 갱신은 서버 연결 후 검증 필요.
+- 다음 단계: 서버 프로젝트 연결, 두 브라우저 갱신 검증, 임시 순위 정책 확정.
+- 아래는 이번 생성·수정 파일의 최종 줄 수다. 잠금 파일은 자동 생성 파일이다.
+
+| 파일                                                                                  | 줄 수 |
+| ------------------------------------------------------------------------------------- | ----- |
+| [.env.example](../.env.example)                                                       | 2     |
+| [.gitignore](../.gitignore)                                                           | 10    |
+| [README.md](../README.md)                                                             | 50    |
+| [docs/ARCHITECTURE.md](ARCHITECTURE.md)                                               | 73    |
+| [docs/CHANGELOG.md](CHANGELOG.md)                                                     | 200   |
+| [docs/GAME_DESIGN.md](GAME_DESIGN.md)                                                 | 82    |
+| [docs/RANKING.md](RANKING.md)                                                         | 29    |
+| [docs/ROADMAP.md](ROADMAP.md)                                                         | 24    |
+| [docs/UI_GUIDE.md](UI_GUIDE.md)                                                       | 45    |
+| [docs/decisions/2026-12-02-player-ranking.md](decisions/2026-12-02-player-ranking.md) | 7     |
+| [package-lock.json](../package-lock.json)                                             | 2816  |
+| [package.json](../package.json)                                                       | 38    |
+| [playwright.config.ts](../playwright.config.ts)                                       | 23    |
+| [src/game/state/GameState.ts](../src/game/state/GameState.ts)                         | 173   |
+| [src/game/state/initialState.ts](../src/game/state/initialState.ts)                   | 59    |
+| [src/game/state/progressCodec.ts](../src/game/state/progressCodec.ts)                 | 170   |
+| [src/game/systems/waveLifecycle.ts](../src/game/systems/waveLifecycle.ts)             | 45    |
+| [src/ranking/profile.ts](../src/ranking/profile.ts)                                   | 18    |
+| [src/ranking/service.ts](../src/ranking/service.ts)                                   | 52    |
+| [src/ui/GameInterface.ts](../src/ui/GameInterface.ts)                                 | 168   |
+| [src/ui/opacity-control.css](../src/ui/opacity-control.css)                           | 44    |
+| [src/ui/opacityControl.ts](../src/ui/opacityControl.ts)                               | 38    |
+| [src/ui/ranking.css](../src/ui/ranking.css)                                           | 63    |
+| [src/ui/ranking.ts](../src/ui/ranking.ts)                                             | 143   |
+| [supabase/ranking.sql](../supabase/ranking.sql)                                       | 55    |
+| [tests/e2e/opacity.spec.ts](../tests/e2e/opacity.spec.ts)                             | 34    |
+| [tests/e2e/ranking.spec.ts](../tests/e2e/ranking.spec.ts)                             | 17    |
+| [tests/unit/ranking.test.ts](../tests/unit/ranking.test.ts)                           | 37    |

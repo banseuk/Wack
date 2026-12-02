@@ -5,6 +5,7 @@ import { finishBattleReport } from './battleReport';
 
 export function completeWave(state: GameState, wave: number): void {
   state.clearedWave = wave;
+  state.highestClearedWave = Math.max(state.highestClearedWave, wave);
   const reward = waveCompletionReward(wave);
   finishBattleReport(state, 'victory', reward);
   state.gold += reward;

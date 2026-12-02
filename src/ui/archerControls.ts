@@ -1,3 +1,4 @@
+import { setAttr, setDisabled } from './domWrite';
 import { ARCHER_WALL_SLOTS, archerTierDamage } from '../data/balance';
 import { FUSION } from '../data/units';
 import type { GameWorld } from '../game/core/GameWorld';
@@ -15,20 +16,12 @@ export function formationSummary(tiers: readonly number[]): string {
     .join(' · ');
 }
 
-/** 승급 버튼 뱃지(진행 수 또는 다음 등급)와 툴팁. */
-export function promoteLabel(state: GameState): { badge: string; title: string } {
+/** 승급 버튼 뱃지: 승급 가능하면 다음 등급, 아니면 기본 궁수 진행 수. 툴팁은 battleInfo의 미리보기가 맡는다. */
+export function promoteBadge(state: GameState): string {
   const tier = archerPromotionTier(state);
-  if (tier !== null) {
-    return {
-      badge: `★${tier + 2}`,
-      title: `궁수 레벨 강화 · ★${tier + 1} 궁수 ${FUSION.archerCount}명을 소모해 ★${tier + 2} 강화궁수 1명으로 승급합니다.`,
-    };
-  }
+  if (tier !== null) return `★${tier + 2}`;
   const basic = state.archerTiers.filter((value) => value === 0).length;
-  return {
-    badge: `${basic}/${FUSION.archerCount}`,
-    title: `궁수 레벨 강화 · 같은 등급 궁수 ${FUSION.archerCount}명이 모이면 눌러서 상위 궁수 1명으로 승급합니다.`,
-  };
+  return `${basic}/${FUSION.archerCount}`;
 }
 
 /** 궁수 카테고리 아이콘 버튼 4개(뽑기·파워·속도·레벨 강화)와 궁수 카드 정보를 갱신한다. */
@@ -57,17 +50,14 @@ export function connectArcherControls(root: HTMLElement, world: GameWorld): void
     text('[data-speed-price]', `${speedPrice}G`);
     text('[data-damage-level]', `Lv${state.archerDamageLevel}`);
     text('[data-speed-level]', `Lv${state.archerSpeedLevel}`);
-    buy.title = `궁수 뽑기 · 1명 증원 · ${buyPrice}G`;
-    power.title = `궁수 파워 강화 · Lv${state.archerDamageLevel} → ${state.archerDamageLevel + 1} · ${powerPrice}G`;
-    speed.title = `궁수 속도 강화 · Lv${state.archerSpeedLevel} → ${state.archerSpeedLevel + 1} · ${speedPrice}G`;
-    buy.disabled = state.gold < buyPrice || paused;
-    power.disabled = state.gold < powerPrice || paused;
-    speed.disabled = state.gold < speedPrice || paused;
+    // 파워·공속·승급 버튼의 툴팁은 battleInfo가 강화 미리보기로 쓴다. 뽑기만 여기서 쓴다.
+    setAttr(buy, 'title', `궁수 뽑기 · 1명 증원 · ${buyPrice}G`);
+    setDisabled(buy, state.gold < buyPrice || paused);
+    setDisabled(power, state.gold < powerPrice || paused);
+    setDisabled(speed, state.gold < speedPrice || paused);
 
-    const { badge, title } = promoteLabel(state);
-    text('[data-promote-badge]', badge);
-    promote.title = title;
-    promote.disabled = archerPromotionTier(state) === null || paused;
+    text('[data-promote-badge]', promoteBadge(state));
+    setDisabled(promote, archerPromotionTier(state) === null || paused);
 
     text(
       '[data-archers]',

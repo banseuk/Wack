@@ -1,3 +1,4 @@
+import { setDisabled, setText } from './domWrite';
 import { BALANCE } from '../data/balance';
 import { elementalAttackDamage } from '../data/elemental';
 import { ELEMENTS, ELEMENT_IDS } from '../data/units';
@@ -50,23 +51,20 @@ export function connectMageControls(root: HTMLElement, world: GameWorld): void {
     const paused = state.phase === 'paused';
     const price = mageCost(state.magesSummoned);
     const batchPrice = mageBatchCost(state, 10);
-    buy.textContent = unlocked ? `랜덤 마법사 뽑기 · ${price} G` : '마법사 잠금 · 웨이브 6';
-    buyBatch.textContent = `마법사 10뽑기 · ${batchPrice} G`;
-    buy.disabled = !unlocked || state.gold < price || paused;
-    buyBatch.disabled = !unlocked || state.gold < batchPrice || paused;
+    setText(buy, unlocked ? `랜덤 마법사 뽑기 · ${price} G` : '마법사 잠금 · 웨이브 6');
+    setText(buyBatch, `마법사 10뽑기 · ${batchPrice} G`);
+    setDisabled(buy, !unlocked || state.gold < price || paused);
+    setDisabled(buyBatch, !unlocked || state.gold < batchPrice || paused);
 
     const level = state.mageDamageLevel + state.mageSkillLevel;
     const upgradePrice = mageUpgradeCost(level);
-    upgrade.textContent = `마법사 강화 Lv${level} · ${upgradePrice} G`;
-    upgrade.title =
-      '마법사 스킬 레벨 +1: 속성 스킬 피해·범위·얼음 둔화와 엘리멘털 평타·블랙홀 피해가 오릅니다.';
-    upgrade.disabled = !unlocked || state.gold < upgradePrice || paused;
+    setText(upgrade, `마법사 강화 Lv${level} · ${upgradePrice} G`);
+    // 강화·변신 버튼의 툴팁은 battleInfo가 강화 미리보기로 쓴다.
+    setDisabled(upgrade, !unlocked || state.gold < upgradePrice || paused);
 
     const { owned, total } = elementalSetProgress(state);
-    transform.textContent = `엘리멘털 변신 · ${owned}/${total}`;
-    transform.title =
-      '물·불·얼음·전기·땅 마법사를 1명씩 소모해 하늘의 엘리멘털 마법사 1명으로 변신합니다.';
-    transform.disabled = !canTransformElemental(state) || paused;
+    setText(transform, `엘리멘털 변신 · ${owned}/${total}`);
+    setDisabled(transform, !canTransformElemental(state) || paused);
 
     text('[data-mages]', `${state.mageCount}`);
     text('[data-elementals]', `${state.elementalMages.length}`);

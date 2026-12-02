@@ -117,6 +117,7 @@ export interface GameState {
   timeScale: 1 | 2 | 3;
   pausedFrom: 'idle' | 'wave';
   clearedWave: number;
+  highestClearedWave: number;
   activeWave: number | null;
   gold: number;
   castleHealth: number;
