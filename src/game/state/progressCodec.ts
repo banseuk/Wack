@@ -10,6 +10,7 @@ const counters = [
   'archersRecruited',
   'archerDamageLevel',
   'archerSpeedLevel',
+  'archerKnockbackLevel',
   'magesSummoned',
   'mageDamageLevel',
   'mageSkillLevel',

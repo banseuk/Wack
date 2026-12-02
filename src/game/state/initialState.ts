@@ -27,6 +27,7 @@ export function createInitialState(): GameState {
     ),
     archerDamageLevel: 0,
     archerSpeedLevel: 0,
+    archerKnockbackLevel: 0,
     mageCount: BALANCE.mage.initialCount,
     magesSummoned: 0,
     mageDamageLevel: 0,

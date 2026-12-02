@@ -56,6 +56,10 @@ export function speedUpgradeCost(level: number): number {
   return Math.floor(BALANCE.archer.speedUpgradeCost * BALANCE.archer.speedUpgradeGrowth ** level);
 }
 
+export function archerKnockbackUpgradeCost(): number {
+  return BALANCE.archer.knockbackUpgradeCost;
+}
+
 export function mageUpgradeCost(level: number): number {
   return Math.floor(BALANCE.mage.upgradeCost * BALANCE.mage.upgradeGrowth ** level);
 }
@@ -182,6 +186,27 @@ export function upgradeArcherSpeed(state: GameState): boolean {
   state.gold -= cost;
   state.archerSpeedLevel += 1;
   state.message = '궁수 공격 속도가 강화되었습니다.';
+  emitEvent(state, 'gold', BALANCE.castleX, BALANCE.groundY - 76, -cost);
+  return true;
+}
+
+export function upgradeArcherKnockback(state: GameState): boolean {
+  if (state.clearedWave < BALANCE.archer.knockbackUnlockWave) {
+    state.message = `궁수 넉백 강화는 ${BALANCE.archer.knockbackUnlockWave}웨이브 클리어 후 해금됩니다.`;
+    return false;
+  }
+  if (state.archerKnockbackLevel >= BALANCE.archer.knockbackMaxLevel) {
+    state.message = '궁수 넉백 강화가 최대 단계입니다.';
+    return false;
+  }
+  const cost = archerKnockbackUpgradeCost();
+  if (state.gold < cost) {
+    state.message = '골드가 부족합니다.';
+    return false;
+  }
+  state.gold -= cost;
+  state.archerKnockbackLevel += 1;
+  state.message = `궁수 넉백 강화 Lv${state.archerKnockbackLevel} · 적중 확률 ${Math.round(state.archerKnockbackLevel * BALANCE.archer.knockbackChancePerLevel * 100)}%`;
   emitEvent(state, 'gold', BALANCE.castleX, BALANCE.groundY - 76, -cost);
   return true;
 }

@@ -1,7 +1,13 @@
 import { guardianRange, mitigatedDamage } from '../../data/progression';
 import { guardianAttackDamage, regenerateGuardian } from './guardianGrowth';
 import { ARCHER_PIERCE, archerTierStats } from '../../data/units';
-import { BALANCE, archerBowPosition, archerPosition, archerTierDamage } from '../../data/balance';
+import {
+  BALANCE,
+  archerBowPosition,
+  archerKnockbackChance,
+  archerPosition,
+  archerTierDamage,
+} from '../../data/balance';
 import type { GameState, MonsterState, ProjectileState } from '../state/GameState';
 import { chooseTarget } from './targeting';
 import { emitEvent } from './events';
@@ -38,6 +44,7 @@ export function fireArcher(state: GameState, index: number, nextId: () => number
         damage,
         speed: BALANCE.archer.projectileSpeed,
         kind: 'arrow',
+        knockbackChance: archerKnockbackChance(state.archerKnockbackLevel),
         ...(stats.pierce > 0 ? { pierceLeft: stats.pierce, hitIds: [] } : {}),
         vx: Math.cos(angle) * BALANCE.archer.projectileSpeed,
         vy: Math.sin(angle) * BALANCE.archer.projectileSpeed,
@@ -81,10 +88,14 @@ export function updateGuardian(state: GameState, deltaMs: number): void {
   emitEvent(state, 'slam', BALANCE.guardian.blockX, BALANCE.groundY, damage);
 }
 
-export function moveProjectiles(state: GameState, deltaMs: number): void {
+export function moveProjectiles(
+  state: GameState,
+  deltaMs: number,
+  random: () => number = Math.random,
+): void {
   const survivors: ProjectileState[] = [];
   for (const projectile of state.projectiles) {
-    if (advanceProjectile(state, projectile, deltaMs)) survivors.push(projectile);
+    if (advanceProjectile(state, projectile, deltaMs, random)) survivors.push(projectile);
     else releaseProjectile(projectile);
   }
   state.projectiles = survivors;
@@ -95,6 +106,7 @@ function advanceProjectile(
   state: GameState,
   projectile: ProjectileState,
   deltaMs: number,
+  random: () => number,
 ): boolean {
   if (projectile.kind !== 'fireball') {
     if (projectile.vx === undefined || projectile.vy === undefined) {
@@ -106,7 +118,7 @@ function advanceProjectile(
     }
     const nextX = projectile.x + (projectile.vx * deltaMs) / 1000;
     const nextY = projectile.y + (projectile.vy * deltaMs) / 1000;
-    if (resolveArrowHits(state, projectile, nextX, nextY)) return false;
+    if (resolveArrowHits(state, projectile, nextX, nextY, random)) return false;
     projectile.x = nextX;
     projectile.y = nextY;
     return nextX >= 0 && nextX <= BALANCE.fieldWidth && nextY >= 0 && nextY <= BALANCE.fieldHeight;
@@ -143,6 +155,7 @@ function resolveArrowHits(
   projectile: ProjectileState,
   nextX: number,
   nextY: number,
+  random: () => number,
 ): boolean {
   for (;;) {
     const hit = firstArrowHit(
@@ -160,6 +173,20 @@ function resolveArrowHits(
       pierceDamage(projectile.damage, projectile.hitIds?.length ?? 0),
       'archer',
     );
+    if (
+      hit.health > 0 &&
+      (projectile.knockbackChance ?? 0) > 0 &&
+      random() < (projectile.knockbackChance ?? 0)
+    ) {
+      hit.knockbackMs = hit.isBoss
+        ? BALANCE.archer.knockbackMs * BALANCE.archer.knockbackBossMultiplier
+        : BALANCE.archer.knockbackMs;
+      hit.x = Math.min(
+        BALANCE.spawnX,
+        hit.x +
+          BALANCE.archer.knockback * (hit.isBoss ? BALANCE.archer.knockbackBossMultiplier : 1),
+      );
+    }
     if (!projectile.pierceLeft) {
       hit.stuckArrows = Math.min(3, (hit.stuckArrows ?? 0) + 1);
       return true;

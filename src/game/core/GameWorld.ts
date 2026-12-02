@@ -24,6 +24,7 @@ import {
   recruitGuardian,
   upgradeArcherDamage,
   upgradeArcherSpeed,
+  upgradeArcherKnockback,
   upgradeCastle,
   upgradeMage,
 } from '../systems/economy';
@@ -149,6 +150,7 @@ export class GameWorld {
   buyArcher = (): boolean => this.act(false, () => buyArcher(this.state));
   upgradeArcherDamage = (): boolean => this.act(false, () => upgradeArcherDamage(this.state));
   upgradeArcherSpeed = (): boolean => this.act(false, () => upgradeArcherSpeed(this.state));
+  upgradeArcherKnockback = (): boolean => this.act(false, () => upgradeArcherKnockback(this.state));
   /** '궁수 레벨 강화': 같은 등급 10명을 상위 궁수 1명으로 승급한다(무료, 1회). */
   promoteArchers = (): boolean => this.act(false, () => promoteArchers(this.state));
   buyMage = (): boolean => this.act(false, () => buyMage(this.state, this.random));
@@ -214,7 +216,7 @@ export class GameWorld {
     updateMagic(this.state, delta, this.getId);
     updateElementalMages(this.state, delta, this.getId);
     updateCrossbow(this.state, delta);
-    moveProjectiles(this.state, delta);
+    moveProjectiles(this.state, delta, this.random);
     updateGuardian(this.state, delta);
     const castleDestroyed = moveMonsters(this.state, delta);
     removeDefeatedMonsters(this.state);

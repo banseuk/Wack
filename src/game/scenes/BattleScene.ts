@@ -51,6 +51,7 @@ export class BattleScene extends Phaser.Scene {
   private mageShadows: Phaser.GameObjects.Image[] = [];
   private mageGlows: Phaser.GameObjects.Image[] = [];
   private mageCounts: Phaser.GameObjects.Text[] = [];
+  private battlefieldLabels: Phaser.GameObjects.Text[] = [];
   private sky!: Phaser.GameObjects.Graphics;
   private effects!: BattleEffects;
   private parapetLevel = -1;
@@ -128,6 +129,7 @@ export class BattleScene extends Phaser.Scene {
     this.drawArchers(state);
     this.drawMages(state);
     this.drawElementals(state);
+    this.drawBattlefieldLabels(state);
     this.drawActors(state);
     this.fx.clear();
     for (const projectile of state.projectiles) {
@@ -207,6 +209,36 @@ export class BattleScene extends Phaser.Scene {
     });
   }
 
+  /** 참고 이미지의 직업명 라벨을 전투 화면에도 축약해 표시한다. */
+  private drawBattlefieldLabels(state: GameState): void {
+    const labels = [
+      `ARCHER  ×${state.archerCount}`,
+      `MAGE  ×${state.mages.length}`,
+      `ELEMENTAL  ×${state.elementalMages.length}`,
+      `GUARDIAN  ${Math.ceil(state.guardianHealth)}/${Math.ceil(state.guardianMaxHealth)}`,
+    ];
+    const positions = [
+      { x: 118, y: 20 },
+      { x: 285, y: 20 },
+      { x: 480, y: 20 },
+      { x: 685, y: 20 },
+    ];
+    labels.forEach((value, index) => {
+      const label = (this.battlefieldLabels[index] ??= this.add
+        .text(0, 0, '', {
+          fontFamily: 'monospace',
+          fontSize: '10px',
+          color: index === 2 ? '#e7b3ff' : '#fff2d7',
+          stroke: '#18131e',
+          strokeThickness: 3,
+          fontStyle: 'bold',
+        })
+        .setOrigin(0.5, 0)
+        .setDepth(115));
+      label.setText(value).setPosition(positions[index]!.x, positions[index]!.y).setVisible(true);
+    });
+  }
+
   /** 엘리멘털 마법사: 궁수·성 위 하늘 라인에 떠서 다크 오라를 두른다. */
   private drawElementals(state: GameState): void {
     const unlocked = mageUnlocked(state);
@@ -217,10 +249,15 @@ export class BattleScene extends Phaser.Scene {
     for (let index = 0; index < visible; index += 1) {
       const { x, y } = elementalSkyPosition(index);
       const hover = Math.round(Math.sin(state.elapsedMs * 0.003 + index * 1.7) * 3);
-      drawDarkAura(this.sky, x, y - 22 + hover, state.elapsedMs, index);
+      const motion = state.elementalMages[index]?.attackMotionMs ?? 0;
+      const attacking = motion > 0;
+      const recoil = attacking ? Math.round(Math.sin((280 - motion) * 0.025) * 3) : 0;
+      drawDarkAura(this.sky, x + recoil, y - 22 + hover, state.elapsedMs, index, attacking);
       this.elementals[index]!.setTexture(ELEMENTAL_TEXTURE)
         .setOrigin(0.5, 1)
-        .setPosition(x, y + hover)
+        .setPosition(x + recoil, y + hover)
+        .setScale(attacking ? 1.08 : 1)
+        .setAngle(attacking ? -8 : 0)
         .setDepth(DEPTH.sky);
     }
   }

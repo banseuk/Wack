@@ -18,6 +18,7 @@ const actionBar = `
       <button class="icon-action archer-recruit" data-buy aria-label="궁수 뽑기">${actionIcon('bow')}<span class="action-label">증원</span><b class="plus-badge">+</b><span class="icon-price" data-buy-price></span></button>
       <button class="icon-action" data-upgrade aria-label="궁수 파워 강화">${actionIcon('fist')}<span class="action-label">파워</span><b class="icon-level" data-damage-level></b><span class="icon-price" data-upgrade-price></span></button>
       <button class="icon-action" data-speed-upgrade aria-label="궁수 속도 강화">${actionIcon('arrows')}<span class="action-label">공속</span><b class="icon-level" data-speed-level></b><span class="icon-price" data-speed-price></span></button>
+      <button class="icon-action" data-knockback-upgrade aria-label="궁수 넉백 강화">${actionIcon('shield')}<span class="action-label">넉백</span><b class="icon-level" data-knockback-level></b><span class="icon-price" data-knockback-price></span></button>
       <button class="icon-action" data-archer-promote aria-label="궁수 레벨 강화">${actionIcon('promote')}<span class="action-label">승급</span><b class="icon-level" data-promote-badge></b><span class="icon-price">승급</span></button>
     </div>
     <div class="action-group mage-actions"><small>✦ 마법사</small><button data-mage-buy></button><button data-mage-buy-batch></button><button data-mage-upgrade></button><button data-elemental-transform></button></div>

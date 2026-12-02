@@ -46,6 +46,13 @@ export const BALANCE = {
     speedUpgradeGrowth: 1.55,
     intervalMultiplierPerUpgrade: 0.88,
     minAttackIntervalMs: 300,
+    knockbackUnlockWave: 30,
+    knockbackUpgradeCost: 15000,
+    knockbackChancePerLevel: 0.1,
+    knockbackMaxLevel: 3,
+    knockback: 28,
+    knockbackMs: 240,
+    knockbackBossMultiplier: 0.35,
   },
   mage: {
     initialCount: 0,
@@ -185,6 +192,17 @@ export function archerTierDamage(tier: number, damageLevel: number): number {
   return (
     (config.baseDamage + damageLevel * config.damagePerUpgrade * stats.powerEfficiency) *
     stats.damageMultiplier
+  );
+}
+
+export function archerKnockbackChance(level: number): number {
+  return (
+    Math.round(
+      Math.min(
+        BALANCE.archer.knockbackMaxLevel * BALANCE.archer.knockbackChancePerLevel,
+        Math.max(0, level) * BALANCE.archer.knockbackChancePerLevel,
+      ) * 100,
+    ) / 100
   );
 }
 

@@ -1,9 +1,19 @@
 import { setAttr, setDisabled } from './domWrite';
-import { ARCHER_WALL_SLOTS, archerTierDamage } from '../data/balance';
+import {
+  ARCHER_WALL_SLOTS,
+  BALANCE,
+  archerKnockbackChance,
+  archerTierDamage,
+} from '../data/balance';
 import { FUSION } from '../data/units';
 import type { GameWorld } from '../game/core/GameWorld';
 import type { GameState } from '../game/state/GameState';
-import { archerCost, damageUpgradeCost, speedUpgradeCost } from '../game/systems/economy';
+import {
+  archerCost,
+  archerKnockbackUpgradeCost,
+  damageUpgradeCost,
+  speedUpgradeCost,
+} from '../game/systems/economy';
 import { archerPromotionTier } from '../game/systems/fusion';
 
 /** 등급별 인원을 '★1 ×298 · ★2 ×1'처럼 묶는다. 궁수 수에 상한이 없어 개별 나열은 하지 않는다. */
@@ -34,10 +44,12 @@ export function connectArcherControls(root: HTMLElement, world: GameWorld): void
   const buy = select<HTMLButtonElement>('[data-buy]');
   const power = select<HTMLButtonElement>('[data-upgrade]');
   const speed = select<HTMLButtonElement>('[data-speed-upgrade]');
+  const knockback = select<HTMLButtonElement>('[data-knockback-upgrade]');
   const promote = select<HTMLButtonElement>('[data-archer-promote]');
   buy.addEventListener('click', () => world.buyArcher());
   power.addEventListener('click', () => world.upgradeArcherDamage());
   speed.addEventListener('click', () => world.upgradeArcherSpeed());
+  knockback.addEventListener('click', () => world.upgradeArcherKnockback());
   promote.addEventListener('click', () => world.promoteArchers());
 
   world.subscribe((state) => {
@@ -45,16 +57,36 @@ export function connectArcherControls(root: HTMLElement, world: GameWorld): void
     const buyPrice = archerCost(state.archersRecruited);
     const powerPrice = damageUpgradeCost(state.archerDamageLevel);
     const speedPrice = speedUpgradeCost(state.archerSpeedLevel);
+    const knockbackPrice = archerKnockbackUpgradeCost();
     text('[data-buy-price]', `${buyPrice}G`);
     text('[data-upgrade-price]', `${powerPrice}G`);
     text('[data-speed-price]', `${speedPrice}G`);
+    text('[data-knockback-price]', `${knockbackPrice.toLocaleString('ko-KR')}G`);
     text('[data-damage-level]', `Lv${state.archerDamageLevel}`);
     text('[data-speed-level]', `Lv${state.archerSpeedLevel}`);
+    text(
+      '[data-knockback-level]',
+      `Lv${state.archerKnockbackLevel} · ${Math.round(archerKnockbackChance(state.archerKnockbackLevel) * 100)}%`,
+    );
     // 파워·공속·승급 버튼의 툴팁은 battleInfo가 강화 미리보기로 쓴다. 뽑기만 여기서 쓴다.
     setAttr(buy, 'title', `궁수 뽑기 · 1명 증원 · ${buyPrice}G`);
     setDisabled(buy, state.gold < buyPrice || paused);
     setDisabled(power, state.gold < powerPrice || paused);
     setDisabled(speed, state.gold < speedPrice || paused);
+    setAttr(
+      knockback,
+      'title',
+      state.clearedWave < BALANCE.archer.knockbackUnlockWave
+        ? `${BALANCE.archer.knockbackUnlockWave}웨이브 클리어 후 해금`
+        : `적중 시 넉백 확률 ${Math.round(archerKnockbackChance(state.archerKnockbackLevel) * 100)}% → ${Math.round(archerKnockbackChance(state.archerKnockbackLevel + 1) * 100)}%`,
+    );
+    setDisabled(
+      knockback,
+      state.clearedWave < BALANCE.archer.knockbackUnlockWave ||
+        state.archerKnockbackLevel >= BALANCE.archer.knockbackMaxLevel ||
+        state.gold < knockbackPrice ||
+        paused,
+    );
 
     text('[data-promote-badge]', promoteBadge(state));
     setDisabled(promote, archerPromotionTier(state) === null || paused);

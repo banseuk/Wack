@@ -31,6 +31,8 @@ export function updateElementalMages(state: GameState, delta: number, nextId: ()
   if (state.elementalMages.length === 0) return;
 
   state.elementalMages.forEach((unit, index) => {
+    if (unit.attackMotionMs !== undefined)
+      unit.attackMotionMs = Math.max(0, unit.attackMotionMs - delta);
     unit.attackTimerMs = Math.max(0, unit.attackTimerMs - delta);
     if (unit.attackTimerMs > 0) return;
     const from = elementalSkyPosition(index);
@@ -45,6 +47,7 @@ export function updateElementalMages(state: GameState, delta: number, nextId: ()
         ...targets.map((target) => ({ x: target.x, y: target.y - 18 })),
       ],
     });
+    unit.attackMotionMs = 280;
     unit.attackTimerMs = ELEMENTAL_MAGE.attackIntervalMs;
   });
 }

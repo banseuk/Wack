@@ -5,6 +5,7 @@ import {
   waveAirCount,
   waveMonsterCount,
   waveCompletionReward,
+  archerKnockbackChance,
 } from '../../data/balance';
 import { ELEMENTS, ELEMENT_IDS, FUSION, archerTierStats } from '../../data/units';
 import { elementalAttackDamage } from '../../data/elemental';
@@ -41,6 +42,12 @@ export function growthPreview(state: GameState): Record<string, string> {
   const hp = (level: number) => guardianMaxHealthAt(BALANCE.guardian.initialHealth, level);
   return {
     archer: `최고 등급 화살 피해 ${change(archerTierDamage(highest, state.archerDamageLevel), archerTierDamage(highest, state.archerDamageLevel + 1))} · 공속 강화 시 초당 공격 ${change(1000 / archerTierAttackInterval(highest, state.archerSpeedLevel), 1000 / archerTierAttackInterval(highest, state.archerSpeedLevel + 1))}`,
+    knockback:
+      state.clearedWave < BALANCE.archer.knockbackUnlockWave
+        ? `${BALANCE.archer.knockbackUnlockWave}웨이브 클리어 후 해금`
+        : state.archerKnockbackLevel >= BALANCE.archer.knockbackMaxLevel
+          ? `넉백 최대 강화 · 적중 확률 ${Math.round(archerKnockbackChance(state.archerKnockbackLevel) * 100)}%`
+          : `적중 시 넉백 확률 ${Math.round(archerKnockbackChance(state.archerKnockbackLevel) * 100)}% → ${Math.round(archerKnockbackChance(state.archerKnockbackLevel + 1) * 100)}% · ${BALANCE.archer.knockbackUpgradeCost.toLocaleString('ko-KR')}G`,
     promotion:
       tier === null
         ? '같은 등급 궁수 10명 필요'

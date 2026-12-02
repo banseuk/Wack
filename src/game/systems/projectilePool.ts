@@ -19,6 +19,7 @@ export function acquireProjectile(init: ProjectileState): ProjectileState {
   projectile.impactY = undefined;
   projectile.pierceLeft = undefined;
   projectile.hitIds = undefined;
+  projectile.knockbackChance = undefined;
   return Object.assign(projectile, init);
 }
 

@@ -5,6 +5,7 @@ import { type EffectSink } from './DarkEffects';
 import { EFFECT_LIMITS, ImpactBudget, PooledList, mergeNumbers } from './EffectPool';
 import { FloatingLabels } from './FloatingLabels';
 import { IMPACT, drawParticle, type Particle, type Shape } from './effectShapes';
+import { DARK } from './DarkEffects';
 
 type Graphics = Phaser.GameObjects.Graphics;
 interface Ring {
@@ -18,6 +19,7 @@ interface Ring {
 }
 interface Bolt {
   points: Phaser.Types.Math.Vector2Like[];
+  branches: Phaser.Types.Math.Vector2Like[][];
   life: number;
   color: number;
 }
@@ -47,7 +49,7 @@ export class BattleEffects implements EffectSink {
     EFFECT_LIMITS.rings,
   );
   private readonly bolts = new PooledList<Bolt>(
-    () => ({ points: [], life: 0, color: 0 }),
+    () => ({ points: [], branches: [], life: 0, color: 0 }),
     EFFECT_LIMITS.bolts,
   );
   private readonly impacts = new ImpactBudget();
@@ -264,6 +266,7 @@ export class BattleEffects implements EffectSink {
     const bolt = this.bolts.acquire();
     if (!bolt) return;
     bolt.points.length = 0;
+    bolt.branches.length = 0;
     points.forEach((point, index) => {
       bolt.points.push({
         x: point.x + (index === 0 || index === points.length - 1 ? 0 : (this.rand() - 0.5) * 10),
@@ -271,7 +274,18 @@ export class BattleEffects implements EffectSink {
       });
     });
     bolt.life = 240;
-    bolt.color = 0x9ef4ff;
+    bolt.color = DARK.glow;
+    for (let index = 1; index < bolt.points.length - 1; index += 1) {
+      const point = bolt.points[index]!;
+      const branch = [
+        point,
+        { x: point.x + (this.rand() - 0.5) * 30, y: point.y + (this.rand() - 0.5) * 24 },
+        { x: point.x + (this.rand() - 0.5) * 52, y: point.y + (this.rand() - 0.5) * 38 },
+      ];
+      bolt.branches.push(branch);
+    }
+    this.ring(points[0]!.x, points[0]!.y, DARK.magenta, 34, 0.55, 260);
+    this.ring(points[points.length - 1]!.x, points[points.length - 1]!.y, DARK.glow, 24, 0.8, 220);
   }
 
   update(deltaMs: number): void {
@@ -299,8 +313,16 @@ export class BattleEffects implements EffectSink {
     }
     for (const bolt of this.bolts.active) {
       const alpha = bolt.life / 260;
-      g.lineStyle(6, 0xc0a8ff, alpha * 0.4).strokePoints(bolt.points);
-      g.lineStyle(2, bolt.color, alpha).strokePoints(bolt.points);
+      if (bolt.color === DARK.glow) {
+        g.lineStyle(10, DARK.deep, alpha * 0.82).strokePoints(bolt.points);
+        g.lineStyle(5, DARK.violet, alpha * 0.72).strokePoints(bolt.points);
+        for (const branch of bolt.branches)
+          g.lineStyle(3, DARK.magenta, alpha * 0.74).strokePoints(branch);
+        g.lineStyle(2, DARK.glow, alpha).strokePoints(bolt.points);
+      } else {
+        g.lineStyle(6, 0xc0a8ff, alpha * 0.4).strokePoints(bolt.points);
+        g.lineStyle(2, bolt.color, alpha).strokePoints(bolt.points);
+      }
       const last = bolt.points[bolt.points.length - 1]!;
       g.fillStyle(0xffffff, alpha * 0.5).fillCircle(last.x, last.y, 16);
     }

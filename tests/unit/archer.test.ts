@@ -7,9 +7,10 @@ import {
   archerPosition,
   archerTierAttackInterval,
   archerTierDamage,
+  archerKnockbackChance,
 } from '../../src/data/balance';
 import { ARCHER_PIERCE, ELEMENT_IDS, archerTierStats, magePositions } from '../../src/data/units';
-import { speedUpgradeCost } from '../../src/game/systems/economy';
+import { archerKnockbackUpgradeCost, speedUpgradeCost } from '../../src/game/systems/economy';
 import { GameWorld } from '../../src/game/core/GameWorld';
 import { fireArcher, moveProjectiles, pierceDamage } from '../../src/game/systems/combat';
 import { promoteArchers } from '../../src/game/systems/fusion';
@@ -170,6 +171,57 @@ describe('archer upgrades and castle placement', () => {
   it('groups mages of the same element together', () => {
     const feet = magePositions([{ element: 'fire' }, { element: 'water' }, { element: 'fire' }]);
     expect(Math.abs(feet[0]!.x - feet[2]!.x)).toBeLessThan(Math.abs(feet[0]!.x - feet[1]!.x));
+  });
+
+  it('unlocks knockback after wave 30 and advances 10% per 15000G level', () => {
+    const world = new GameWorld(() => 0);
+    world.state.clearedWave = 29;
+    world.state.gold = archerKnockbackUpgradeCost();
+    expect(world.upgradeArcherKnockback()).toBe(false);
+    expect(world.state.archerKnockbackLevel).toBe(0);
+    world.state.clearedWave = 30;
+    expect(world.upgradeArcherKnockback()).toBe(true);
+    expect(archerKnockbackChance(world.state.archerKnockbackLevel)).toBe(0.1);
+    world.state.gold = archerKnockbackUpgradeCost() * 2;
+    expect(world.upgradeArcherKnockback()).toBe(true);
+    expect(world.upgradeArcherKnockback()).toBe(true);
+    expect(archerKnockbackChance(world.state.archerKnockbackLevel)).toBe(0.3);
+    expect(world.upgradeArcherKnockback()).toBe(false);
+  });
+
+  it('applies the archer knockback roll once when an arrow hits', () => {
+    const world = new GameWorld(() => 0);
+    world.state.archerKnockbackLevel = 1;
+    world.state.monsters = [
+      {
+        id: 1,
+        kind: 'ground',
+        x: 400,
+        y: BALANCE.groundY,
+        health: 1000,
+        maxHealth: 1000,
+        speed: 0,
+        damage: 0,
+        gold: 0,
+      },
+    ];
+    world.state.projectiles = [
+      {
+        id: 1,
+        kind: 'arrow',
+        x: 380,
+        y: BALANCE.groundY,
+        targetId: 1,
+        damage: 10,
+        speed: 420,
+        vx: 420,
+        vy: 0,
+        knockbackChance: 0.1,
+      },
+    ];
+    moveProjectiles(world.state, 100, () => 0);
+    expect(world.state.monsters[0]!.x).toBe(400 + BALANCE.archer.knockback);
+    expect(world.state.monsters[0]!.knockbackMs).toBe(BALANCE.archer.knockbackMs);
   });
 });
 

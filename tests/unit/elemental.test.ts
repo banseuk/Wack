@@ -112,6 +112,7 @@ describe('엘리멘털 즉발 연쇄 평타', () => {
     expect(world.state.monsters[10]!.health).toBe(100000);
     expect(world.state.projectiles).toHaveLength(0);
     expect(world.state.events.some((event) => event.type === 'chain')).toBe(true);
+    expect(world.state.elementalMages[0]!.attackMotionMs).toBe(280);
   });
 
   it('처치 골드는 +G 이벤트로만 알리고 하단 상태 문구는 바꾸지 않는다', () => {
