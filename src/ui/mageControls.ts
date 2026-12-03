@@ -59,6 +59,11 @@ export function connectMageControls(root: HTMLElement, world: GameWorld): void {
       buyBatch.querySelector<HTMLElement>('[data-action-text]')!,
       `마법사 10뽑기 · ${batchPrice} G`,
     );
+    setText(buy.querySelector<HTMLElement>('[data-price]')!, unlocked ? `${price}G` : '잠금');
+    setText(
+      buyBatch.querySelector<HTMLElement>('[data-price]')!,
+      unlocked ? `${batchPrice}G` : '잠금',
+    );
     setDisabled(buy, !unlocked || state.gold < price || paused);
     setDisabled(buyBatch, !unlocked || state.gold < batchPrice || paused);
 
@@ -68,6 +73,7 @@ export function connectMageControls(root: HTMLElement, world: GameWorld): void {
       upgrade.querySelector<HTMLElement>('[data-action-text]')!,
       `마법사 강화 Lv${level} · ${upgradePrice} G`,
     );
+    setText(upgrade.querySelector<HTMLElement>('[data-price]')!, `${upgradePrice}G`);
     // 강화·변신 버튼의 툴팁은 battleInfo가 강화 미리보기로 쓴다.
     setDisabled(upgrade, !unlocked || state.gold < upgradePrice || paused);
 
@@ -76,6 +82,7 @@ export function connectMageControls(root: HTMLElement, world: GameWorld): void {
       transform.querySelector<HTMLElement>('[data-action-text]')!,
       `엘리멘털 변신 · ${owned}/${total}`,
     );
+    setText(transform.querySelector<HTMLElement>('[data-price]')!, `${owned}/${total}`);
     setDisabled(transform, !canTransformElemental(state) || paused);
 
     text('[data-mages]', `${state.mageCount}`);

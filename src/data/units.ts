@@ -20,9 +20,9 @@ export const STORM_ARCHER = {
   /** 낮은 FPS로 한 틱이 길어져도 발사가 밀리지 않도록 틱당 따라잡는 최대 발수. */
   maxShotsPerStep: 4,
   /** 첫 대상을 포함해 화살 1발이 피해를 주는 최대 몬스터 수. */
-  maxTargets: 10,
-  /** 관통할 때마다 직전 피해에 곱한다(8% 감소). */
-  pierceFalloff: 0.92,
+  maxTargets: 7,
+  /** 관통할 때마다 직전 피해에 곱한다(1명당 10% 감소). */
+  pierceFalloff: 0.9,
   projectileSpeed: 900,
   hitRadius: 15,
   /** 관통 수가 가장 많은 직선을 고를 때 검토하는 대상 주변 몬스터 수와 반경(px). */
@@ -64,7 +64,7 @@ export const ARCHER_TIERS: readonly ArcherTierStats[] = [
     speedEfficiency: 1.4,
   },
   {
-    // ★3: 화살 1발당 ★2 화살의 6.4배 피해(8 / 1.25). 초당 10발 × 10명 관통.
+    // ★3: 화살 1발당 ★2 화살의 6.4배 피해(8 / 1.25). 초당 10발 × 7명 관통.
     projectileCount: 1,
     damageMultiplier: 8,
     intervalMultiplier: 1,

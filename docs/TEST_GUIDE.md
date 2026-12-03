@@ -40,6 +40,6 @@ WSL에서는 저장소의 Linux Node를 먼저 PATH에 넣는다: `export PATH=$
 
 테스트가 실패하면 실패 원인을 기록하고 기능 완료로 표시하지 않는다. 성능 최적화는 [밸런스·성능 검증](BALANCE_PERFORMANCE.md)의 방법으로 측정한 뒤 진행한다.
 
-3차 궁수 검증: `stormArcher.test.ts`(공속 MAX, 합성 조건·소모, 연속 발사 FPS 독립, 직선 비행, 10명 관통·8% 감쇠·방어력 순서, 중복·사망 제외, 저장), `stormArcher.spec.ts`(MAX 표시·합성 버튼 안내·합성 후 사격).
+3차 궁수 검증: `stormArcher.test.ts`(공속 MAX, 합성 조건·소모, 연속 발사 FPS 독립, 직선 비행, 7명 관통·10% 감쇠·방어력 순서, 중복·사망 제외, 저장), `stormArcher.spec.ts`(MAX 표시·합성 버튼 안내·합성 후 사격).
 
 캠페인 검증: `campaign.test.ts`, `campaign.spec.ts`. 후반 실제 구매 편성은 `node scripts/campaign-analysis.mjs`(전체 웨이브), `node scripts/campaign-analysis.mjs --boss`(보스 단독)로 재현한다. 테스트 전용 상태 구성은 일반 배포에 포함하지 않는다.

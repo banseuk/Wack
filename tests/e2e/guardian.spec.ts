@@ -26,7 +26,9 @@ test('기사 1회 뽑기·강화·웨이브 퇴장과 저장 복구', async ({ p
     window.__world.state.guardianHealth = 0;
     window.__world.update(100);
   });
-  await expect(page.locator('[data-recruit]')).toHaveText('기사 퇴장 · 종료 후 부활');
+  await expect(page.locator('[data-recruit] [data-action-text]')).toHaveText(
+    '기사 퇴장 · 종료 후 부활',
+  );
   await expect(page.locator('[data-guardian]')).toHaveText('0/1260');
   await page.evaluate(() => {
     window.__world.state.monsters = [];

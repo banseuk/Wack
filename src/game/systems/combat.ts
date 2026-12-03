@@ -207,7 +207,7 @@ function resolveArrowHits(
 }
 
 /**
- * 관통 순번(0=첫 대상)마다 직전 피해에 falloff를 곱한다(★2 50%, ★3 92%).
+ * 관통 순번(0=첫 대상)마다 직전 피해에 falloff를 곱한다(★2 50%, ★3 90%).
  * 하한은 ARCHER_PIERCE.minDamage이며 방어력은 이후 damageMonster가 적용한다.
  */
 export function pierceDamage(

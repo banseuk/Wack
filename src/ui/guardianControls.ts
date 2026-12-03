@@ -29,6 +29,10 @@ export function connectGuardianControls(root: HTMLElement, world: GameWorld): vo
           ? `기사 1회 뽑기 · ${BALANCE.guardian.recruitCost} G`
           : `기사 잠금 · ${PROGRESSION.guardianWave}웨이브 클리어`,
     );
+    setText(
+      recruit.querySelector<HTMLElement>('[data-price]')!,
+      state.guardianSummoned ? '1/1' : `${BALANCE.guardian.recruitCost}G`,
+    );
     setDisabled(
       recruit,
       state.guardianSummoned ||
@@ -46,6 +50,7 @@ export function connectGuardianControls(root: HTMLElement, world: GameWorld): vo
         button.querySelector<HTMLElement>('[data-action-text]')!,
         `${labels[kind]} Lv${level}/${PROGRESSION.guardianMaxLevels[kind] + 1} · ${maxed ? '최대' : cost + ' G'}`,
       );
+      setText(button.querySelector<HTMLElement>('[data-price]')!, maxed ? 'MAX' : `${cost}G`);
       setDisabled(
         button,
         !state.guardianSummoned || state.phase === 'paused' || maxed || state.gold < cost,

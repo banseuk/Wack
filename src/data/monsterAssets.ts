@@ -36,6 +36,50 @@ export const MONSTER_ASSETS: Record<MonsterSpecies, { portrait: string; battle: 
   },
 };
 
+/**
+ * 전투용 걷기·날갯짓 스프라이트 시트. 가로 한 줄 정사각형 프레임, 성(왼쪽)을 바라보고
+ * 지상은 발이 프레임 하단 중앙, 공중은 몸통이 프레임 중앙에 오도록 정렬돼 있다.
+ * 등록되지 않은 종족(늑대)은 초상화 1장을 쓴다.
+ * 지상은 strideLength(한 주기에 이동하는 전장 px)로 발 미끄러짐을 맞추고,
+ * 공중은 멈춰 있어도 날개를 쳐야 하므로 cycleMs(한 주기 시간)를 쓴다.
+ */
+export type MonsterWalkSheet = {
+  path: string;
+  frameSize: number;
+  frames: number;
+} & ({ strideLength: number } | { cycleMs: number });
+
+const walkSheet = (
+  species: MonsterSpecies,
+  timing: { strideLength: number } | { cycleMs: number },
+) => ({
+  path: `/assets/monsters/${species}/walk.png`,
+  frameSize: 192,
+  frames: 6,
+  ...timing,
+});
+
+export const MONSTER_WALK_SHEETS: Partial<Record<MonsterSpecies, MonsterWalkSheet>> = {
+  goblin: walkSheet('goblin', { strideLength: 30 }),
+  orc: walkSheet('orc', { strideLength: 40 }),
+  troll: walkSheet('troll', { strideLength: 48 }),
+  knight: walkSheet('knight', { strideLength: 40 }),
+  demon: walkSheet('demon', { strideLength: 50 }),
+  bat: walkSheet('bat', { cycleMs: 360 }),
+  wyvern: walkSheet('wyvern', { cycleMs: 720 }),
+};
+
+export const MONSTER_WALK_TEXTURE_KEYS: Record<MonsterSpecies, string> = {
+  goblin: 'monster-goblin-walk',
+  orc: 'monster-orc-walk',
+  wolf: 'monster-wolf-walk',
+  troll: 'monster-troll-walk',
+  knight: 'monster-knight-walk',
+  demon: 'monster-demon-walk',
+  bat: 'monster-bat-walk',
+  wyvern: 'monster-wyvern-walk',
+};
+
 export const MONSTER_TEXTURE_KEYS: Record<MonsterSpecies, string> = {
   goblin: 'monster-goblin',
   orc: 'monster-orc',
@@ -65,10 +109,10 @@ export interface MonsterRenderConfig {
  */
 export const MONSTER_RENDER_CONFIG: Record<MonsterSpecies, MonsterRenderConfig> = {
   goblin: {
-    displaySize: 34,
+    displaySize: 40,
     anchor: { x: 0.5, y: 1 },
-    healthBarOffset: 40,
-    impactOffset: { x: 0, y: -18 },
+    healthBarOffset: 42,
+    impactOffset: { x: 0, y: -20 },
     shadowWidth: 34,
   },
   orc: {

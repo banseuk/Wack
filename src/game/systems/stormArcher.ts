@@ -57,7 +57,7 @@ export function stormAimPoint(monsters: readonly MonsterState[], bow: Point, tar
   return best;
 }
 
-/** 3차 궁수 화살 1발: 중력·유도 없이 겨눈 방향으로 일정 속도로 날아가며 최대 10명을 관통한다. */
+/** 3차 궁수 화살 1발: 중력·유도 없이 겨눈 방향으로 일정 속도로 날아가며 최대 STORM_ARCHER.maxTargets명(7명)을 관통한다. */
 export function fireStormArrow(state: GameState, index: number, nextId: () => number): boolean {
   const bow = archerBowPosition(index);
   const target = chooseTarget(

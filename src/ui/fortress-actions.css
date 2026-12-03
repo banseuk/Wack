@@ -112,3 +112,7 @@ summary:focus-visible {
   border-color: #6fd2ff99;
   box-shadow: 0 0 10px #6fd2ff40;
 }
+/* 마법사·방어 버튼은 넓은 화면에서 라벨에 가격이 들어 있다. 가격 칸은 압축 라벨 화면에서만 보인다. */
+.action-group .icon-action [data-price] {
+  display: none;
+}

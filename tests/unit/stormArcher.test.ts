@@ -209,7 +209,7 @@ describe('★3 연속 난사와 직선 관통 화살', () => {
     expect(world.state.projectiles).toHaveLength(0);
   });
 
-  it('최대 10명을 관통하며 관통마다 직전 피해의 8%를 줄이고, 방어력은 그 뒤에 적용한다', () => {
+  it('최대 7명을 관통하며 관통마다 직전 피해의 10%를 줄이고, 방어력은 그 뒤에 적용한다', () => {
     const world = new GameWorld();
     world.state.monsters = Array.from({ length: 12 }, (_, index) =>
       enemy(10 + index, 360 + index * 12, index === 1 ? { armor: 100 } : {}),
@@ -218,10 +218,12 @@ describe('★3 연속 난사와 직선 관통 화살', () => {
     // 한 틱에 90px씩 이동하므로 몬스터 사이(12px)를 건너뛰어도 판정이 누락되지 않아야 한다.
     for (let i = 0; i < 10; i += 1) moveProjectiles(world.state, 100);
     const taken = world.state.monsters.map((monster) => monster.maxHealth - monster.health);
-    const expected = Array.from({ length: 10 }, (_, index) => 1000 * 0.92 ** index);
+    const max = STORM_ARCHER.maxTargets;
+    expect(max).toBe(7);
+    const expected = Array.from({ length: max }, (_, index) => 1000 * 0.9 ** index);
     expected[1] = (expected[1]! * 100) / 200;
-    taken.slice(0, 10).forEach((value, index) => expect(value).toBeCloseTo(expected[index]!, 6));
-    expect(taken.slice(10)).toEqual([0, 0]);
+    taken.slice(0, max).forEach((value, index) => expect(value).toBeCloseTo(expected[index]!, 6));
+    expect(taken.slice(max)).toEqual(Array(12 - max).fill(0));
     expect(world.state.projectiles).toHaveLength(0);
   });
 
@@ -262,7 +264,7 @@ describe('★3 화살 넉백', () => {
     world.state.archerTiers = [ARCHER_MAX_TIER];
     world.state.monsters = [enemy(1, 600)];
     fireStormArrow(world.state, 0, () => 1);
-    expect(world.state.projectiles[0]!.knockbackChance).toBe(0.1);
+    expect(world.state.projectiles[0]!.knockbackChance).toBe(0.02);
 
     world.state.monsters = Array.from({ length: 3 }, (_, index) =>
       enemy(10 + index, 400 + index * 40),

@@ -244,7 +244,11 @@ export function createInterface(root: HTMLElement, world: GameWorld, sound: Soun
       `${archerAttacksPerSecond(state.archerSpeedLevel).toFixed(2)}/초 · ${archerSpeedMaxed(state.archerSpeedLevel) ? 'MAX' : `Lv${state.archerSpeedLevel}`}`,
     );
     const castleCost = castleUpgradeCost(state.castleLevel);
-    setText(castleUpgrade, `성 강화 · ${castleCost} G`);
+    setText(
+      required<HTMLElement>(castleUpgrade, '[data-action-text]'),
+      `성 강화 · ${castleCost} G`,
+    );
+    setText(required<HTMLElement>(castleUpgrade, '[data-price]'), `${castleCost}G`);
     setDisabled(castleUpgrade, state.gold < castleCost || state.phase === 'paused');
     setDisabled(mode, state.phase === 'paused');
     mode.value = state.targetMode;

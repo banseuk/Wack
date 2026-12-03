@@ -402,4 +402,11 @@
     content: attr(data-compact-label);
     font-size: clamp(8px, 1.2vw, 10px);
   }
+
+  .action-group .icon-action [data-price] {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+  }
 }

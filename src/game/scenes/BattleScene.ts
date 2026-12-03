@@ -42,7 +42,10 @@ import {
   MONSTER_ASSETS,
   MONSTER_RENDER_CONFIG,
   MONSTER_TEXTURE_KEYS,
+  MONSTER_WALK_SHEETS,
+  MONSTER_WALK_TEXTURE_KEYS,
 } from '../../data/monsterAssets';
+import { monsterWalkFrame } from './monsterWalk';
 import type { MonsterSpecies } from '../../data/monsters';
 
 // Depth layers: background < rampart rows < mages < monsters < sky elementals < effects.
@@ -110,6 +113,12 @@ export class BattleScene extends Phaser.Scene {
     }
     for (const species of Object.keys(MONSTER_TEXTURE_KEYS) as MonsterSpecies[]) {
       this.load.image(MONSTER_TEXTURE_KEYS[species], MONSTER_ASSETS[species].battle);
+      const walk = MONSTER_WALK_SHEETS[species];
+      if (walk)
+        this.load.spritesheet(MONSTER_WALK_TEXTURE_KEYS[species], walk.path, {
+          frameWidth: walk.frameSize,
+          frameHeight: walk.frameSize,
+        });
     }
   }
 
@@ -375,7 +384,8 @@ export class BattleScene extends Phaser.Scene {
     for (const monster of [...state.monsters].sort((a, b) => a.y - b.y || a.id - b.id)) {
       const species = monster.species ?? (monster.kind === 'air' ? 'bat' : 'goblin');
       const render = MONSTER_RENDER_CONFIG[species];
-      const key = MONSTER_TEXTURE_KEYS[species];
+      const walk = MONSTER_WALK_SHEETS[species];
+      const key = walk ? MONSTER_WALK_TEXTURE_KEYS[species] : MONSTER_TEXTURE_KEYS[species];
       let image = this.monsterImages.get(monster.id);
       if (!image) {
         image = this.add.image(0, 0, key).setOrigin(0.5, 1);
@@ -385,7 +395,10 @@ export class BattleScene extends Phaser.Scene {
       const dash = monster.dashRemainingMs ? -2 : 0;
       const hit = (monster.hitFlashMs ?? 0) > 0;
       image
-        .setTexture(key)
+        .setTexture(
+          key,
+          walk ? monsterWalkFrame(walk, monster.x, monster.id, state.elapsedMs) : undefined,
+        )
         .setVisible(monster.health > 0 || Boolean(monster.deathMs))
         .setOrigin(render.anchor.x, render.anchor.y)
         .setPosition(monster.x, monster.y + bob + dash)

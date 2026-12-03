@@ -188,7 +188,7 @@ describe('archer upgrades and castle placement', () => {
     expect(Math.abs(feet[0]!.x - feet[2]!.x)).toBeLessThan(Math.abs(feet[0]!.x - feet[1]!.x));
   });
 
-  it('unlocks knockback after wave 30 and advances 10% per 15000G level', () => {
+  it('unlocks knockback after wave 30 and advances 2% per 15000G level up to 10%', () => {
     const world = new GameWorld(() => 0);
     world.state.clearedWave = 29;
     world.state.gold = archerKnockbackUpgradeCost();
@@ -196,11 +196,12 @@ describe('archer upgrades and castle placement', () => {
     expect(world.state.archerKnockbackLevel).toBe(0);
     world.state.clearedWave = 30;
     expect(world.upgradeArcherKnockback()).toBe(true);
-    expect(archerKnockbackChance(world.state.archerKnockbackLevel)).toBe(0.1);
-    world.state.gold = archerKnockbackUpgradeCost() * 2;
-    expect(world.upgradeArcherKnockback()).toBe(true);
-    expect(world.upgradeArcherKnockback()).toBe(true);
-    expect(archerKnockbackChance(world.state.archerKnockbackLevel)).toBe(0.3);
+    expect(archerKnockbackChance(world.state.archerKnockbackLevel)).toBe(0.02);
+    world.state.gold = archerKnockbackUpgradeCost() * 5;
+    for (const chance of [0.04, 0.06, 0.08, 0.1]) {
+      expect(world.upgradeArcherKnockback()).toBe(true);
+      expect(archerKnockbackChance(world.state.archerKnockbackLevel)).toBe(chance);
+    }
     expect(world.upgradeArcherKnockback()).toBe(false);
   });
 
