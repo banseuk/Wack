@@ -35,6 +35,12 @@ import { drawDarkAura } from './DarkEffects';
 import { ELEMENTAL_MAGE, elementalSkyPosition } from '../../data/elemental';
 import { drawLandscape } from './Landscape';
 import { drawMonster } from './MonsterArt';
+import {
+  MONSTER_ASSETS,
+  MONSTER_RENDER_SCALE,
+  MONSTER_TEXTURE_KEYS,
+} from '../../data/monsterAssets';
+import type { MonsterSpecies } from '../../data/monsters';
 
 // Depth layers: background < rampart rows < mages < monsters < sky elementals < effects.
 const DEPTH = { rampart: 10, mage: 40, actors: 60, sky: 70, effects: 80 } as const;
@@ -46,6 +52,7 @@ export class BattleScene extends Phaser.Scene {
   private parapets: Phaser.GameObjects.Graphics[] = [];
   private markers!: Phaser.GameObjects.Graphics;
   private actors!: Phaser.GameObjects.Graphics;
+  private monsterImages = new Map<number, Phaser.GameObjects.Image>();
   private fx!: Phaser.GameObjects.Graphics;
   private archers: Phaser.GameObjects.Image[] = [];
   private guardianImage!: Phaser.GameObjects.Image;
@@ -94,6 +101,9 @@ export class BattleScene extends Phaser.Scene {
         `/assets/heroes/generated/mage-${element}-strip.png`,
         { frameWidth: 887, frameHeight: 887 },
       );
+    }
+    for (const species of Object.keys(MONSTER_TEXTURE_KEYS) as MonsterSpecies[]) {
+      this.load.image(MONSTER_TEXTURE_KEYS[species], MONSTER_ASSETS[species].battle);
     }
   }
 
@@ -326,7 +336,30 @@ export class BattleScene extends Phaser.Scene {
       );
     }
     for (const monster of [...state.monsters].sort((a, b) => a.y - b.y || a.id - b.id)) {
-      drawMonster(g, monster, state.elapsedMs);
+      const species = monster.species ?? (monster.kind === 'air' ? 'bat' : 'goblin');
+      const key = MONSTER_TEXTURE_KEYS[species];
+      let image = this.monsterImages.get(monster.id);
+      if (!image) {
+        image = this.add.image(0, 0, key).setOrigin(0.5, 1);
+        this.monsterImages.set(monster.id, image);
+      }
+      const bob = monster.kind === 'air' ? Math.sin(state.elapsedMs * 0.01 + monster.id) * 3 : 0;
+      const dash = monster.dashRemainingMs ? -2 : 0;
+      const hit = (monster.hitFlashMs ?? 0) > 0;
+      image
+        .setTexture(key)
+        .setVisible(monster.health > 0 || Boolean(monster.deathMs))
+        .setPosition(monster.x, monster.y + bob + dash)
+        .setScale(MONSTER_RENDER_SCALE[species] * (monster.isBoss ? 1.18 : 1))
+        .setAlpha(monster.deathMs ? Math.max(0, monster.deathMs / 420) : 1)
+        .setTint(hit ? 0xffffff : 0xffffff)
+        .setDepth(DEPTH.actors + monster.y * 0.01 + 1);
+      // 체력바·상태 연출·보스 연출은 기존 공통 렌더링을 재사용한다.
+      drawMonster(g, monster, state.elapsedMs, false);
+    }
+    const activeIds = new Set(state.monsters.map((monster) => monster.id));
+    for (const [id, image] of this.monsterImages) {
+      if (!activeIds.has(id)) image.setVisible(false);
     }
   }
 

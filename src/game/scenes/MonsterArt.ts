@@ -159,7 +159,12 @@ const BAR_OFFSET: Record<MonsterSpecies, number> = {
   wyvern: 40,
 };
 
-export function drawMonster(g: Graphics, monster: MonsterState, time: number): void {
+export function drawMonster(
+  g: Graphics,
+  monster: MonsterState,
+  time: number,
+  drawBody = true,
+): void {
   const species = monster.species ?? (monster.kind === 'air' ? 'bat' : 'goblin');
   const air = monster.kind === 'air';
   const x = Math.round(monster.x);
@@ -196,7 +201,7 @@ export function drawMonster(g: Graphics, monster: MonsterState, time: number): v
   );
   const tier = monster.tier ?? 0;
   tierTint = tier > 0 ? TIER_TINTS[(tier - 1) % TIER_TINTS.length]! : -1;
-  SPECIES_ART[species](g, x, y, step);
+  if (drawBody) SPECIES_ART[species](g, x, y, step);
   tierTint = -1;
   if (species === 'wolf' && monster.warningMs) {
     // 0.6초 예고는 몸체 전체보다 눈·등선을 황금색으로 띄워 돌진 직전임을 알린다.

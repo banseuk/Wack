@@ -288,7 +288,7 @@
 @media (max-width: 900px) and (orientation: landscape) {
   .game-card {
     --mobile-hud-height: clamp(30px, 8.2dvh, 38px);
-    --mobile-action-height: clamp(76px, 23.6dvh, 92px);
+    --mobile-action-height: clamp(58px, 18dvh, 78px);
     grid-template-rows: var(--mobile-hud-height) minmax(0, 1fr) var(--mobile-action-height);
   }
 
@@ -316,7 +316,51 @@
   }
 
   .battle-footer {
+    z-index: 6;
+    right: 6px;
     bottom: var(--mobile-action-height);
+    min-height: clamp(34px, 10dvh, 54px);
+    padding: clamp(3px, 1dvh, 6px);
+    gap: clamp(4px, 1vw, 8px);
+    border: 1px solid #b59a6644;
+    border-radius: 5px;
+    background: #111923e8;
+  }
+
+  .battle-footer .primary,
+  .battle-footer .icon-button {
+    min-width: 0;
+    min-height: clamp(28px, 8dvh, 38px);
+    padding: 2px clamp(5px, 0.9vw, 8px);
+    font-size: clamp(8px, 1.2vw, 10px);
+    white-space: nowrap;
+  }
+
+  .battle-footer .primary {
+    width: clamp(52px, 8vw, 64px);
+  }
+
+  .battle-footer .primary span {
+    display: none;
+  }
+
+  .battle-footer .icon-button {
+    width: clamp(52px, 8vw, 64px);
+    font-size: 0;
+  }
+
+  .battle-footer .icon-button::after {
+    content: '자동';
+    font-size: clamp(8px, 1.2vw, 10px);
+  }
+
+  .battle-footer .primary {
+    font-size: 0;
+  }
+
+  .battle-footer .primary::before {
+    content: '시작';
+    font-size: clamp(8px, 1.2vw, 10px);
   }
 
   .action-bar {
@@ -327,6 +371,29 @@
 
   .action-group button,
   .action-group .icon-action {
-    min-height: clamp(38px, 11.3dvh, 44px);
+    min-height: clamp(30px, 10dvh, 40px);
+  }
+
+  .action-group button {
+    padding: clamp(3px, 1dvh, 4px) clamp(4px, 1.2vw, 6px);
+    font-size: clamp(8px, 1.4vw, 10px);
+  }
+
+  .action-group .icon-action {
+    width: clamp(38px, 5.7vw, 48px);
+    min-width: clamp(38px, 5.7vw, 48px);
+  }
+
+  .action-group .icon-action .action-label {
+    overflow: hidden;
+    max-width: 100%;
+    font-size: 0;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .action-group .icon-action .action-label::after {
+    content: attr(data-compact-label);
+    font-size: clamp(8px, 1.2vw, 10px);
   }
 }

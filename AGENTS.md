@@ -38,6 +38,7 @@
 
 - WSL에서는 저장소의 Linux Node를 쓴다: `export PATH=$PWD/.tools/node-v24.22.3-linux-x64/bin:$PATH` (PATH의 Windows npm은 실패한다).
 - 수정 중에는 관련 테스트만 실행한다: `npx vitest run tests/unit/<파일>`, `npx playwright test tests/e2e/<파일>`.
+- 브라우저 테스트는 저장소의 로컬 검증 서버(`npm run dev:e2e`, `playwright.config.ts`의 `http://127.0.0.1:4188`)를 사용한다. 서버 기동이 필요한 화면 검증은 이 서버를 기준으로 실행하고, 다른 개발 서버 명령이나 임의 포트로 반복 시도하지 않는다.
 - 완료 시 `npm run check`(build·test·lint·format:check)를 한 번 실행한다. 사용자 흐름·화면 변경은 해당 e2e를 실행한다. 통과 후 관련 변경이 없으면 반복하지 않는다. 성공은 요약만, 실패는 관련 로그만 본다.
 - 규칙 변경에는 단위 테스트를 추가한다. 회귀 기준선(`determinism.test.ts`, `visual.spec.ts`)은 규칙·화면을 의도적으로 바꿨을 때만 갱신하고 보고에 적는다.
 - 문서만 수정했다면 내용·링크·형식을 확인하고 코드 검증을 생략한 이유를 보고한다.

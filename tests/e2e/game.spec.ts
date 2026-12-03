@@ -56,6 +56,35 @@ test('shows active battlefield portraits and wave damage in the roster', async (
   await expect(roster.locator('[data-roster-role="guardian"]')).toContainText('19 피해');
 });
 
+test('opens damage details on demand in landscape and keeps battle controls compact', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 568, height: 320 });
+  await page.goto('/');
+  const damageToggle = page.locator('[data-roster-open]');
+  await expect(damageToggle).toBeVisible();
+  await expect(page.locator('[data-battle-roster]')).toBeHidden();
+  await expect(page.getByRole('button', { name: /자동 도전/ })).toHaveJSProperty('offsetWidth', 52);
+  await expect(page.getByRole('button', { name: /웨이브 시작/ })).toHaveJSProperty(
+    'offsetWidth',
+    52,
+  );
+  await damageToggle.click();
+  await expect(page.locator('[data-battle-roster]')).toBeVisible();
+  await expect(damageToggle).toHaveAttribute('aria-expanded', 'true');
+});
+
+test('dismisses the initial portrait orientation notice after a user gesture', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const notice = page.locator('[data-orientation-overlay]');
+  await expect(notice).toBeVisible();
+  await notice.click({ position: { x: 10, y: 10 } });
+  await expect(notice).toBeHidden();
+  await page.reload();
+  await expect(notice).toBeHidden();
+});
+
 test('can buy an archer and cycle game speed', async ({ page }) => {
   await page.goto('/');
   const buy = page.getByRole('button', { name: '궁수 뽑기' });

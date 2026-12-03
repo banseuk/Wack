@@ -12,6 +12,8 @@ import { connectBattleInfo } from './battleInfo';
 import { connectOpacityControl } from './opacityControl';
 import { connectRanking } from './ranking';
 
+const ORIENTATION_NOTICE_DISMISSED_KEY = 'castle-defense.orientation-notice-dismissed';
+
 function required<T extends Element>(root: Element, selector: string): T {
   const element = root.querySelector<T>(selector);
   if (!element) throw new Error(`Missing UI element: ${selector}`);
@@ -22,20 +24,28 @@ export function createInterface(root: HTMLElement, world: GameWorld, sound: Soun
   root.innerHTML = INTERFACE_MARKUP;
   const orientationOverlay = required<HTMLElement>(root, '[data-orientation-overlay]');
   const mobileViewport = window.matchMedia('(max-width: 900px)');
+  let orientationNoticeDismissed = false;
+  try {
+    orientationNoticeDismissed = localStorage.getItem(ORIENTATION_NOTICE_DISMISSED_KEY) === 'true';
+  } catch {
+    // 저장 차단 환경에서는 현재 세션 동안만 안내를 닫는다.
+  }
   const updateOrientationNotice = (): void => {
     const mobilePortrait =
       mobileViewport.matches && window.matchMedia('(orientation: portrait)').matches;
-    orientationOverlay.hidden = !mobilePortrait;
-    const orientation =
-      'orientation' in screen
-        ? (screen.orientation as ScreenOrientation & {
-            lock?: (orientation: 'landscape') => Promise<void>;
-          })
-        : undefined;
-    if (mobilePortrait && typeof orientation?.lock === 'function') {
-      void orientation.lock('landscape').catch(() => undefined);
+    orientationOverlay.hidden = orientationNoticeDismissed || !mobilePortrait;
+  };
+  const dismissOrientationNotice = (): void => {
+    orientationNoticeDismissed = true;
+    orientationOverlay.hidden = true;
+    try {
+      localStorage.setItem(ORIENTATION_NOTICE_DISMISSED_KEY, 'true');
+    } catch {
+      // 저장 차단 환경에서도 현재 세션에서는 다시 표시하지 않는다.
     }
   };
+  orientationOverlay.addEventListener('pointerdown', dismissOrientationNotice, { once: true });
+  orientationOverlay.addEventListener('click', dismissOrientationNotice, { once: true });
   updateOrientationNotice();
   window.addEventListener('resize', updateOrientationNotice);
   window.addEventListener('orientationchange', updateOrientationNotice);
@@ -122,8 +132,14 @@ export function createInterface(root: HTMLElement, world: GameWorld, sound: Soun
     if (node.textContent !== value) node.textContent = value;
   };
   const roster = root.querySelector<HTMLElement>('[data-battle-roster]')!;
+  const rosterToggle = required<HTMLButtonElement>(root, '[data-roster-open]');
   const rosterWave = roster.querySelector<HTMLElement>('[data-roster-wave]')!;
   const rosterCards = Array.from(roster.querySelectorAll<HTMLElement>('[data-roster-role]'));
+  rosterToggle.addEventListener('click', () => {
+    const open = !roster.classList.contains('is-open');
+    roster.classList.toggle('is-open', open);
+    rosterToggle.setAttribute('aria-expanded', String(open));
+  });
   const updateRoster = (state: GameWorld['state']): void => {
     const report = state.battleReport ?? state.lastBattleReport;
     const damage = report?.damage;

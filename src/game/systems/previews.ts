@@ -17,6 +17,7 @@ import {
   PROGRESSION,
 } from '../../data/progression';
 import { SPECIES, unlockedSpecies } from '../../data/monsters';
+import { MONSTER_ASSETS } from '../../data/monsterAssets';
 import type { GameState } from '../state/GameState';
 import { archerPromotionTier } from './fusion';
 
@@ -84,17 +85,19 @@ export function wavePreview(wave: number): string {
   return `${wave} 웨이브 · 총 ${waveMonsterCount(wave)}마리 (공중 ${air}) · ${wave % 10 === 0 ? '보스 등장 · ' : ''}완료 보상 ${waveCompletionReward(wave)}G · 출현 후보: ${names.join('·')}`;
 }
 
-const SPECIES_BADGES: Record<keyof typeof SPECIES, { icon: string; role: string; tags: string[] }> =
-  {
-    goblin: { icon: '♟', role: '지상 · 기동', tags: ['종종걸음', '기본'] },
-    orc: { icon: '●', role: '지상 · 중장', tags: ['묵직함', '갑주'] },
-    wolf: { icon: '◆', role: '지상 · 돌진', tags: ['6초 이동', '2.2배 돌진'] },
-    troll: { icon: '✚', role: '지상 · 재생', tags: ['1% 회복', '대형'] },
-    knight: { icon: '♜', role: '지상 · 방어', tags: ['갑주', '차단 저항'] },
-    demon: { icon: '♨', role: '지상 · 화염', tags: ['화염', '고위험'] },
-    bat: { icon: '⌁', role: '공중 · 기동', tags: ['비행', '부유'] },
-    wyvern: { icon: '◈', role: '공중 · 중형', tags: ['비행', '활공'] },
-  };
+const SPECIES_BADGES: Record<
+  keyof typeof SPECIES,
+  { role: string; tags: string[]; ability: string }
+> = {
+  goblin: { role: '지상 · 기동', tags: ['기본', '민첩'], ability: '특수 능력 없음' },
+  orc: { role: '지상 · 중장', tags: ['중형', '갑주'], ability: '특수 능력 없음' },
+  wolf: { role: '지상 · 돌진', tags: ['6초 이동', '2.2배 돌진'], ability: '돌진 전 예고' },
+  troll: { role: '지상 · 재생', tags: ['1% 회복', '대형'], ability: '주기적 체력 회복' },
+  knight: { role: '지상 · 방어', tags: ['중형', '견고'], ability: '특수 능력 없음' },
+  demon: { role: '지상 · 화염', tags: ['대형', '고위험'], ability: '특수 능력 없음' },
+  bat: { role: '공중 · 기동', tags: ['비행', '소형'], ability: '특수 능력 없음' },
+  wyvern: { role: '공중 · 중형', tags: ['비행', '대형'], ability: '특수 능력 없음' },
+};
 
 export function wavePreviewMarkup(wave: number): string {
   const air = waveAirCount(wave);
@@ -104,7 +107,8 @@ export function wavePreviewMarkup(wave: number): string {
     .map((id) => {
       const badge = SPECIES_BADGES[id];
       const unlock = SPECIES[id].firstWave === 0 ? '기본' : `${SPECIES[id].firstWave}W 해금`;
-      return `<article class="species-chip species-${SPECIES[id].kind}" aria-label="${SPECIES[id].name}, ${badge.role}, ${badge.tags.join(', ')}"><b class="species-icon" aria-hidden="true">${badge.icon}</b><span class="species-copy"><strong>${SPECIES[id].name}</strong><small>${badge.role} · ${unlock}</small><span>${badge.tags.map((tag) => `<em>${tag}</em>`).join('')}</span></span></article>`;
+      const stats = SPECIES[id];
+      return `<article class="species-chip species-${stats.kind}" aria-label="${stats.name}, ${badge.role}, ${badge.tags.join(', ')}"><img class="species-icon" src="${MONSTER_ASSETS[id].portrait}" alt="${stats.name} 초상화" loading="eager"/><span class="species-copy"><strong>${stats.name}</strong><small>${badge.role} · ${unlock}</small><span>${badge.tags.map((tag) => `<em>${tag}</em>`).join('')}</span><small class="species-ability">${badge.ability}</small><small class="species-stats">HP ×${stats.health} · 속도 ×${stats.speed} · 피해 ×${stats.damage}</small></span></article>`;
     })
     .join('');
   const boss = wave % 10 === 0;

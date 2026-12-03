@@ -51,19 +51,31 @@ export function connectMageControls(root: HTMLElement, world: GameWorld): void {
     const paused = state.phase === 'paused';
     const price = mageCost(state.magesSummoned);
     const batchPrice = mageBatchCost(state, 10);
-    setText(buy, unlocked ? `랜덤 마법사 뽑기 · ${price} G` : '마법사 잠금 · 웨이브 6');
-    setText(buyBatch, `마법사 10뽑기 · ${batchPrice} G`);
+    setText(
+      buy.querySelector<HTMLElement>('[data-action-text]')!,
+      unlocked ? `랜덤 마법사 뽑기 · ${price} G` : '마법사 잠금 · 웨이브 6',
+    );
+    setText(
+      buyBatch.querySelector<HTMLElement>('[data-action-text]')!,
+      `마법사 10뽑기 · ${batchPrice} G`,
+    );
     setDisabled(buy, !unlocked || state.gold < price || paused);
     setDisabled(buyBatch, !unlocked || state.gold < batchPrice || paused);
 
     const level = state.mageDamageLevel + state.mageSkillLevel;
     const upgradePrice = mageUpgradeCost(level);
-    setText(upgrade, `마법사 강화 Lv${level} · ${upgradePrice} G`);
+    setText(
+      upgrade.querySelector<HTMLElement>('[data-action-text]')!,
+      `마법사 강화 Lv${level} · ${upgradePrice} G`,
+    );
     // 강화·변신 버튼의 툴팁은 battleInfo가 강화 미리보기로 쓴다.
     setDisabled(upgrade, !unlocked || state.gold < upgradePrice || paused);
 
     const { owned, total } = elementalSetProgress(state);
-    setText(transform, `엘리멘털 변신 · ${owned}/${total}`);
+    setText(
+      transform.querySelector<HTMLElement>('[data-action-text]')!,
+      `엘리멘털 변신 · ${owned}/${total}`,
+    );
     setDisabled(transform, !canTransformElemental(state) || paused);
 
     text('[data-mages]', `${state.mageCount}`);

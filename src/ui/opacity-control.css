@@ -14,6 +14,11 @@
   font-size: 12px;
   height: 41px;
 }
+@media (orientation: landscape) {
+  .opacity-control {
+    display: none;
+  }
+}
 @media (orientation: landscape) and (max-height: 560px) {
   #app .game-card {
     height: calc(100dvh - 41px);

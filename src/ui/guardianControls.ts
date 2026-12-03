@@ -20,7 +20,7 @@ export function connectGuardianControls(root: HTMLElement, world: GameWorld): vo
   }
   world.subscribe((state) => {
     setText(
-      recruit,
+      recruit.querySelector<HTMLElement>('[data-action-text]')!,
       state.guardianSummoned
         ? state.guardianHealth <= 0 && state.activeWave !== null
           ? '기사 퇴장 · 종료 후 부활'
@@ -43,7 +43,7 @@ export function connectGuardianControls(root: HTMLElement, world: GameWorld): vo
       const maxed = guardianLevelMaxed(state, kind);
       const cost = guardianUpgradeCost(state, kind);
       setText(
-        button,
+        button.querySelector<HTMLElement>('[data-action-text]')!,
         `${labels[kind]} Lv${level}/${PROGRESSION.guardianMaxLevels[kind] + 1} · ${maxed ? '최대' : cost + ' G'}`,
       );
       setDisabled(
