@@ -11,6 +11,7 @@ import {
 import { spawnMonster } from '../../src/game/systems/spawning';
 import { damageMonster } from '../../src/game/systems/combat';
 import { GameWorld } from '../../src/game/core/GameWorld';
+import { MONSTER_RENDER_CONFIG } from '../../src/data/monsterAssets';
 
 describe('monster species progression', () => {
   it('unlocks stronger species as waves advance', () => {
@@ -90,5 +91,16 @@ describe('monster species progression', () => {
     const health = after!.health;
     damageMonster(world.state, after!, 20);
     expect(health - after!.health).toBeCloseTo((20 * 100) / (100 + after!.armor!));
+  });
+
+  it('keeps per-species render anchors separate from combat stats', () => {
+    for (const config of Object.values(MONSTER_RENDER_CONFIG)) {
+      expect(config.displaySize).toBeGreaterThan(0);
+      expect(config.anchor.x).toBeGreaterThanOrEqual(0);
+      expect(config.anchor.x).toBeLessThanOrEqual(1);
+      expect(config.anchor.y).toBeGreaterThanOrEqual(0);
+      expect(config.anchor.y).toBeLessThanOrEqual(1);
+      expect(config.healthBarOffset).toBeGreaterThan(config.displaySize * 0.5);
+    }
   });
 });

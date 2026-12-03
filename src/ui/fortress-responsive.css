@@ -287,8 +287,9 @@
  */
 @media (max-width: 900px) and (orientation: landscape) {
   .game-card {
-    --mobile-hud-height: clamp(30px, 8.2dvh, 38px);
-    --mobile-action-height: clamp(58px, 18dvh, 78px);
+    /* 가로모드 세로 예산: HUD 10% 이내, 조작 도크 15% 이내를 목표로 한다. */
+    --mobile-hud-height: clamp(30px, 10dvh, 36px);
+    --mobile-action-height: clamp(48px, 15dvh, 72px);
     grid-template-rows: var(--mobile-hud-height) minmax(0, 1fr) var(--mobile-action-height);
   }
 

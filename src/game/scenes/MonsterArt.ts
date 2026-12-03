@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import { BALANCE } from '../../data/balance';
 import type { MonsterSpecies } from '../../data/monsters';
+import { MONSTER_RENDER_CONFIG } from '../../data/monsterAssets';
 import type { MonsterState } from '../state/GameState';
 
 type Graphics = Phaser.GameObjects.Graphics;
@@ -148,17 +149,6 @@ const SPECIES_ART: Record<MonsterSpecies, Draw> = {
   },
 };
 
-const BAR_OFFSET: Record<MonsterSpecies, number> = {
-  goblin: 30,
-  orc: 42,
-  wolf: 30,
-  troll: 54,
-  knight: 50,
-  demon: 62,
-  bat: 22,
-  wyvern: 40,
-};
-
 export function drawMonster(
   g: Graphics,
   monster: MonsterState,
@@ -172,7 +162,7 @@ export function drawMonster(
     Math.sin(time * (air ? (species === 'bat' ? 0.024 : 0.011) : 0.013) + monster.id) *
       (air ? (species === 'bat' ? 3 : 2) : 1),
   );
-  const y = Math.round(monster.y) + (air ? bob : 10);
+  const y = Math.round(monster.y) + bob;
   const phase =
     time *
       (species === 'goblin'
@@ -196,7 +186,7 @@ export function drawMonster(
   g.fillStyle(0x132723, 0.4).fillEllipse(
     x,
     air ? 332 : y,
-    species === 'troll' ? 44 : species === 'wyvern' ? 42 : 33,
+    MONSTER_RENDER_CONFIG[species].shadowWidth,
     7,
   );
   const tier = monster.tier ?? 0;
@@ -218,9 +208,9 @@ export function drawMonster(
   if ((monster.hitFlashMs ?? 0) > 0) {
     g.fillStyle(0xffffff, 0.6).fillEllipse(
       x,
-      y - BAR_OFFSET[species] / 2,
-      30,
-      BAR_OFFSET[species] - 4,
+      y - MONSTER_RENDER_CONFIG[species].healthBarOffset / 2,
+      MONSTER_RENDER_CONFIG[species].shadowWidth,
+      MONSTER_RENDER_CONFIG[species].healthBarOffset - 4,
     );
   }
   for (let i = 0; i < (monster.stuckArrows ?? 0); i += 1) {
@@ -233,7 +223,7 @@ export function drawMonster(
     block(g, 0xc9f7ff, x + 15, y - 13, 4, 4);
     block(g, 0x7bd7f0, x - 4, y - 22, 3, 5);
   }
-  const top = y - BAR_OFFSET[species];
+  const top = y - MONSTER_RENDER_CONFIG[species].healthBarOffset;
   if (monster.warningMs) {
     g.lineStyle(3, 0xffbf52).strokeCircle(x, y - 12, monster.isBoss ? 36 : 23);
     block(g, 0xffe6a1, x - 2, top - 15, 4, 8);

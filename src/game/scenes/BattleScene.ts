@@ -37,7 +37,7 @@ import { drawLandscape } from './Landscape';
 import { drawMonster } from './MonsterArt';
 import {
   MONSTER_ASSETS,
-  MONSTER_RENDER_SCALE,
+  MONSTER_RENDER_CONFIG,
   MONSTER_TEXTURE_KEYS,
 } from '../../data/monsterAssets';
 import type { MonsterSpecies } from '../../data/monsters';
@@ -52,6 +52,7 @@ export class BattleScene extends Phaser.Scene {
   private parapets: Phaser.GameObjects.Graphics[] = [];
   private markers!: Phaser.GameObjects.Graphics;
   private actors!: Phaser.GameObjects.Graphics;
+  private debug!: Phaser.GameObjects.Graphics;
   private monsterImages = new Map<number, Phaser.GameObjects.Image>();
   private fx!: Phaser.GameObjects.Graphics;
   private archers: Phaser.GameObjects.Image[] = [];
@@ -67,6 +68,8 @@ export class BattleScene extends Phaser.Scene {
   private parapetLevel = -1;
   private readonly world: GameWorld;
   private readonly soundEngine: SoundEngine;
+  private readonly debugMonsters =
+    import.meta.env.DEV && new URLSearchParams(window.location.search).get('debug') === 'monsters';
 
   constructor(world: GameWorld, sound: SoundEngine) {
     super('BattleScene');
@@ -115,6 +118,10 @@ export class BattleScene extends Phaser.Scene {
     this.castle = this.add.graphics().setDepth(5);
     this.markers = this.add.graphics().setDepth(DEPTH.mage + 5);
     this.actors = this.add.graphics().setDepth(DEPTH.actors);
+    this.debug = this.add
+      .graphics()
+      .setDepth(DEPTH.effects + 10)
+      .setVisible(this.debugMonsters);
     this.guardianImage = this.add
       .image(0, 0, GENERATED_GUARDIAN_TEXTURE, 0)
       .setOrigin(0.5, 1)
@@ -178,11 +185,15 @@ export class BattleScene extends Phaser.Scene {
     this.drawMages(state);
     this.drawElementals(state);
     this.drawBattlefieldLabels(state);
+    this.debug.clear();
     this.drawActors(state);
     this.fx.clear();
     for (const projectile of state.projectiles) {
       if (projectile.kind === 'fireball') drawSpellProjectile(this.fx, projectile, state.elapsedMs);
       else this.drawArrow(projectile.x, projectile.y, projectile.vx ?? 1, projectile.vy ?? 0);
+      if (this.debugMonsters) {
+        this.debug.fillStyle(0xfff08a, 0.9).fillCircle(projectile.x, projectile.y, 3);
+      }
     }
     this.effects.draw(this.fx);
     if (state.phase === 'paused') this.fx.fillStyle(0x07131f, 0.62).fillRect(0, 0, 960, 480);
@@ -337,6 +348,7 @@ export class BattleScene extends Phaser.Scene {
     }
     for (const monster of [...state.monsters].sort((a, b) => a.y - b.y || a.id - b.id)) {
       const species = monster.species ?? (monster.kind === 'air' ? 'bat' : 'goblin');
+      const render = MONSTER_RENDER_CONFIG[species];
       const key = MONSTER_TEXTURE_KEYS[species];
       let image = this.monsterImages.get(monster.id);
       if (!image) {
@@ -349,18 +361,46 @@ export class BattleScene extends Phaser.Scene {
       image
         .setTexture(key)
         .setVisible(monster.health > 0 || Boolean(monster.deathMs))
+        .setOrigin(render.anchor.x, render.anchor.y)
         .setPosition(monster.x, monster.y + bob + dash)
-        .setScale(MONSTER_RENDER_SCALE[species] * (monster.isBoss ? 1.18 : 1))
+        .setDisplaySize(
+          render.displaySize * (monster.isBoss ? 1.18 : 1),
+          render.displaySize * (monster.isBoss ? 1.18 : 1),
+        )
         .setAlpha(monster.deathMs ? Math.max(0, monster.deathMs / 420) : 1)
         .setTint(hit ? 0xffffff : 0xffffff)
         .setDepth(DEPTH.actors + monster.y * 0.01 + 1);
       // 체력바·상태 연출·보스 연출은 기존 공통 렌더링을 재사용한다.
       drawMonster(g, monster, state.elapsedMs, false);
+      if (this.debugMonsters) this.drawMonsterDebug(image, monster);
     }
     const activeIds = new Set(state.monsters.map((monster) => monster.id));
     for (const [id, image] of this.monsterImages) {
       if (!activeIds.has(id)) image.setVisible(false);
     }
+  }
+
+  private drawMonsterDebug(
+    image: Phaser.GameObjects.Image,
+    monster: GameState['monsters'][number],
+  ): void {
+    const bounds = image.getBounds();
+    const feetX = bounds.centerX;
+    const headY = bounds.top;
+    const feetY = bounds.bottom;
+    this.debug
+      .lineStyle(1, 0x65e6a5, 0.9)
+      .strokeRect(bounds.x, bounds.y, bounds.width, bounds.height);
+    this.debug.lineStyle(1, 0xffdb70, 0.9).lineBetween(feetX, headY, feetX, feetY);
+    this.debug.fillStyle(0x65e6a5, 0.95).fillCircle(feetX, feetY, 3);
+    this.debug.fillStyle(0xffdb70, 0.95).fillCircle(feetX, headY, 3);
+    this.debug.lineStyle(1, 0xff6d8d, 0.9).strokeCircle(monster.x, monster.y, 13);
+    this.debug
+      .lineStyle(1, 0xff6d8d, 0.9)
+      .lineBetween(monster.x - 6, monster.y, monster.x + 6, monster.y);
+    this.debug
+      .lineStyle(1, 0xff6d8d, 0.9)
+      .lineBetween(monster.x, monster.y - 6, monster.x, monster.y + 6);
   }
 
   private drawArrow(x: number, y: number, vx: number, vy: number): void {

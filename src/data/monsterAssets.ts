@@ -47,14 +47,77 @@ export const MONSTER_TEXTURE_KEYS: Record<MonsterSpecies, string> = {
   wyvern: 'monster-wyvern',
 };
 
-/** 그래픽 크기만 조정하며 충돌·공격 판정 수치에는 영향을 주지 않는다. */
-export const MONSTER_RENDER_SCALE: Record<MonsterSpecies, number> = {
-  goblin: 0.13,
-  orc: 0.15,
-  wolf: 0.13,
-  troll: 0.18,
-  knight: 0.15,
-  demon: 0.17,
-  bat: 0.1,
-  wyvern: 0.17,
+export interface MonsterRenderConfig {
+  /** 원본 이미지의 실제 표시 높이. 원본이 정사각형이므로 가로도 같은 크기다. */
+  displaySize: number;
+  /** 이미지 기준점. 전투 좌표는 지상 발밑/공중 기준점에 고정한다. */
+  anchor: { x: number; y: number };
+  /** 기준점에서 체력바가 놓일 머리 위까지의 거리. */
+  healthBarOffset: number;
+  /** 기준점에서 피격 이펙트가 시작되는 위치. 전투 판정 좌표와 별개인 시각 보정이다. */
+  impactOffset: { x: number; y: number };
+  shadowWidth: number;
+}
+
+/**
+ * 이미지 표시 규격만 관리한다. x/y, 충돌 반경, 이동 속도와 같은 전투 수치는
+ * 이 테이블에 두지 않아 렌더링 보정이 규칙을 바꾸지 않도록 한다.
+ */
+export const MONSTER_RENDER_CONFIG: Record<MonsterSpecies, MonsterRenderConfig> = {
+  goblin: {
+    displaySize: 34,
+    anchor: { x: 0.5, y: 1 },
+    healthBarOffset: 40,
+    impactOffset: { x: 0, y: -18 },
+    shadowWidth: 34,
+  },
+  orc: {
+    displaySize: 43,
+    anchor: { x: 0.5, y: 1 },
+    healthBarOffset: 49,
+    impactOffset: { x: 0, y: -23 },
+    shadowWidth: 40,
+  },
+  wolf: {
+    displaySize: 38,
+    anchor: { x: 0.5, y: 1 },
+    healthBarOffset: 35,
+    impactOffset: { x: -5, y: -13 },
+    shadowWidth: 44,
+  },
+  troll: {
+    displaySize: 57,
+    anchor: { x: 0.5, y: 1 },
+    healthBarOffset: 63,
+    impactOffset: { x: 0, y: -30 },
+    shadowWidth: 50,
+  },
+  knight: {
+    displaySize: 51,
+    anchor: { x: 0.5, y: 1 },
+    healthBarOffset: 57,
+    impactOffset: { x: 0, y: -27 },
+    shadowWidth: 40,
+  },
+  demon: {
+    displaySize: 65,
+    anchor: { x: 0.5, y: 1 },
+    healthBarOffset: 71,
+    impactOffset: { x: 0, y: -34 },
+    shadowWidth: 54,
+  },
+  bat: {
+    displaySize: 43,
+    anchor: { x: 0.5, y: 0.5 },
+    healthBarOffset: 30,
+    impactOffset: { x: 0, y: -8 },
+    shadowWidth: 32,
+  },
+  wyvern: {
+    displaySize: 58,
+    anchor: { x: 0.5, y: 0.5 },
+    healthBarOffset: 39,
+    impactOffset: { x: 0, y: -15 },
+    shadowWidth: 46,
+  },
 };
