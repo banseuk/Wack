@@ -40,6 +40,22 @@ export function createInterface(root: HTMLElement, world: GameWorld, sound: Soun
   window.addEventListener('resize', updateOrientationNotice);
   window.addEventListener('orientationchange', updateOrientationNotice);
   connectOpacityControl(root);
+  const updateMobileViewport = (): void => {
+    const viewport = window.visualViewport;
+    const width = viewport?.width ?? window.innerWidth;
+    const height = viewport?.height ?? window.innerHeight;
+    const landscapeMobile = width <= 900 && width > height;
+    const opacityHeight = root.querySelector<HTMLElement>('.opacity-control')?.offsetHeight ?? 0;
+    root.dataset.mobileLandscape = String(landscapeMobile);
+    root.style.setProperty('--viewport-width', `${width}px`);
+    root.style.setProperty('--viewport-height', `${height}px`);
+    root.style.setProperty('--opacity-height', `${opacityHeight}px`);
+  };
+  updateMobileViewport();
+  window.addEventListener('resize', updateMobileViewport, { passive: true });
+  window.addEventListener('orientationchange', updateMobileViewport, { passive: true });
+  window.visualViewport?.addEventListener('resize', updateMobileViewport, { passive: true });
+  window.visualViewport?.addEventListener('scroll', updateMobileViewport, { passive: true });
   // 모든 버튼 클릭에서 오디오 컨텍스트를 깨운다(브라우저 자동재생 정책).
   root.addEventListener('click', () => sound.unlock(), { capture: true });
 

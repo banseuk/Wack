@@ -10,7 +10,9 @@ export function connectBattleInfo(root: HTMLElement, world: GameWorld): void {
     <details><summary>강화 효과 미리보기</summary><div data-growth-preview></div><p>수치는 다음 1회 강화 기준입니다. 실제 피해는 적의 위치·명중·공격 대상 수에 따라 달라집니다.</p></details>
     <details open><summary>최근 전투 결과</summary><p data-battle-result>웨이브를 완료하면 결과가 표시됩니다.</p></details>
     <p data-save-status role="status"></p>`;
-  root.querySelector('.game-card')!.after(section);
+  // 가로 모바일에서는 전장 카드 내부의 하단 도크로 배치해 전장과
+  // 최근 결과/실제 피해 정보를 같은 화면 안에서 함께 보여 준다.
+  root.querySelector('.game-card')!.append(section);
   const write = (selector: string, value: string) => {
     const node = section.querySelector<HTMLElement>(selector)!;
     setText(node, value);
