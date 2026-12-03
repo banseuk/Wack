@@ -83,3 +83,30 @@ export function wavePreview(wave: number): string {
   );
   return `${wave} 웨이브 · 총 ${waveMonsterCount(wave)}마리 (공중 ${air}) · ${wave % 10 === 0 ? '보스 등장 · ' : ''}완료 보상 ${waveCompletionReward(wave)}G · 출현 후보: ${names.join('·')}`;
 }
+
+const SPECIES_BADGES: Record<keyof typeof SPECIES, { icon: string; role: string; tags: string[] }> =
+  {
+    goblin: { icon: '♟', role: '지상 · 기동', tags: ['종종걸음', '기본'] },
+    orc: { icon: '●', role: '지상 · 중장', tags: ['묵직함', '갑주'] },
+    wolf: { icon: '◆', role: '지상 · 돌진', tags: ['6초 이동', '2.2배 돌진'] },
+    troll: { icon: '✚', role: '지상 · 재생', tags: ['1% 회복', '대형'] },
+    knight: { icon: '♜', role: '지상 · 방어', tags: ['갑주', '차단 저항'] },
+    demon: { icon: '♨', role: '지상 · 화염', tags: ['화염', '고위험'] },
+    bat: { icon: '⌁', role: '공중 · 기동', tags: ['비행', '부유'] },
+    wyvern: { icon: '◈', role: '공중 · 중형', tags: ['비행', '활공'] },
+  };
+
+export function wavePreviewMarkup(wave: number): string {
+  const air = waveAirCount(wave);
+  const ids = [...unlockedSpecies('ground', wave), ...(air ? unlockedSpecies('air', wave) : [])];
+  const tier = Math.floor(Math.max(0, wave) / 10);
+  const cards = ids
+    .map((id) => {
+      const badge = SPECIES_BADGES[id];
+      const unlock = SPECIES[id].firstWave === 0 ? '기본' : `${SPECIES[id].firstWave}W 해금`;
+      return `<article class="species-chip species-${SPECIES[id].kind}" aria-label="${SPECIES[id].name}, ${badge.role}, ${badge.tags.join(', ')}"><b class="species-icon" aria-hidden="true">${badge.icon}</b><span class="species-copy"><strong>${SPECIES[id].name}</strong><small>${badge.role} · ${unlock}</small><span>${badge.tags.map((tag) => `<em>${tag}</em>`).join('')}</span></span></article>`;
+    })
+    .join('');
+  const boss = wave % 10 === 0;
+  return `<div class="wave-summary-grid"><span><b>${waveMonsterCount(wave)}</b> 총량</span><span><b>${air}</b> 공중</span><span class="${boss ? 'is-boss' : ''}"><b>${boss ? 'BOSS' : '—'}</b> ${boss ? '첫 등장' : '보스 없음'}</span><span><b>${waveCompletionReward(wave)}G</b> 완료 보상</span></div><div class="wave-candidate-head"><span>출현 후보</span><span>강화 단계 T${tier} · 10W 순환 색조</span></div><div class="species-chip-grid">${cards}</div>`;
+}

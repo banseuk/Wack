@@ -10,7 +10,7 @@ const fieldHud = `
     <div class="hud-chip hud-phase" data-phase></div>
   </div>
   <div class="field-tools"><button class="hud-button" data-sound aria-label="소리 끄기">♪ <span>소리 켜짐</span></button><button class="hud-button" data-speed aria-pressed="false"><b data-speed-value>X1</b> <span>배속</span></button></div>
-  <div class="boss-hud" data-boss-hud hidden><b data-boss-name>보스</b><span data-boss-hp></span><div class="health-track"><i data-boss-bar></i></div></div>`;
+  <div class="boss-hud" data-boss-hud hidden><div class="boss-hud-line"><b data-boss-name>보스</b><span data-boss-hp></span></div><div class="health-track"><i data-boss-bar></i></div><div class="boss-skill-label" data-boss-skill>다음 성 공격 준비 중</div><div class="boss-skill-track"><i data-boss-skill-bar></i></div></div>`;
 
 const actionBar = `
   <nav class="action-bar" aria-label="뽑기와 강화">
@@ -26,6 +26,13 @@ const actionBar = `
   </nav>`;
 
 export const INTERFACE_MARKUP = `
+  <div class="orientation-overlay" data-orientation-overlay hidden role="status" aria-live="polite">
+    <div class="orientation-card">
+      <span class="orientation-icon" aria-hidden="true">↔</span>
+      <strong>가로모드로 플레이해 주세요</strong>
+      <small>기기를 가로로 돌리면 전장과 소환 버튼을 한눈에 볼 수 있습니다.</small>
+    </div>
+  </div>
   <main class="shell">
     <header class="topbar">
       <div class="brand"><span class="brand-crest">${actionIcon('shield')}</span><div><small>THE LAST KEEP</small><strong>성 키우기 rpg <em>·</em> 황혼의 전선</strong></div></div><div class="chapter-note"><span>왕국의 마지막 보루</span><small>DEFEND · GROW · CONQUER</small></div>

@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { BALANCE } from '../../data/balance';
 import type { MonsterSpecies } from '../../data/monsters';
 import type { MonsterState } from '../state/GameState';
 
@@ -162,15 +163,53 @@ export function drawMonster(g: Graphics, monster: MonsterState, time: number): v
   const species = monster.species ?? (monster.kind === 'air' ? 'bat' : 'goblin');
   const air = monster.kind === 'air';
   const x = Math.round(monster.x);
-  const bob = Math.round(Math.sin(time * (air ? 0.009 : 0.013) + monster.id) * 2);
+  const bob = Math.round(
+    Math.sin(time * (air ? (species === 'bat' ? 0.024 : 0.011) : 0.013) + monster.id) *
+      (air ? (species === 'bat' ? 3 : 2) : 1),
+  );
   const y = Math.round(monster.y) + (air ? bob : 10);
-  if (monster.isBoss) g.lineStyle(3, 0xffc85f, 0.9).strokeCircle(x, y - 24, 34);
-  const step = Math.sin(time * 0.02 + monster.id) > 0 ? 1 : 0;
-  g.fillStyle(0x132723, 0.4).fillEllipse(x, air ? 332 : y, species === 'troll' ? 44 : 33, 7);
+  const phase =
+    time *
+      (species === 'goblin'
+        ? 0.034
+        : species === 'orc' || species === 'troll'
+          ? 0.009
+          : species === 'wolf'
+            ? 0.022
+            : 0.015) +
+    monster.id;
+  const step = Math.sin(phase) > 0.25 ? 2 : Math.sin(phase) < -0.25 ? -1 : 0;
+  const dash = Boolean(monster.dashRemainingMs);
+  if (monster.isBoss) {
+    g.lineStyle(3, 0xffc85f, 0.9).strokeCircle(x, y - 24, 34);
+    g.lineStyle(1, 0xffe5a0, 0.42).strokeCircle(
+      x,
+      y - 24,
+      40 + Math.round(Math.sin(time * 0.012) * 2),
+    );
+  }
+  g.fillStyle(0x132723, 0.4).fillEllipse(
+    x,
+    air ? 332 : y,
+    species === 'troll' ? 44 : species === 'wyvern' ? 42 : 33,
+    7,
+  );
   const tier = monster.tier ?? 0;
   tierTint = tier > 0 ? TIER_TINTS[(tier - 1) % TIER_TINTS.length]! : -1;
   SPECIES_ART[species](g, x, y, step);
   tierTint = -1;
+  if (species === 'wolf' && monster.warningMs) {
+    // 0.6초 예고는 몸체 전체보다 눈·등선을 황금색으로 띄워 돌진 직전임을 알린다.
+    block(g, 0xffd15c, x - 19, y - 19, 5, 3);
+    block(g, 0xffe99a, x - 20, y - 23, 3, 2);
+    g.lineStyle(2, 0xffd15c, 0.8).lineBetween(x - 12, y - 21, x + 10, y - 21);
+  }
+  if (species === 'wolf' && dash) {
+    // 돌진 중에는 후방 잔상과 낮춘 자세를 겹쳐 속도 방향을 읽게 한다.
+    g.lineStyle(2, 0xbfa0ff, 0.45).lineBetween(x + 18, y - 9, x + 52, y - 9);
+    g.lineStyle(2, 0xd9c8ff, 0.28).lineBetween(x + 13, y - 3, x + 42, y - 3);
+    block(g, 0xf0d16a, x - 22, y - 23, 4, 3);
+  }
   if ((monster.hitFlashMs ?? 0) > 0) {
     g.fillStyle(0xffffff, 0.6).fillEllipse(
       x,
@@ -183,7 +222,12 @@ export function drawMonster(g: Graphics, monster: MonsterState, time: number): v
     block(g, 0xe8d09b, x - 4 - i * 2, y - 20 + i * 5, 12, 2);
     block(g, 0xcbd7d5, x - 6 - i * 2, y - 22 + i * 5, 4, 5);
   }
-  if (monster.slowMs) g.fillStyle(0xbaf4ff, 0.3).fillEllipse(x, y - 8, 34, 14);
+  if (monster.slowMs) {
+    g.fillStyle(0xbaf4ff, 0.22).fillEllipse(x, y - 8, 34, 14);
+    block(g, 0xc9f7ff, x - 20, y - 4, 4, 4);
+    block(g, 0xc9f7ff, x + 15, y - 13, 4, 4);
+    block(g, 0x7bd7f0, x - 4, y - 22, 3, 5);
+  }
   const top = y - BAR_OFFSET[species];
   if (monster.warningMs) {
     g.lineStyle(3, 0xffbf52).strokeCircle(x, y - 12, monster.isBoss ? 36 : 23);
@@ -191,9 +235,19 @@ export function drawMonster(g: Graphics, monster: MonsterState, time: number): v
     block(g, 0xffe6a1, x - 2, top - 5, 4, 3);
   }
   if (monster.dashRemainingMs) g.lineStyle(2, 0xbfa0ff).lineBetween(x + 15, y - 15, x + 42, y - 15);
-  if (monster.species === 'troll' && !monster.isBoss) {
-    block(g, 0x84d990, x + 18, top, 3, 9);
-    block(g, 0x84d990, x + 15, top + 3, 9, 3);
+  if (monster.species === 'troll' && !monster.isBoss && (monster.behaviorTimerMs ?? 0) > 820) {
+    const pulse = Math.round(((monster.behaviorTimerMs ?? 0) - 820) / 90);
+    block(g, 0x84d990, x + 18, top - pulse, 3, 9 + pulse * 2);
+    block(g, 0x84d990, x + 15 - pulse, top + 3, 9 + pulse * 2, 3);
+    block(g, 0xd1ff9d, x + 19, top + 1, 1, 5);
+  }
+  const blocked =
+    monster.kind === 'ground' &&
+    Math.abs(monster.x - BALANCE.guardian.blockX) <= BALANCE.guardian.blockRange;
+  if (blocked && monster.health > 0) {
+    g.lineStyle(2, 0x9bb8d0, 0.9).strokeCircle(x - 17, y - 19, 8);
+    block(g, 0xd8e6e8, x - 19, y - 24, 4, 10);
+    block(g, 0xd8e6e8, x - 22, y - 21, 10, 4);
   }
   block(g, 0x1d2630, x - 16, top, 32, 5);
   block(

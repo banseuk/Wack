@@ -69,10 +69,34 @@
   color: #ffe0ad;
   text-align: center;
 }
+.boss-hud-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+}
 .boss-hud .health-track {
   height: 7px;
   margin-top: 3px;
   background: #22151a;
+}
+.boss-skill-label {
+  display: block;
+  margin-top: 4px;
+  color: #ffcf88;
+  font-size: 10px;
+  letter-spacing: 0.02em;
+}
+.boss-skill-track {
+  height: 3px;
+  margin-top: 3px;
+  background: #241a1c;
+}
+.boss-skill-track i {
+  display: block;
+  height: 100%;
+  background: #f09b59;
+  transition: width 0.1s linear;
 }
 .boss-hud .health-track i {
   display: block;

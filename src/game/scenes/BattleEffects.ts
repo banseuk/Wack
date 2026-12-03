@@ -42,7 +42,6 @@ const newParticle = (): Particle => ({
  * 프레임당 생성 예산과 동시 활성 상한을 넘지 않는다. 화면 흔들림은 사용하지 않는다.
  */
 export class BattleEffects implements EffectSink {
-  private readonly scene: Phaser.Scene;
   private readonly particles = new PooledList(newParticle, EFFECT_LIMITS.particles);
   private readonly rings = new PooledList<Ring>(
     () => ({ x: 0, y: 0, age: 0, color: 0, max: 0, squash: 1, life: 1 }),
@@ -60,7 +59,6 @@ export class BattleEffects implements EffectSink {
   private seed = 1;
 
   constructor(scene: Phaser.Scene) {
-    this.scene = scene;
     this.labels = new FloatingLabels(scene);
     this.waveBanner = scene.add
       .text(480, 112, '', {
@@ -114,10 +112,6 @@ export class BattleEffects implements EffectSink {
     }
     for (const hit of mergeNumbers(hits, 14))
       this.labels.add(hit.x, hit.y, `-${Math.max(1, Math.round(hit.value))}`, '#fff2d7', 600);
-    for (const event of fresh) {
-      if (event.type === 'slam') this.scene.cameras.main.shake(85, 0.0018);
-      if (event.type === 'boss') this.scene.cameras.main.shake(130, 0.0025);
-    }
     return fresh;
   }
 

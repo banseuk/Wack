@@ -20,6 +20,25 @@ function required<T extends Element>(root: Element, selector: string): T {
 
 export function createInterface(root: HTMLElement, world: GameWorld, sound: SoundEngine): void {
   root.innerHTML = INTERFACE_MARKUP;
+  const orientationOverlay = required<HTMLElement>(root, '[data-orientation-overlay]');
+  const mobileViewport = window.matchMedia('(max-width: 900px)');
+  const updateOrientationNotice = (): void => {
+    const mobilePortrait =
+      mobileViewport.matches && window.matchMedia('(orientation: portrait)').matches;
+    orientationOverlay.hidden = !mobilePortrait;
+    const orientation =
+      'orientation' in screen
+        ? (screen.orientation as ScreenOrientation & {
+            lock?: (orientation: 'landscape') => Promise<void>;
+          })
+        : undefined;
+    if (mobilePortrait && typeof orientation?.lock === 'function') {
+      void orientation.lock('landscape').catch(() => undefined);
+    }
+  };
+  updateOrientationNotice();
+  window.addEventListener('resize', updateOrientationNotice);
+  window.addEventListener('orientationchange', updateOrientationNotice);
   connectOpacityControl(root);
   // 모든 버튼 클릭에서 오디오 컨텍스트를 깨운다(브라우저 자동재생 정책).
   root.addEventListener('click', () => sound.unlock(), { capture: true });
@@ -168,6 +187,16 @@ export function createInterface(root: HTMLElement, world: GameWorld, sound: Soun
       content('[data-boss-hp]', `${Math.ceil(boss.health)}/${boss.maxHealth}`);
       required<HTMLElement>(root, '[data-boss-bar]').style.width =
         `${(boss.health / boss.maxHealth) * 100}%`;
+      const skillTimer = boss.bossSkillTimerMs ?? BALANCE.boss.skillIntervalMs;
+      const warning = Boolean(boss.warningMs);
+      content(
+        '[data-boss-skill]',
+        warning
+          ? `⚠ 성 공격 시전 ${(boss.warningMs! / 1000).toFixed(1)}초`
+          : `다음 성 공격 ${(skillTimer / 1000).toFixed(1)}초`,
+      );
+      required<HTMLElement>(root, '[data-boss-skill-bar]').style.width =
+        `${Math.min(100, Math.max(0, (100 * (BALANCE.boss.skillIntervalMs - skillTimer)) / BALANCE.boss.skillIntervalMs))}%`;
     }
     content(
       '[data-attack-speed]',

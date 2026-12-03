@@ -1,19 +1,19 @@
-import { setAttr } from './domWrite';
+import { setAttr, setHtml, setText } from './domWrite';
 import type { GameWorld } from '../game/core/GameWorld';
-import { growthPreview, wavePreview } from '../game/systems/previews';
+import { growthPreview, wavePreviewMarkup } from '../game/systems/previews';
 
 export function connectBattleInfo(root: HTMLElement, world: GameWorld): void {
   const section = document.createElement('section');
   section.className = 'battle-info';
   section.setAttribute('aria-label', '전투 준비와 결과');
-  section.innerHTML = `<details open><summary>웨이브 정보</summary><p data-wave-preview></p></details>
+  section.innerHTML = `<details open><summary>웨이브 정보</summary><div data-wave-preview></div></details>
     <details><summary>강화 효과 미리보기</summary><div data-growth-preview></div><p>수치는 다음 1회 강화 기준입니다. 실제 피해는 적의 위치·명중·공격 대상 수에 따라 달라집니다.</p></details>
     <details open><summary>최근 전투 결과</summary><p data-battle-result>웨이브를 완료하면 결과가 표시됩니다.</p></details>
     <p data-save-status role="status"></p>`;
   root.querySelector('.game-card')!.after(section);
   const write = (selector: string, value: string) => {
     const node = section.querySelector<HTMLElement>(selector)!;
-    if (node.textContent !== value) node.textContent = value;
+    setText(node, value);
   };
   const preview = section.querySelector('[data-growth-preview]')!;
   const fields = [
@@ -33,7 +33,10 @@ export function connectBattleInfo(root: HTMLElement, world: GameWorld): void {
   }
   world.subscribe((state) => {
     write('[data-save-status]', state.saveStatus ?? '');
-    write('[data-wave-preview]', wavePreview(state.activeWave ?? state.clearedWave + 1));
+    setHtml(
+      section.querySelector<HTMLElement>('[data-wave-preview]')!,
+      wavePreviewMarkup(state.activeWave ?? state.clearedWave + 1),
+    );
     const growth = growthPreview(state);
     for (const field of fields) write(`[data-preview="${field}"]`, growth[field]!);
     for (const [selector, field] of [

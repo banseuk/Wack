@@ -22,3 +22,112 @@
 .battle-info [data-save-status]:empty {
   display: none;
 }
+
+.wave-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+  margin: 8px 0 10px;
+}
+.wave-summary-grid span {
+  display: grid;
+  gap: 1px;
+  padding: 5px 7px;
+  border: 1px solid #4f5961;
+  background: #182027;
+  color: #9eacae;
+  font-size: 10px;
+  line-height: 1.2;
+}
+.wave-summary-grid b {
+  color: #f2d18d;
+  font-size: 13px;
+}
+.wave-summary-grid .is-boss {
+  border-color: #b85b52;
+  background: #321d26;
+}
+.wave-summary-grid .is-boss b {
+  color: #ffb86d;
+}
+.wave-candidate-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 5px 0;
+  color: #c4cbc5;
+  font-size: 11px;
+}
+.wave-candidate-head span:last-child {
+  color: #8f9da0;
+}
+.species-chip-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+  gap: 5px;
+}
+.species-chip {
+  display: flex;
+  min-width: 0;
+  gap: 7px;
+  padding: 5px 6px;
+  border: 1px solid #4a5a62;
+  background: linear-gradient(135deg, #26333a, #1a2228);
+}
+.species-chip.species-air {
+  border-color: #54768a;
+  background: linear-gradient(135deg, #203541, #18252c);
+}
+.species-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid #9c7847;
+  background: #332b25;
+  color: #f3c66f;
+  font-size: 17px;
+}
+.species-copy {
+  min-width: 0;
+}
+.species-copy strong,
+.species-copy small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.species-copy strong {
+  color: #f1e2c5;
+  font-size: 12px;
+}
+.species-copy small {
+  color: #9eacae;
+  font-size: 10px;
+}
+.species-copy em {
+  display: inline-block;
+  margin: 3px 3px 0 0;
+  padding: 1px 4px;
+  border: 1px solid #5f6b6d;
+  border-radius: 2px;
+  color: #c3d6cb;
+  font-size: 9px;
+  font-style: normal;
+  line-height: 1.2;
+}
+@media (max-width: 560px) {
+  .wave-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .wave-candidate-head {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .species-chip-grid {
+    grid-template-columns: 1fr;
+  }
+}
