@@ -67,8 +67,12 @@
 
 - `progressCodec`는 복구용 필드만 직렬화하고 유한 수·명단/누적 인원 일치·스키마 버전을 검증한다. 전투 객체와 브라우저 참조는 제외한다.
 - `progressSave`는 원본/직전 정상 백업/기사 저장 순으로 읽는다. 미래 버전과 양쪽 손상은 덮어쓰지 않는다. UI는 별도 `saveStatus`로 실패를 지속 표시한다.
-- `battleReport`는 처치·실제 피해·성 도달·획득 골드를 집계한다. 웨이브 종료 시 체력 회복 전에 결과를 확정하고 자동 도전 시 직전 결과를 유지한다.
+- `battleReport`는 처치·실제 피해·성 도달·획득 골드를 집계한다. 웨이브 종료 시 남은 체력으로 결과를 확정하고 자동 도전 시 직전 결과를 유지한다.
 - `previews`는 기존 데이터/공식을 읽어 강화·웨이브 정보를 제공한다. `ui/battleInfo.ts`는 표시만 담당한다.
 - `monsterCombat`는 이동·기사 차단·성 도달, `monsterBehaviors`는 늑대/트롤/보스 행동을 맡는다. 수치는 `data/behaviors.ts`에 있다.
 - DOM 구독자는 `subscribe(listener, 100)`으로 실제 시간 100ms마다 갱신하며 구매·설정 조작 알림은 즉시 전달한다. 기본 구독과 전투 갱신 주기는 유지한다. 마법사 목록은 5속성별 인원과 가장 빠른 다음 스킬로 요약한다. 반복 갱신되는 버튼 문구·`disabled`·`title`·`aria-pressed`는 `ui/domWrite.ts`로 결과가 같으면 쓰지 않는다.
 - `scripts/analyze.mjs`는 Vite 모듈 로더로 실제 GameWorld를 불러와 고정 시드·구매 정책을 측정한다. 렌더링 성능은 별도 Playwright 시나리오로 측정한다.
+
+## 캠페인 종료와 회복
+
+`systems/castle.ts`가 성 회복과 종료 상태 판정을 담당한다. `waveSpawner.ts`는 생성 타이머를 소유하며 `GameWorld`는 종료 후 시간 진행과 조작을 차단한다. `data/campaign.ts`는 최대 웨이브·후반 일반 적·중장갑 보스 성장 수치를 관리한다. `ui/gameResult.ts`는 결과 표시와 저장 중단·현재 진행 삭제·문서 재시작을 연결한다. 페이지 재로드로 이전 Phaser, 구독, 타이머를 모두 폐기한다.

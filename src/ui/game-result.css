@@ -1,0 +1,41 @@
+.game-result {
+  width: min(420px, calc(100vw - 40px));
+  box-sizing: border-box;
+  padding: 32px 24px;
+  text-align: center;
+  color: #f3dfb5;
+  background: linear-gradient(#302b30, #18171e);
+  border: 4px ridge #aa8550;
+  box-shadow:
+    0 0 0 4px #19151c,
+    0 18px 60px #000;
+  font-family: inherit;
+}
+.game-result::backdrop {
+  background: #090b13cc;
+}
+.game-result h2 {
+  font-size: 28px;
+  color: #efba85;
+}
+.game-result[data-outcome='victory'] h2 {
+  color: #ffe6a0;
+}
+.result-crest {
+  font-size: 44px;
+  color: #cfaa66;
+}
+.result-caption {
+  letter-spacing: 0.2em;
+  font-size: 12px;
+}
+.game-result button {
+  margin-top: 20px;
+  min-height: 44px;
+  padding: 10px 32px;
+  border: 3px ridge #bd985b;
+  background: #5a3f29;
+  color: #fff0c8;
+  font: inherit;
+  cursor: pointer;
+}

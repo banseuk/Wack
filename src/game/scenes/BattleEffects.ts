@@ -1,3 +1,4 @@
+import { CAMPAIGN } from '../../data/campaign';
 import type Phaser from 'phaser';
 import type { Element } from '../../data/units';
 import type { GameEvent } from '../state/GameState';
@@ -6,6 +7,7 @@ import { EFFECT_LIMITS, ImpactBudget, PooledList, mergeNumbers } from './EffectP
 import { FloatingLabels } from './FloatingLabels';
 import { IMPACT, drawParticle, type Particle, type Shape } from './effectShapes';
 import { DARK } from './DarkEffects';
+import { stormFusionBurst, stormPierceFlash } from './StormEffects';
 
 type Graphics = Phaser.GameObjects.Graphics;
 interface Ring {
@@ -103,6 +105,11 @@ export class BattleEffects implements EffectSink {
         if (this.impacts.allow('chain', x, y)) this.chain(event.points ?? []);
       } else if (event.type === 'wave') {
         this.showWaveBanner(event.value ?? 1, event.isBossWave ?? false);
+      } else if (event.type === 'fusion') {
+        stormFusionBurst(this, x, y);
+        this.labels.add(x + 40, y - 30, '★3 폭풍 궁수!', '#8fe3ff', 1600);
+      } else if (event.style === 'storm') {
+        if (this.bursts.allow('storm', x, y)) stormPierceFlash(this, x, y);
       } else if (event.type !== 'arrow') {
         if (this.bursts.allow(event.type, x, y)) this.burst(event);
       }
@@ -161,7 +168,14 @@ export class BattleEffects implements EffectSink {
       this.ring(event.x, event.y, 0xffd37d, 30, 0.5, 160);
     }
     if (event.type === 'slam') this.ring(event.x, event.y, 0xffd37d, 76, 0.24, 300);
-    if (event.type === 'boss') this.ring(event.x, event.y, 0xffbd6b, 82, 0.7, 700);
+    if (event.type === 'boss') {
+      const final = event.value === CAMPAIGN.maxWave;
+      this.ring(event.x, event.y, 0xffbd6b, final ? 220 : 82, 0.7, final ? 1800 : 700);
+      if (final) {
+        this.ring(event.x, event.y, 0xffefbb, 150, 1, 1300);
+        this.labels.add(480, 180, '최종 보스 격파', '#ffe6a0', 2400);
+      }
+    }
   }
 
   private cast(x: number, y: number, element: Element): void {

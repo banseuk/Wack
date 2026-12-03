@@ -1,6 +1,8 @@
+import { CAMPAIGN } from '../../data/campaign';
+import { isFinished } from './castle';
 import { guardianRange, mitigatedDamage } from '../../data/progression';
 import { guardianAttackDamage, regenerateGuardian } from './guardianGrowth';
-import { ARCHER_PIERCE, archerTierStats } from '../../data/units';
+import { ARCHER_PIERCE, STORM_ARCHER, archerTierStats } from '../../data/units';
 import {
   BALANCE,
   archerBowPosition,
@@ -11,6 +13,7 @@ import {
 import type { GameState, MonsterState, ProjectileState } from '../state/GameState';
 import { chooseTarget } from './targeting';
 import { emitEvent } from './events';
+import { applyKnockback, knockbackImmune } from './knockback';
 import { acquireProjectile, releaseProjectile } from './projectilePool';
 import { type DamageSource } from './battleReport';
 
@@ -78,10 +81,13 @@ export function updateGuardian(state: GameState, deltaMs: number): void {
   for (const target of targets) {
     damageMonster(state, target, damage, 'guardian');
     if (target.health > 0) {
-      target.knockbackMs = target.isBoss
-        ? BALANCE.guardian.knockbackMs * BALANCE.guardian.bossKnockbackMultiplier
-        : BALANCE.guardian.knockbackMs;
-      target.x = Math.min(BALANCE.spawnX, target.x + BALANCE.guardian.knockback);
+      applyKnockback(
+        target,
+        BALANCE.guardian.knockback,
+        target.isBoss
+          ? BALANCE.guardian.knockbackMs * BALANCE.guardian.bossKnockbackMultiplier
+          : BALANCE.guardian.knockbackMs,
+      );
     }
   }
   state.guardianAttackTimerMs = BALANCE.guardian.attackIntervalMs;
@@ -165,42 +171,56 @@ function resolveArrowHits(
       nextX,
       nextY,
       projectile.hitIds,
+      projectile.kind === 'storm' ? STORM_ARCHER.hitRadius : ARROW_HIT_RADIUS,
     );
     if (!hit) return false;
+    const storm = projectile.kind === 'storm';
     damageMonster(
       state,
       hit,
-      pierceDamage(projectile.damage, projectile.hitIds?.length ?? 0),
+      pierceDamage(
+        projectile.damage,
+        projectile.hitIds?.length ?? 0,
+        storm ? STORM_ARCHER.pierceFalloff : ARCHER_PIERCE.falloff,
+      ),
       'archer',
+      storm ? 'storm' : undefined,
     );
     if (
       hit.health > 0 &&
+      !knockbackImmune(hit) &&
       (projectile.knockbackChance ?? 0) > 0 &&
       random() < (projectile.knockbackChance ?? 0)
     ) {
-      hit.knockbackMs = hit.isBoss
-        ? BALANCE.archer.knockbackMs * BALANCE.archer.knockbackBossMultiplier
-        : BALANCE.archer.knockbackMs;
-      hit.x = Math.min(
-        BALANCE.spawnX,
-        hit.x +
-          BALANCE.archer.knockback * (hit.isBoss ? BALANCE.archer.knockbackBossMultiplier : 1),
-      );
+      const boss = hit.isBoss ? BALANCE.archer.knockbackBossMultiplier : 1;
+      applyKnockback(hit, BALANCE.archer.knockback * boss, BALANCE.archer.knockbackMs * boss);
     }
     if (!projectile.pierceLeft) {
+      if (storm) return true;
       hit.stuckArrows = Math.min(3, (hit.stuckArrows ?? 0) + 1);
       return true;
     }
     projectile.pierceLeft -= 1;
-    projectile.hitIds = [...(projectile.hitIds ?? []), hit.id];
+    if (projectile.hitIds) projectile.hitIds.push(hit.id);
+    else projectile.hitIds = [hit.id];
   }
 }
 
-/** 관통 순번(0=첫 대상)마다 피해가 50%씩 줄고, 하한은 ARCHER_PIERCE.minDamage다. */
-export function pierceDamage(initialDamage: number, pierceIndex: number): number {
-  return Math.max(ARCHER_PIERCE.minDamage, initialDamage * ARCHER_PIERCE.falloff ** pierceIndex);
+/**
+ * 관통 순번(0=첫 대상)마다 직전 피해에 falloff를 곱한다(★2 50%, ★3 92%).
+ * 하한은 ARCHER_PIERCE.minDamage이며 방어력은 이후 damageMonster가 적용한다.
+ */
+export function pierceDamage(
+  initialDamage: number,
+  pierceIndex: number,
+  falloff: number = ARCHER_PIERCE.falloff,
+): number {
+  return Math.max(ARCHER_PIERCE.minDamage, initialDamage * falloff ** pierceIndex);
 }
 
+const ARROW_HIT_RADIUS = 13;
+
+/** 이번 틱 이동 구간(선분)과 가장 먼저 겹치는 몬스터. 빠른 화살도 구간 전체를 검사해 통과 누락이 없다. */
 function firstArrowHit(
   monsters: MonsterState[],
   x1: number,
@@ -208,6 +228,7 @@ function firstArrowHit(
   x2: number,
   y2: number,
   ignoredIds: readonly number[] = [],
+  radius = ARROW_HIT_RADIUS,
 ): MonsterState | undefined {
   const dx = x2 - x1;
   const dy = y2 - y1;
@@ -221,7 +242,7 @@ function firstArrowHit(
       : 0;
     const closestX = x1 + time * dx;
     const closestY = y1 + time * dy;
-    if (Math.hypot(monster.x - closestX, monster.y - closestY) <= 13 && time < firstTime) {
+    if (Math.hypot(monster.x - closestX, monster.y - closestY) <= radius && time < firstTime) {
       first = monster;
       firstTime = time;
     }
@@ -234,21 +255,23 @@ export function damageMonster(
   monster: MonsterState,
   damage: number,
   source: DamageSource = 'other',
+  style?: 'storm',
 ): void {
-  if (monster.health <= 0) return;
+  if (isFinished(state) || monster.health <= 0) return;
   if (monster.armor) damage = mitigatedDamage(damage, monster.armor);
   if (state.battleReport) state.battleReport.damage[source] += Math.min(monster.health, damage);
   monster.health = Math.max(0, monster.health - damage);
   monster.hitFlashMs = 110;
-  emitEvent(state, 'hit', monster.x, monster.y, damage);
+  emitEvent(state, 'hit', monster.x, monster.y, damage, undefined, style ? { style } : undefined);
   if (monster.health === 0) {
     if (monster.isBoss && monster.deathMs === undefined) {
-      monster.deathMs = 1100;
-      state.slowMotionMs = 900;
-      state.hitStopMs = 90;
-      state.bossDefeatMs = 1100;
-      state.message = '보스 처치!';
-      emitEvent(state, 'boss', monster.x, monster.y);
+      const final = state.activeWave === CAMPAIGN.maxWave;
+      monster.deathMs = final ? 2400 : 1100;
+      state.slowMotionMs = final ? 1800 : 900;
+      state.hitStopMs = final ? 180 : 90;
+      state.bossDefeatMs = final ? 2400 : 1100;
+      state.message = final ? '최종 보스 격파! 남은 적을 소탕하세요.' : '보스 처치!';
+      emitEvent(state, 'boss', monster.x, monster.y, final ? CAMPAIGN.maxWave : undefined);
     }
     state.gold += monster.gold;
     if (state.battleReport) {

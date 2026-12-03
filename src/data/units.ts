@@ -2,15 +2,43 @@ export const FUSION = { archerCount: 10 } as const;
 
 /**
  * 관통 화살 피해: 첫 대상 100%, 이후 대상마다 직전 대비 falloff배(50%).
- * 감쇠 결과가 minDamage보다 작으면 minDamage를 준다.
+ * 감쇠 결과가 minDamage보다 작으면 minDamage를 준다. 3차 궁수는 STORM_ARCHER.pierceFalloff를 쓴다.
  */
 export const ARCHER_PIERCE = { falloff: 0.5, minDamage: 1 } as const;
+
+/**
+ * 3차 궁수(★3, 폭풍 궁수). ★2 fusionCount명 + 공속 MAX + fusionCost 골드로 합성한다.
+ * 묶음 발사 대신 streamIntervalMs마다 직선 에너지 화살을 1발씩 끊임없이 쏜다.
+ * 합성 비용·발사 간격·관통 수치는 임시 밸런스 값이다(docs/GAME_DESIGN.md).
+ */
+export const STORM_ARCHER = {
+  tier: 2,
+  fusionCount: 5,
+  fusionCost: 50_000,
+  /** 공속 강화 상한(300ms)과 별개인 3차 전용 연속 발사 간격. */
+  streamIntervalMs: 100,
+  /** 낮은 FPS로 한 틱이 길어져도 발사가 밀리지 않도록 틱당 따라잡는 최대 발수. */
+  maxShotsPerStep: 4,
+  /** 첫 대상을 포함해 화살 1발이 피해를 주는 최대 몬스터 수. */
+  maxTargets: 10,
+  /** 관통할 때마다 직전 피해에 곱한다(8% 감소). */
+  pierceFalloff: 0.92,
+  projectileSpeed: 900,
+  hitRadius: 15,
+  /** 관통 수가 가장 많은 직선을 고를 때 검토하는 대상 주변 몬스터 수와 반경(px). */
+  aimCandidates: 12,
+  aimClusterRadius: 110,
+  /** 'arrow' 이벤트(발사음)를 화살 몇 발마다 1번 낼지. 이벤트 버퍼 포화를 막는다. */
+  arrowEventEvery: 4,
+} as const;
+
+/** 최고 등급. 이보다 높은 등급(구버전 저장)은 복원 시 이 등급으로 맞춘다. */
+export const ARCHER_MAX_TIER = STORM_ARCHER.tier;
 
 export interface ArcherTierStats {
   projectileCount: number;
   damageMultiplier: number;
   intervalMultiplier: number;
-  dpsBudgetMultiplier: number;
   /** 화살 하나가 첫 대상 이후 추가로 관통하는 몬스터 수. */
   pierce: number;
   /** 일반 궁수 대비 파워·공속 강화 레벨당 효율. */
@@ -18,51 +46,45 @@ export interface ArcherTierStats {
   speedEfficiency: number;
 }
 
-const BASIC = { pierce: 0, powerEfficiency: 1, speedEfficiency: 1 } as const;
-const UPGRADED = { pierce: 3, powerEfficiency: 1.5, speedEfficiency: 1.4 } as const;
-
-export const ARCHER_TIERS: ArcherTierStats[] = [
+export const ARCHER_TIERS: readonly ArcherTierStats[] = [
   {
     projectileCount: 1,
     damageMultiplier: 1,
     intervalMultiplier: 1,
-    dpsBudgetMultiplier: 1,
-    ...BASIC,
+    pierce: 0,
+    powerEfficiency: 1,
+    speedEfficiency: 1,
   },
   {
     projectileCount: 3,
     damageMultiplier: 1.25,
     intervalMultiplier: 0.88,
-    dpsBudgetMultiplier: 0.72,
-    ...UPGRADED,
+    pierce: 3,
+    powerEfficiency: 1.5,
+    speedEfficiency: 1.4,
   },
   {
-    projectileCount: 3,
-    damageMultiplier: 1.95,
-    intervalMultiplier: 0.78,
-    dpsBudgetMultiplier: 0.62,
-    ...UPGRADED,
-  },
-  {
-    projectileCount: 4,
-    damageMultiplier: 2.7,
-    intervalMultiplier: 0.7,
-    dpsBudgetMultiplier: 0.52,
-    ...UPGRADED,
+    // ★3: 화살 1발당 ★2 화살의 6.4배 피해(8 / 1.25). 초당 10발 × 10명 관통.
+    projectileCount: 1,
+    damageMultiplier: 8,
+    intervalMultiplier: 1,
+    pierce: STORM_ARCHER.maxTargets - 1,
+    powerEfficiency: 1.5,
+    speedEfficiency: 1.4,
   },
 ];
 
 export function archerTierStats(tier: number): ArcherTierStats {
-  return (
-    ARCHER_TIERS[tier] ?? {
-      projectileCount: 4,
-      damageMultiplier: 2.7 * 1.42 ** (tier - 3),
-      intervalMultiplier: Math.max(0.58, 0.7 * 0.94 ** (tier - 3)),
-      dpsBudgetMultiplier: Math.max(0.28, 0.52 * 0.92 ** (tier - 3)),
-      ...UPGRADED,
-    }
-  );
+  return ARCHER_TIERS[Math.max(0, Math.min(ARCHER_MAX_TIER, tier))]!;
 }
+
+/** 등급 1명이 소비한 기본 궁수 수. 저장 검증에서 누적 증원 수와 맞춘다. */
+export function archerTierRecruits(tier: number): number {
+  if (tier <= 0) return 1;
+  if (tier === 1) return FUSION.archerCount;
+  return FUSION.archerCount * STORM_ARCHER.fusionCount;
+}
+
 export const ELEMENTS = {
   fire: {
     name: '불',

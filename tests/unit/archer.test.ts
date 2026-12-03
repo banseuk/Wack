@@ -5,6 +5,7 @@ import {
   archerAttackInterval,
   archerBowPosition,
   archerPosition,
+  archerSpeedMaxed,
   archerTierAttackInterval,
   archerTierDamage,
   archerKnockbackChance,
@@ -137,6 +138,20 @@ describe('archer upgrades and castle placement', () => {
     expect(speedUpgradeCost(1)).toBeGreaterThan(speedUpgradeCost(0));
     expect(archerAttackInterval(1)).toBeLessThan(archerAttackInterval(0));
     expect(archerAttackInterval(100)).toBe(BALANCE.archer.minAttackIntervalMs);
+  });
+
+  it('stops attack-speed upgrades once every tier reaches the minimum interval', () => {
+    const world = new GameWorld();
+    let level = 0;
+    while (!archerSpeedMaxed(level)) level += 1;
+    expect(archerAttackInterval(level - 1)).toBeGreaterThan(BALANCE.archer.minAttackIntervalMs);
+    expect(archerTierAttackInterval(0, level)).toBe(BALANCE.archer.minAttackIntervalMs);
+    expect(archerTierAttackInterval(1, level)).toBe(BALANCE.archer.minAttackIntervalMs);
+    world.state.archerSpeedLevel = level;
+    world.state.gold = 1_000_000;
+    expect(world.upgradeArcherSpeed()).toBe(false);
+    expect(world.state.archerSpeedLevel).toBe(level);
+    expect(world.state.gold).toBe(1_000_000);
   });
 
   it('reloads each archer with the upgraded attack interval', () => {

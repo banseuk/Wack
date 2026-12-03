@@ -14,10 +14,11 @@ describe('ranking records', () => {
   });
   it('retains the highest clear after a defeat and save restoration', () => {
     const state = createInitialState();
+    state.phase = 'wave';
     completeWave(state, 10);
     state.activeWave = 11;
     failWave(state);
-    expect(state.clearedWave).toBe(9);
+    expect(state.clearedWave).toBe(10);
     expect(state.highestClearedWave).toBe(10);
     const restored = decodeProgress(encodeProgress(state));
     expect(restored.kind).toBe('valid');

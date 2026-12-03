@@ -1,3 +1,4 @@
+import { CAMPAIGN, armoredBossStats } from '../../data/campaign';
 import { BALANCE, type MonsterKind } from '../../data/balance';
 import {
   SPECIES,
@@ -24,7 +25,8 @@ export function spawnMonster(
     template.health *
       stats.health *
       (1 + wave * BALANCE.wave.healthGrowth) *
-      (1 + BALANCE.wave.healthExponentialGrowth) ** wave *
+      (1 + BALANCE.wave.healthExponentialGrowth) ** Math.min(wave, CAMPAIGN.lateWave.firstWave) *
+      (1 + CAMPAIGN.lateWave.healthGrowthAfter) ** Math.max(0, wave - CAMPAIGN.lateWave.firstWave) *
       monsterTierHealthMultiplier(wave),
   );
   const tier = monsterTier(wave);
@@ -41,8 +43,11 @@ export function spawnMonster(
     speed:
       template.speed *
       stats.speed *
-      (wave === 0 ? 1 : BALANCE.wave.speedMultiplier * (1 + wave * BALANCE.wave.speedGrowth)),
-    damage: Math.round(template.damage * stats.damage),
+      (wave === 0
+        ? 1
+        : BALANCE.wave.speedMultiplier *
+          (1 + Math.min(wave, CAMPAIGN.lateWave.speedGrowthCapWave) * BALANCE.wave.speedGrowth)),
+    damage: Math.round(template.damage * stats.damage * (1 + wave * CAMPAIGN.damageGrowth)),
     gold: Math.max(
       1,
       Math.round(
@@ -63,6 +68,13 @@ export function spawnMonster(
     monster.speed *= BALANCE.boss.speedMultiplier;
     monster.damage = Math.round(monster.damage * BALANCE.boss.damageMultiplier);
     monster.gold = Math.round(monster.gold * BALANCE.boss.goldMultiplier);
+    if (wave >= CAMPAIGN.armoredBoss.firstWave) {
+      const heavy = armoredBossStats(wave);
+      monster.health = monster.maxHealth = heavy.health;
+      monster.armor = heavy.armor;
+      monster.speed = heavy.speed;
+      monster.species = 'knight';
+    }
     monster.bossSkillTimerMs = BALANCE.boss.skillIntervalMs;
   }
   state.monsters.push(monster);

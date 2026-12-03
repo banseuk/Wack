@@ -1,7 +1,7 @@
 import { mageUnlocked, guardianUnlocked } from './unlocks';
 import { ELEMENTS, ELEMENT_IDS } from '../../data/units';
 import { PROGRESSION } from '../../data/progression';
-import { BALANCE } from '../../data/balance';
+import { BALANCE, archerSpeedMaxed } from '../../data/balance';
 import { magePositions } from '../../data/units';
 import type { BatchActionResult, GameState } from '../state/GameState';
 import { emitEvent } from './events';
@@ -178,6 +178,10 @@ export function upgradeArcherDamage(state: GameState): boolean {
 }
 
 export function upgradeArcherSpeed(state: GameState): boolean {
+  if (archerSpeedMaxed(state.archerSpeedLevel)) {
+    state.message = '궁수 공격 속도가 최대 단계입니다.';
+    return false;
+  }
   const cost = speedUpgradeCost(state.archerSpeedLevel);
   if (state.gold < cost) {
     state.message = '골드가 부족합니다.';

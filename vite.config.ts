@@ -10,7 +10,12 @@ export default defineConfig(({ mode }) => ({
     port: mode === 'e2e' ? 4188 : 4187,
     strictPort: true,
     // Windows 드라이브를 WSL에서 편집할 때도 변경을 감지한다.
-    watch: { usePolling: true, interval: 500 },
+    // 폴링 감시는 파일 수에 비례해 느려지므로 로컬 Node 배포본·테스트 산출물·빌드 결과는 제외한다.
+    watch: {
+      usePolling: true,
+      interval: 500,
+      ignored: ['**/.tools/**', '**/test-results/**', '**/dist/**', '**/playwright-report/**'],
+    },
   },
   preview: { host: '127.0.0.1', port: 4189, strictPort: true },
   test: {

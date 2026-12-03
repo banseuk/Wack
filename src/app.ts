@@ -1,3 +1,4 @@
+import { connectGameResult } from './ui/gameResult';
 import { connectProgressSave } from './game/state/progressSave';
 import Phaser from 'phaser';
 import { BALANCE } from './data/balance';
@@ -21,9 +22,10 @@ const app = document.querySelector<HTMLElement>('#app');
 if (!app) throw new Error('Game root element was not found.');
 
 const world = new GameWorld();
-connectProgressSave(world);
+const stopSaving = connectProgressSave(world);
 const sound = new SoundEngine();
 createInterface(app, world, sound);
+connectGameResult(app, world, stopSaving);
 // e2e 전용: 브라우저 테스트에서 전투 상태를 구성할 수 있게 노출한다.
 if (import.meta.env.MODE === 'e2e') Object.assign(window, { __world: world });
 

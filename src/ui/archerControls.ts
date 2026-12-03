@@ -3,9 +3,10 @@ import {
   ARCHER_WALL_SLOTS,
   BALANCE,
   archerKnockbackChance,
+  archerSpeedMaxed,
   archerTierDamage,
 } from '../data/balance';
-import { FUSION } from '../data/units';
+import { FUSION, STORM_ARCHER } from '../data/units';
 import type { GameWorld } from '../game/core/GameWorld';
 import type { GameState } from '../game/state/GameState';
 import {
@@ -14,7 +15,7 @@ import {
   damageUpgradeCost,
   speedUpgradeCost,
 } from '../game/systems/economy';
-import { archerPromotionTier } from '../game/systems/fusion';
+import { archerPromotionTier, stormFusionStatus } from '../game/systems/fusion';
 
 /** 등급별 인원을 '★1 ×298 · ★2 ×1'처럼 묶는다. 궁수 수에 상한이 없어 개별 나열은 하지 않는다. */
 export function formationSummary(tiers: readonly number[]): string {
@@ -51,6 +52,8 @@ export function connectArcherControls(root: HTMLElement, world: GameWorld): void
   speed.addEventListener('click', () => world.upgradeArcherSpeed());
   knockback.addEventListener('click', () => world.upgradeArcherKnockback());
   promote.addEventListener('click', () => world.promoteArchers());
+  const storm = select<HTMLButtonElement>('[data-archer-storm]');
+  storm.addEventListener('click', () => world.fuseStormArcher());
 
   world.subscribe((state) => {
     const paused = state.phase === 'paused';
@@ -60,7 +63,9 @@ export function connectArcherControls(root: HTMLElement, world: GameWorld): void
     const knockbackPrice = archerKnockbackUpgradeCost();
     text('[data-buy-price]', `${buyPrice}G`);
     text('[data-upgrade-price]', `${powerPrice}G`);
-    text('[data-speed-price]', `${speedPrice}G`);
+    const speedMaxed = archerSpeedMaxed(state.archerSpeedLevel);
+    text('[data-speed-price]', speedMaxed ? 'MAX' : `${speedPrice}G`);
+    speed.classList.toggle('is-max', speedMaxed);
     text('[data-knockback-price]', `${knockbackPrice.toLocaleString('ko-KR')}G`);
     text('[data-damage-level]', `Lv${state.archerDamageLevel}`);
     text('[data-speed-level]', `Lv${state.archerSpeedLevel}`);
@@ -72,7 +77,7 @@ export function connectArcherControls(root: HTMLElement, world: GameWorld): void
     setAttr(buy, 'title', `궁수 뽑기 · 1명 증원 · ${buyPrice}G`);
     setDisabled(buy, state.gold < buyPrice || paused);
     setDisabled(power, state.gold < powerPrice || paused);
-    setDisabled(speed, state.gold < speedPrice || paused);
+    setDisabled(speed, speedMaxed || state.gold < speedPrice || paused);
     setAttr(
       knockback,
       'title',
@@ -88,6 +93,17 @@ export function connectArcherControls(root: HTMLElement, world: GameWorld): void
         paused,
     );
 
+    // 3차 합성: 버튼 뱃지는 ★2 보유/필요 수, 카드에는 공속 MAX·비용·부족 조건을 표시한다.
+    const fusion = stormFusionStatus(state);
+    text('[data-storm-badge]', `${Math.min(fusion.strongCount, 99)}/${STORM_ARCHER.fusionCount}`);
+    text('[data-storm-price]', `${(fusion.cost / 1000).toLocaleString('ko-KR')}K`);
+    setDisabled(storm, fusion.missing.length > 0 || paused);
+    text(
+      '[data-storm-status]',
+      `3차 합성 · ★2 ${fusion.strongCount}/${STORM_ARCHER.fusionCount} · 공속 ${fusion.speedMaxed ? 'MAX ✓' : '미달'} · ${fusion.cost.toLocaleString('ko-KR')}G` +
+        (fusion.missing.length ? ` — ${fusion.missing.join(', ')}` : ' — 합성 가능'),
+    );
+    select('[data-storm-status]').classList.toggle('is-ready', fusion.missing.length === 0);
     text('[data-promote-badge]', promoteBadge(state));
     setDisabled(promote, archerPromotionTier(state) === null || paused);
 
@@ -100,6 +116,7 @@ export function connectArcherControls(root: HTMLElement, world: GameWorld): void
     text('[data-formation]', formationSummary(state.archerTiers));
     const highest = state.archerTiers.reduce((max, tier) => Math.max(max, tier), 0);
     select('.archer-panel').classList.toggle('is-elite', highest > 0);
+    select('.archer-panel').classList.toggle('is-storm', highest >= STORM_ARCHER.tier);
     const basic = state.archerTiers.filter((tier) => tier === 0).length;
     select('[data-formation-bar]').style.width =
       Math.min(100, (basic / FUSION.archerCount) * 100) + '%';

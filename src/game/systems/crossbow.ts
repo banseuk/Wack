@@ -2,6 +2,7 @@ import { BALANCE } from '../../data/balance';
 import type { GameState } from '../state/GameState';
 import { damageMonster } from './combat';
 import { emitEvent } from './events';
+import { applyKnockback } from './knockback';
 
 export function updateCrossbow(state: GameState, deltaMs: number): void {
   if (state.castleLevel < BALANCE.crossbow.unlockLevel || state.phase !== 'wave') {
@@ -24,8 +25,12 @@ export function updateCrossbow(state: GameState, deltaMs: number): void {
     )
       continue;
     damageMonster(state, monster, BALANCE.crossbow.damage, 'castle');
-    monster.x +=
-      BALANCE.crossbow.knockback * (monster.isBoss ? BALANCE.crossbow.bossKnockbackMultiplier : 1);
+    if (monster.health > 0)
+      applyKnockback(
+        monster,
+        BALANCE.crossbow.knockback *
+          (monster.isBoss ? BALANCE.crossbow.bossKnockbackMultiplier : 1),
+      );
   }
   emitEvent(state, 'castle', target.x, target.y, BALANCE.crossbow.damage);
   state.message = '자동 석궁 발사 · 광역 피해와 넉백';

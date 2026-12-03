@@ -8,7 +8,7 @@ export function emitEvent(
   y: number,
   value?: number,
   element?: Element,
-  options?: Pick<GameEvent, 'points' | 'isBossWave'>,
+  options?: Pick<GameEvent, 'points' | 'isBossWave' | 'style'>,
 ): void {
   state.events.push({ id: state.nextEventId++, type, x, y, value, element, ...options });
   if (state.events.length > 80) state.events.splice(0, state.events.length - 80);

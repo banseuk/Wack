@@ -30,7 +30,6 @@ export function restoreProgress(state: GameState, storage: StoragePort): Restore
       }
       Object.assign(state, decoded.state);
       if (decoded.interruptedWave !== null) {
-        state.castleHealth = state.castleMaxHealth;
         if (state.guardianSummoned && state.guardianHealth <= 0)
           state.guardianHealth = state.guardianMaxHealth;
       }
@@ -82,13 +81,13 @@ export function saveProgress(state: GameState, storage: StoragePort): boolean {
 }
 
 /** 구매·강화·웨이브 전환은 즉시, 전투 진행은 실제 시간 1초 간격과 종료 시 저장한다. */
-export function connectProgressSave(world: GameWorld): void {
+export function connectProgressSave(world: GameWorld): () => void {
   let storage: Storage;
   try {
     storage = window.localStorage;
   } catch {
     world.state.saveStatus = '브라우저 저장 사용 불가 · 진행이 유지되지 않습니다.';
-    return;
+    return () => {};
   }
   const restored = restoreProgress(world.state, storage);
   world.state.saveStatus = restored.message;
@@ -117,6 +116,7 @@ export function connectProgressSave(world: GameWorld): void {
       state.guardianRegenLevel,
       state.guardianDamageLevel,
       state.guardianDefenseLevel,
+      state.phase,
       state.activeWave,
       state.clearedWave,
       state.timeScale,
@@ -138,4 +138,7 @@ export function connectProgressSave(world: GameWorld): void {
       '다른 탭에서 진행이 변경되었습니다. 덮어쓰기를 중단했습니다. 이 탭을 새로고침하세요.';
     if (world.state.phase !== 'paused') world.togglePause();
   });
+  return () => {
+    writable = false;
+  };
 }

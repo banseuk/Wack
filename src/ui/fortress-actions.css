@@ -100,3 +100,15 @@ summary:focus-visible {
   outline: 2px solid #f0d49d;
   outline-offset: 4px;
 }
+/* 공속 MAX와 3차 합성 버튼: 비활성 이유는 카드의 storm-status 문구와 툴팁으로 안내한다. */
+.icon-action.is-max .icon-price {
+  color: #f2d37a;
+  font-weight: 700;
+}
+.icon-action.storm-fusion .action-icon {
+  color: #8fe3ff;
+}
+.icon-action.storm-fusion:not(:disabled) {
+  border-color: #6fd2ff99;
+  box-shadow: 0 0 10px #6fd2ff40;
+}

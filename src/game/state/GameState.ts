@@ -3,7 +3,7 @@ import type { MonsterSpecies } from '../../data/monsters';
 import type { MonsterKind, TargetMode } from '../../data/balance';
 import type { BattleReport } from '../systems/battleReport';
 
-export type GamePhase = 'idle' | 'wave' | 'paused';
+export type GamePhase = 'idle' | 'wave' | 'paused' | 'victory' | 'defeat';
 
 export interface MonsterState {
   id: number;
@@ -28,6 +28,8 @@ export interface MonsterState {
   attackTimerMs?: number;
   slowMs?: number;
   knockbackMs?: number;
+  /** 남은 넉백 면역 시간. 0보다 크면 넉백을 받지 않는다. */
+  knockbackImmuneMs?: number;
   hitFlashMs?: number;
   stuckArrows?: number;
   deathMs?: number;
@@ -40,7 +42,8 @@ export interface ProjectileState {
   targetId: number;
   damage: number;
   speed: number;
-  kind?: 'arrow' | 'fireball';
+  /** storm: 3차 궁수의 중력 없는 직선 관통 에너지 화살. */
+  kind?: 'arrow' | 'storm' | 'fireball';
   element?: Element;
   vx?: number;
   vy?: number;
@@ -68,13 +71,16 @@ export interface GameEvent {
     | 'wave'
     | 'castle'
     | 'chain'
-    | 'boss';
+    | 'boss'
+    | 'fusion';
   x: number;
   y: number;
   value?: number;
   element?: Element;
   points?: { x: number; y: number }[];
   isBossWave?: boolean;
+  /** storm: 3차 궁수 화살의 관통 타격(섬광 연출용). */
+  style?: 'storm';
 }
 
 export interface MageState {

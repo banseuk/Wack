@@ -1,3 +1,4 @@
+import { CAMPAIGN } from '../../data/campaign';
 import { BALANCE } from '../../data/balance';
 import type { GameState } from '../state/GameState';
 import { guardianDamageTaken } from './guardianGrowth';
@@ -14,6 +15,8 @@ export function moveMonsters(state: GameState, deltaMs: number): boolean {
     }
     monster.hitFlashMs = Math.max(0, (monster.hitFlashMs ?? 0) - deltaMs);
     monster.slowMs = Math.max(0, (monster.slowMs ?? 0) - deltaMs);
+    if (monster.knockbackImmuneMs)
+      monster.knockbackImmuneMs = Math.max(0, monster.knockbackImmuneMs - deltaMs);
     if (monster.knockbackMs && monster.knockbackMs > 0) {
       const duration = Math.min(deltaMs, monster.knockbackMs);
       monster.x = Math.min(
@@ -49,7 +52,12 @@ export function moveMonsters(state: GameState, deltaMs: number): boolean {
     }
     monster.x -= (monster.speed * movementScale * (monster.slowMs ? 0.42 : 1) * deltaMs) / 1000;
     if (monster.x <= BALANCE.castleX + 22) {
-      monster.health = 0;
+      if (state.activeWave === CAMPAIGN.maxWave) {
+        monster.x = BALANCE.castleX + 22;
+        monster.attackTimerMs = (monster.attackTimerMs ?? 0) - deltaMs;
+        if (monster.attackTimerMs > 0) continue;
+        monster.attackTimerMs = BALANCE.guardian.enemyAttackIntervalMs;
+      } else monster.health = 0;
       if (state.phase === 'wave') {
         if (state.battleReport) state.battleReport.leaked += 1;
         const damage = Math.max(

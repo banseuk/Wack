@@ -42,23 +42,23 @@ describe('자동 웨이브와 전투 중 성장', () => {
     expect(world.state.phase).toBe('idle');
   });
 
-  it.each([0, 4])('실패하면 자동 도전이 해제되고 자동 사냥을 유지한다 (%i)', (cleared) => {
+  it.each([0, 4])('실패하면 자동 도전이 해제되고 모든 진행이 멈춘다 (%i)', (cleared) => {
     const world = new GameWorld();
     world.state.clearedWave = 5;
     world.state.mageCount = 1;
     world.state.clearedWave = cleared;
     world.toggleAutoWave();
     world.state.guardianHealth = 0;
-    world.state.castleHealth = 1;
+    world.state.castleHealth = 0.5;
     world.state.monsters = [{ ...enemy(), x: BALANCE.castleX }];
     world.update(10);
     expect(world.state.autoWave).toBe(false);
-    expect(world.state.phase).toBe('idle');
-    expect(world.state.clearedWave).toBe(Math.max(0, cleared - 1));
-    expect(world.state.castleHealth).toBe(world.state.castleMaxHealth);
+    expect(world.state.phase).toBe('defeat');
+    expect(world.state.clearedWave).toBe(cleared);
+    expect(world.state.castleHealth).toBe(0);
     for (let i = 0; i < 100; i++) world.update(100);
-    expect(world.state.phase).toBe('idle');
-    expect(world.state.monsters.length).toBeGreaterThan(0);
+    expect(world.state.phase).toBe('defeat');
+    expect(world.state.monsters.length).toBe(0);
   });
 
   it('자동 도전 중 강화·소환이 가능하고 일시정지 중에는 비용을 쓰지 않는다', () => {
@@ -105,7 +105,7 @@ describe('자동 합체와 속성 뽑기', () => {
     expect(world.state.projectiles[0]!.damage).toBeGreaterThan(BALANCE.archer.baseDamage);
   });
 
-  it('100명의 기본 궁수는 버튼 1회당 1번만 승급하고 11회 누르면 2강화 1명이 된다', () => {
+  it('100명의 기본 궁수는 버튼 1회당 1번만 승급하고, ★2 10명은 승급 버튼으로 더 오르지 않는다', () => {
     const world = new GameWorld();
     world.state.clearedWave = 5;
     world.state.mageCount = 1;
@@ -113,9 +113,10 @@ describe('자동 합체와 속성 뽑기', () => {
     world.state.archerAttackTimersMs = Array(100).fill(500);
     expect(promoteArchers(world.state)).toBe(true);
     expect(world.state.archerCount).toBe(91);
-    for (let i = 0; i < 10; i += 1) expect(promoteArchers(world.state)).toBe(true);
-    expect(world.state.archerTiers).toEqual([2]);
-    expect(world.state.archerAttackTimersMs).toEqual([500]);
+    for (let i = 0; i < 9; i += 1) expect(promoteArchers(world.state)).toBe(true);
+    expect(world.state.archerTiers).toEqual(Array(10).fill(1));
+    expect(world.state.archerAttackTimersMs).toEqual(Array(10).fill(500));
+    // ★2 → ★3은 3차 합성(★2 5명 + 공속 MAX + 골드)으로만 가능하다.
     expect(promoteArchers(world.state)).toBe(false);
   });
 

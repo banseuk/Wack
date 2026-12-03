@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test';
+test.setTimeout(120_000);
 
 test('전체 성장·설정 저장과 재도전 대기 복구', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.evaluate(() => {
     const world = window.__world;
     world.state.gold = 10000;
@@ -15,7 +16,7 @@ test('전체 성장·설정 저장과 재도전 대기 복구', async ({ page })
     world.startWave();
   });
   await page.locator('[data-sound]').click();
-  await page.reload();
+  await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(page.locator('[data-archers]')).toHaveText('4');
   await expect(page.locator('[data-mages]')).toHaveText('1');
   await expect(page.locator('[data-castle-level]')).toHaveText('2');
@@ -29,7 +30,10 @@ test('전체 성장·설정 저장과 재도전 대기 복구', async ({ page })
 
 test('모바일에서도 미리보기·전투 결과와 부족한 속성을 확인한다', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/');
+  await page.addInitScript(() =>
+    localStorage.setItem('castle-defense.orientation-notice-dismissed', 'true'),
+  );
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.getByText('강화 효과 미리보기', { exact: true }).click();
   await expect(page.locator('[data-preview="archer"]')).toContainText('14 → 18');
   await expect(page.locator('[data-preview="elemental"]')).toContainText('부족한 속성');
@@ -46,16 +50,16 @@ test('모바일에서도 미리보기·전투 결과와 부족한 속성을 확�
 });
 
 test('다른 탭 변경을 감지하면 자동 저장과 전투를 멈춘다', async ({ page, context }) => {
-  await page.goto('/');
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
   const second = await context.newPage();
-  await second.goto('/');
+  await second.goto('/', { waitUntil: 'domcontentloaded' });
   await second.locator('[data-buy]').click();
   await expect(page.locator('[data-save-status]')).toContainText('다른 탭');
   await expect(page.locator('[data-phase]')).toHaveText('일시정지');
 });
 
 test('보스 강공격 예고가 화면에 표시된다', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.evaluate(() => {
     const world = window.__world;
     world.state.clearedWave = 9;

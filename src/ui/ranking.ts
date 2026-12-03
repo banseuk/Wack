@@ -115,6 +115,7 @@ export function connectRanking(root: HTMLElement, world: GameWorld): void {
     }
   };
   if (!name) {
+    if (world.state.phase === 'idle') world.togglePause();
     const dialog = document.createElement('dialog');
     dialog.className = 'registration';
     dialog.innerHTML = `<form><h2>수호자의 이름을 등록하세요</h2>
@@ -140,6 +141,7 @@ export function connectRanking(root: HTMLElement, world: GameWorld): void {
       renderPlayer();
       dialog.close();
       dialog.remove();
+      if (world.state.phase === 'paused') world.togglePause();
       void connect();
     });
     dialog.showModal();

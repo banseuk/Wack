@@ -42,7 +42,7 @@ describe('전체 저장과 복구', () => {
     expect(restored.phase).toBe('idle');
     expect(restored.autoWave).toBe(false);
     expect(restored.guardianHealth).toBe(restored.guardianMaxHealth);
-    expect(restored.castleHealth).toBe(restored.castleMaxHealth);
+    expect(restored.castleHealth).toBe(50);
   });
 
   it('손상 시 직전 정상 백업을 복구하고 양쪽 손상·미래 저장을 덮어쓰지 않는다', () => {

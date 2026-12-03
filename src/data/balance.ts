@@ -1,5 +1,6 @@
+import { CAMPAIGN } from './campaign';
 import { fieldX } from './field';
-import { archerTierStats } from './units';
+import { STORM_ARCHER, archerTierStats } from './units';
 
 export const BALANCE = {
   fieldWidth: 960,
@@ -12,10 +13,14 @@ export const BALANCE = {
   /** 처치·웨이브 완료 골드 공통 하향 배율(사양 45~65%의 중앙값, 임시). */
   goldRewardMultiplier: 0.55,
   castleHealth: 1000,
+  /** 넉백된 몬스터가 다시 넉백되지 않는 게임 시간(궁수·기사·석궁 공통). */
+  knockbackImmunityMs: 3000,
   castle: {
     upgradeCost: 100,
     costGrowth: 1.45,
     healthPerLevel: 120,
+    regenPerSecond: 1,
+    regenPerLevel: 0.15,
     defensePerLevel: 4,
     modernLevel: 10,
   },
@@ -179,7 +184,22 @@ export function archerAttackInterval(speedLevel: number, efficiency = 1): number
   );
 }
 
+/** 공속 강화 상한(초당 공격 횟수). 최저 간격 300ms = 초당 3.33회. */
+export const ARCHER_MAX_ATTACKS_PER_SECOND = 1000 / BALANCE.archer.minAttackIntervalMs;
+
+/** 화면 표시용 초당 공격 횟수(소수 둘째 자리 내림). 실제 간격과 같은 값에서 계산한다. */
+export function archerAttacksPerSecond(speedLevel: number): number {
+  return Math.floor((1000 / archerAttackInterval(speedLevel)) * 100) / 100;
+}
+
+/** 기본 궁수(가장 느린 등급)가 최저 간격에 닿으면 모든 등급이 최저 간격이므로 공속 강화가 끝난다. */
+export function archerSpeedMaxed(speedLevel: number): boolean {
+  return archerAttackInterval(speedLevel) <= BALANCE.archer.minAttackIntervalMs;
+}
+
+/** 실제 발사 간격. 3차 궁수는 공속 레벨과 무관한 전용 연속 발사 간격을 쓴다. */
 export function archerTierAttackInterval(tier: number, speedLevel: number): number {
+  if (tier >= STORM_ARCHER.tier) return STORM_ARCHER.streamIntervalMs;
   const stats = archerTierStats(tier);
   const base = archerAttackInterval(speedLevel, stats.speedEfficiency);
   return Math.max(BALANCE.archer.minAttackIntervalMs, Math.round(base * stats.intervalMultiplier));
@@ -240,6 +260,11 @@ export function waveAirCount(wave: number): number {
 }
 
 export function waveSpawnInterval(wave: number): number {
+  const late = CAMPAIGN.lateWave;
+  if (wave > late.firstWave) {
+    const progress = Math.min(1, (wave - late.firstWave) / late.transitionWaves);
+    return waveSpawnInterval(late.firstWave) * (1 - progress) + late.spawnIntervalMs * progress;
+  }
   return (
     Math.max(BALANCE.wave.minSpawnIntervalMs, BALANCE.wave.spawnIntervalMs - (wave - 1) * 8) /
     BALANCE.wave.countMultiplier

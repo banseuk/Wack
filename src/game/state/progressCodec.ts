@@ -1,5 +1,12 @@
+import { CAMPAIGN } from '../../data/campaign';
 import { BALANCE, archerTierAttackInterval, archerTierDamage } from '../../data/balance';
-import { ELEMENT_IDS, ELEMENTS, type Element } from '../../data/units';
+import {
+  ARCHER_MAX_TIER,
+  ELEMENT_IDS,
+  ELEMENTS,
+  archerTierRecruits,
+  type Element,
+} from '../../data/units';
 import { PROGRESSION, guardianMaxHealthAt } from '../../data/progression';
 import { createInitialState } from './initialState';
 import type { GameState } from './GameState';
@@ -29,6 +36,7 @@ const object = (value: unknown): value is Record<string, unknown> =>
 export function encodeProgress(state: GameState): string {
   return JSON.stringify({
     version: PROGRESS_VERSION,
+    outcome: state.phase === 'victory' || state.phase === 'defeat' ? state.phase : null,
     ...Object.fromEntries([...counters, ...amounts].map((key) => [key, state[key]])),
     castleLevel: state.castleLevel,
     highestClearedWave: state.highestClearedWave,
@@ -84,10 +92,12 @@ export function decodeProgress(text: string): DecodedProgress {
       BALANCE.castleHealth + (state.castleLevel - 1) * BALANCE.castle.healthPerLevel;
     state.castleDefense = (state.castleLevel - 1) * BALANCE.castle.defensePerLevel;
     if (state.castleHealth > state.castleMaxHealth) return { kind: 'invalid' };
-    state.archerTiers = raw.archerTiers;
+    // 구버전의 ★4 이상(10명 단위 무한 승급)은 최고 등급 ★3으로 맞춘다. 구버전 ★3은 기본 궁수 100명을
+    // 소비했으므로 현재 규칙(50명)보다 많이 소비했을 수 있어, 소비 인원은 누적 증원 이하인지만 확인한다.
+    state.archerTiers = raw.archerTiers.map((tier: number) => Math.min(ARCHER_MAX_TIER, tier));
     state.archerCount = state.archerTiers.length;
-    const represented = state.archerTiers.reduce((sum, tier) => sum + 10 ** tier, 0);
-    if (represented !== state.archersRecruited || !state.archerCount) return { kind: 'invalid' };
+    const represented = state.archerTiers.reduce((sum, tier) => sum + archerTierRecruits(tier), 0);
+    if (represented > state.archersRecruited || !state.archerCount) return { kind: 'invalid' };
     if (
       !Array.isArray(raw.archerAttackTimersMs) ||
       raw.archerAttackTimersMs.length !== state.archerCount ||
@@ -164,6 +174,18 @@ export function decodeProgress(text: string): DecodedProgress {
     state.targetZone = { start: zone.start, end: zone.end };
     if (raw.interruptedWave !== null && raw.interruptedWave !== state.clearedWave + 1)
       return { kind: 'invalid' };
+    state.clearedWave = Math.min(CAMPAIGN.maxWave, state.clearedWave);
+    if (
+      raw.outcome !== undefined &&
+      raw.outcome !== null &&
+      raw.outcome !== 'defeat' &&
+      raw.outcome !== 'victory'
+    )
+      return { kind: 'invalid' };
+    if (state.castleHealth === 0 || raw.outcome === 'defeat') {
+      state.phase = 'defeat';
+      state.castleHealth = 0;
+    } else if (state.clearedWave === CAMPAIGN.maxWave) state.phase = 'victory';
     return { kind: 'valid', state, interruptedWave: raw.interruptedWave as number | null };
   } catch {
     return { kind: 'invalid' };

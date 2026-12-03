@@ -107,7 +107,7 @@ describe('웨이브 해금과 영구 1회 소환', () => {
 
 describe('기사 전용 성장과 거리', () => {
   it.each(['success', 'failure', 'auto'] as const)(
-    '사망한 기사는 웨이브 종료 후 부활한다: %s',
+    '사망한 기사는 성공 때만 부활한다: %s',
     (outcome) => {
       const world = new GameWorld();
       world.state.clearedWave = 15;
@@ -130,7 +130,9 @@ describe('기사 전용 성장과 거리', () => {
         world.state.autoWave = outcome === 'auto';
       }
       world.update(1);
-      expect(world.state.guardianHealth).toBe(world.state.guardianMaxHealth);
+      expect(world.state.guardianHealth).toBe(
+        outcome === 'failure' ? 0 : world.state.guardianMaxHealth,
+      );
       expect(world.state.guardianSummoned).toBe(true);
       expect(world.recruitGuardian()).toBe(false);
       if (outcome === 'auto') expect(world.state.activeWave).toBe(17);

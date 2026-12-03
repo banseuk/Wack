@@ -1,10 +1,12 @@
+import { CAMPAIGN } from '../data/campaign';
+import { isFinished } from '../game/systems/castle';
 import { setAttr, setDisabled, setHtml, setText } from './domWrite';
 import { connectGuardianControls } from './guardianControls';
 import { connectArcherControls } from './archerControls';
 import { connectMageControls } from './mageControls';
 import type { SoundEngine } from '../audio/SoundEngine';
 import type { GameWorld } from '../game/core/GameWorld';
-import { BALANCE, archerAttackInterval } from '../data/balance';
+import { BALANCE, archerAttacksPerSecond, archerSpeedMaxed } from '../data/balance';
 import { fieldX } from '../data/field';
 import { castleUpgradeCost } from '../game/systems/economy';
 import { INTERFACE_MARKUP } from './interfaceMarkup';
@@ -159,13 +161,13 @@ export function createInterface(root: HTMLElement, world: GameWorld, sound: Soun
     }
   };
   world.subscribe((state) => {
-    content('[data-hp]', `${state.castleHealth}/${state.castleMaxHealth}`);
+    content('[data-hp]', `${Math.ceil(state.castleHealth)}/${state.castleMaxHealth}`);
     content('[data-castle-level]', `${state.castleLevel}`);
     content('[data-castle-defense]', `DEF ${state.castleDefense}`);
     required<HTMLElement>(root, '[data-hp-bar]').style.width =
       `${(100 * state.castleHealth) / state.castleMaxHealth}%`;
     content('[data-gold]', `${state.gold} G`);
-    content('[data-wave]', `${state.clearedWave + 1}`);
+    content('[data-wave]', `${Math.min(CAMPAIGN.maxWave, state.clearedWave + 1)}`);
     content(
       '[data-guardian]',
       `${Math.ceil(state.guardianHealth)}/${Math.round(state.guardianMaxHealth)}`,
@@ -174,11 +176,15 @@ export function createInterface(root: HTMLElement, world: GameWorld, sound: Soun
       `${(state.guardianHealth / state.guardianMaxHealth) * 100}%`;
     content(
       '[data-phase]',
-      state.phase === 'paused'
-        ? '일시정지'
-        : state.phase === 'wave'
-          ? `${state.activeWave} 웨이브 진행 중`
-          : '자동 사냥 · 성 무적',
+      isFinished(state)
+        ? state.phase === 'victory'
+          ? '최종 승리'
+          : '패배'
+        : state.phase === 'paused'
+          ? '일시정지'
+          : state.phase === 'wave'
+            ? `${state.activeWave} 웨이브 진행 중`
+            : '자동 사냥 · 성 무적',
     );
     content('[data-message]', state.message);
     updateRoster(state);
@@ -199,7 +205,11 @@ export function createInterface(root: HTMLElement, world: GameWorld, sound: Soun
     setDisabled(start, state.phase !== 'idle');
     setHtml(
       start,
-      state.phase === 'wave' ? '전투 중' : `${state.clearedWave + 1} 웨이브 시작 <span>➜</span>`,
+      isFinished(state)
+        ? '도전 종료'
+        : state.phase === 'wave'
+          ? '전투 중'
+          : `${Math.min(CAMPAIGN.maxWave, state.clearedWave + 1)} 웨이브 시작 <span>➜</span>`,
     );
     setAttr(speed, 'aria-pressed', String(state.timeScale > 1));
     content('[data-speed-value]', `X${state.timeScale}`);
@@ -231,7 +241,7 @@ export function createInterface(root: HTMLElement, world: GameWorld, sound: Soun
     }
     content(
       '[data-attack-speed]',
-      `${(1000 / archerAttackInterval(state.archerSpeedLevel)).toFixed(2)}/초 · Lv${state.archerSpeedLevel}`,
+      `${archerAttacksPerSecond(state.archerSpeedLevel).toFixed(2)}/초 · ${archerSpeedMaxed(state.archerSpeedLevel) ? 'MAX' : `Lv${state.archerSpeedLevel}`}`,
     );
     const castleCost = castleUpgradeCost(state.castleLevel);
     setText(castleUpgrade, `성 강화 · ${castleCost} G`);

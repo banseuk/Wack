@@ -1,3 +1,4 @@
+import { isFinished } from '../systems/castle';
 import { mageUnlocked } from '../systems/unlocks';
 import Phaser from 'phaser';
 import {
@@ -19,6 +20,8 @@ import type { GameWorld } from '../core/GameWorld';
 import type { GameState } from '../state/GameState';
 import { BattleEffects } from './BattleEffects';
 import { drawCastle, drawParapet } from './CastleArt';
+import { drawStormArcher, drawStormArrow } from './StormArcherArt';
+import { STORM_ARCHER } from '../../data/units';
 import { drawSpellProjectile } from './ElementVisuals';
 import {
   ELEMENTAL_TEXTURE,
@@ -132,7 +135,7 @@ export class BattleScene extends Phaser.Scene {
     this.world.update(delta);
     const events = this.effects.consume(this.world.state.events);
     for (const event of events) this.soundEngine.play(event);
-    if (this.world.state.phase !== 'paused') {
+    if (this.world.state.phase !== 'paused' && !isFinished(this.world.state)) {
       for (let step = 0; step < this.world.state.timeScale; step += 1) {
         this.effects.update(delta);
       }
@@ -185,6 +188,7 @@ export class BattleScene extends Phaser.Scene {
     this.fx.clear();
     for (const projectile of state.projectiles) {
       if (projectile.kind === 'fireball') drawSpellProjectile(this.fx, projectile, state.elapsedMs);
+      else if (projectile.kind === 'storm') drawStormArrow(this.fx, projectile);
       else this.drawArrow(projectile.x, projectile.y, projectile.vx ?? 1, projectile.vy ?? 0);
       if (this.debugMonsters) {
         this.debug.fillStyle(0xfff08a, 0.9).fillCircle(projectile.x, projectile.y, 3);
@@ -203,14 +207,23 @@ export class BattleScene extends Phaser.Scene {
       const { x, y } = archerPosition(index);
       const row = Math.floor(index / BALANCE.archer.squadSize) % RAMPART.rows;
       const bob = Math.sin(state.elapsedMs * 0.005 + index) > 0.6 ? 1 : 0;
-      const drawn = (state.archerAttackTimersMs[index] ?? 0) > drawThreshold;
+      const tier = state.archerTiers[index] ?? 0;
+      const storm = tier >= STORM_ARCHER.tier;
+      // ★3은 대상이 있는 동안 연속 사격하므로 발사 간격마다 시위를 당기고 놓는 동작을 번갈아 그린다.
+      const firing = storm && state.monsters.length > 0;
+      const drawn = storm
+        ? firing && Math.floor(state.elapsedMs / STORM_ARCHER.streamIntervalMs) % 2 === 0
+        : (state.archerAttackTimersMs[index] ?? 0) > drawThreshold;
       this.archers[index]!.setTexture(GENERATED_ARCHER_TEXTURE)
         .setFrame(drawn ? 1 : 0)
         .setOrigin(0.42, 1)
         .setPosition(x, y + bob)
-        .setScale(0.055)
+        .setScale(storm ? 0.062 : 0.055)
+        .setTint(storm ? 0xd9ecff : 0xffffff)
         .setDepth(rampartDepth(row));
-      if ((state.archerTiers[index] ?? 0) > 0) {
+      if (storm) {
+        drawStormArcher(this.markers, x, y + bob, state.elapsedMs, index, firing);
+      } else if (tier > 0) {
         this.markers.fillStyle(0xffdc75).fillTriangle(x - 5, y - 38, x + 5, y - 38, x, y - 45);
       }
     }

@@ -21,6 +21,7 @@ export function connectBattleInfo(root: HTMLElement, world: GameWorld): void {
   const fields = [
     'archer',
     'promotion',
+    'storm',
     'mage',
     'elemental',
     'castle',
@@ -46,6 +47,7 @@ export function connectBattleInfo(root: HTMLElement, world: GameWorld): void {
       ['[data-speed-upgrade]', 'archer'],
       ['[data-knockback-upgrade]', 'knockback'],
       ['[data-archer-promote]', 'promotion'],
+      ['[data-archer-storm]', 'storm'],
       ['[data-castle-upgrade]', 'castle'],
       ['[data-mage-upgrade]', 'mage'],
       ['[data-elemental-transform]', 'elemental'],

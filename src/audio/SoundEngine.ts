@@ -50,6 +50,7 @@ export class SoundEngine {
       castle: [70, 0.22, 'sawtooth', 0.045],
       chain: [680, 0.16, 'square', 0.035],
       boss: [78, 0.5, 'sawtooth', 0.06],
+      fusion: [620, 0.6, 'triangle', 0.05],
     };
     const preset = presets[event.type];
     if (!preset) return;

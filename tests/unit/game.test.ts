@@ -265,7 +265,7 @@ describe('battle lifecycle', () => {
     expect(world.state.gold).toBe(BALANCE.initialGold + 11);
   });
 
-  it('demotes one wave after castle destruction and allows retry', () => {
+  it('ends the run after destruction and preserves the last cleared wave', () => {
     const world = new GameWorld();
     world.state.guardianHealth = 0;
     world.state.clearedWave = 4;
@@ -278,11 +278,11 @@ describe('battle lifecycle', () => {
     world.state.castleHealth = 1;
     monster.x = BALANCE.castleX + 23;
     world.update(100);
-    expect(world.state.phase).toBe('idle');
-    expect(world.state.clearedWave).toBe(3);
-    expect(world.state.castleHealth).toBe(BALANCE.castleHealth);
-    expect(world.startWave()).toBe(true);
-    expect(world.state.activeWave).toBe(4);
+    expect(world.state.phase).toBe('defeat');
+    expect(world.state.clearedWave).toBe(4);
+    expect(world.state.castleHealth).toBe(0);
+    expect(world.startWave()).toBe(false);
+    expect(world.state.activeWave).toBe(null);
   });
 
   it('returns to idle and pays a completion reward after all wave monsters leave', () => {

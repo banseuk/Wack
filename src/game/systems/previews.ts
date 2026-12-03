@@ -1,3 +1,5 @@
+import { castleRegenAt } from './castle';
+import { CAMPAIGN } from '../../data/campaign';
 import {
   BALANCE,
   archerTierDamage,
@@ -6,8 +8,9 @@ import {
   waveMonsterCount,
   waveCompletionReward,
   archerKnockbackChance,
+  archerSpeedMaxed,
 } from '../../data/balance';
-import { ELEMENTS, ELEMENT_IDS, FUSION, archerTierStats } from '../../data/units';
+import { ELEMENTS, ELEMENT_IDS, FUSION, STORM_ARCHER, archerTierStats } from '../../data/units';
 import { elementalAttackDamage } from '../../data/elemental';
 import {
   guardianDamageAt,
@@ -19,7 +22,7 @@ import {
 import { SPECIES, unlockedSpecies } from '../../data/monsters';
 import { MONSTER_ASSETS } from '../../data/monsterAssets';
 import type { GameState } from '../state/GameState';
-import { archerPromotionTier } from './fusion';
+import { archerPromotionTier, stormFusionStatus } from './fusion';
 
 const number = (value: number): string => Number(value.toFixed(2)).toLocaleString('ko-KR');
 const change = (before: number, after: number): string => `${number(before)} → ${number(after)}`;
@@ -32,8 +35,21 @@ export function archerDps(tier: number, damageLevel: number, speedLevel: number)
   );
 }
 
+/** 3차 합성 툴팁: 조건 충족 여부와 소모 편성 대비 이론 화력(관통 제외). */
+function stormPreview(state: GameState): string {
+  const status = stormFusionStatus(state);
+  const dps = (tier: number) => archerDps(tier, state.archerDamageLevel, state.archerSpeedLevel);
+  const head = `★2 ${status.strongCount}/${STORM_ARCHER.fusionCount} · 공속 ${status.speedMaxed ? 'MAX ✓' : '미달'} · ${status.cost.toLocaleString('ko-KR')}G`;
+  const gain = `★2 ${STORM_ARCHER.fusionCount}명 → ★3 1명 · 초당 ${1000 / STORM_ARCHER.streamIntervalMs}발 연속 직선 사격 · 화살당 최대 ${STORM_ARCHER.maxTargets}명 관통(관통마다 ${Math.round((1 - STORM_ARCHER.pierceFalloff) * 100)}% 감소). 첫 대상 이론 초당 피해 ${change(STORM_ARCHER.fusionCount * dps(STORM_ARCHER.tier - 1), dps(STORM_ARCHER.tier))}`;
+  return status.missing.length
+    ? `${head} · ${status.missing.join(' · ')}\n${gain}`
+    : `${head}\n${gain}`;
+}
+
 export function growthPreview(state: GameState): Record<string, string> {
   const highest = state.archerTiers.reduce((max, tier) => Math.max(max, tier), 0);
+  // ★3은 공속 강화와 무관한 전용 간격을 쓰므로 공속 미리보기는 ★2 이하 최고 등급 기준이다.
+  const paced = Math.min(highest, STORM_ARCHER.tier - 1);
   const tier = archerPromotionTier(state);
   const dps = (value: number) => archerDps(value, state.archerDamageLevel, state.archerSpeedLevel);
   const missing = ELEMENT_IDS.filter(
@@ -42,22 +58,23 @@ export function growthPreview(state: GameState): Record<string, string> {
   const regen = state.guardianRegenLevel;
   const hp = (level: number) => guardianMaxHealthAt(BALANCE.guardian.initialHealth, level);
   return {
-    archer: `최고 등급 화살 피해 ${change(archerTierDamage(highest, state.archerDamageLevel), archerTierDamage(highest, state.archerDamageLevel + 1))} · 공속 강화 시 초당 공격 ${change(1000 / archerTierAttackInterval(highest, state.archerSpeedLevel), 1000 / archerTierAttackInterval(highest, state.archerSpeedLevel + 1))}`,
+    archer: `최고 등급 화살 피해 ${change(archerTierDamage(highest, state.archerDamageLevel), archerTierDamage(highest, state.archerDamageLevel + 1))} · 공속 강화 시 초당 공격 ${change(1000 / archerTierAttackInterval(paced, state.archerSpeedLevel), 1000 / archerTierAttackInterval(paced, state.archerSpeedLevel + 1))}${archerSpeedMaxed(state.archerSpeedLevel) ? ' (공속 MAX)' : ''}`,
     knockback:
       state.clearedWave < BALANCE.archer.knockbackUnlockWave
         ? `${BALANCE.archer.knockbackUnlockWave}웨이브 클리어 후 해금`
         : state.archerKnockbackLevel >= BALANCE.archer.knockbackMaxLevel
           ? `넉백 최대 강화 · 적중 확률 ${Math.round(archerKnockbackChance(state.archerKnockbackLevel) * 100)}%`
           : `적중 시 넉백 확률 ${Math.round(archerKnockbackChance(state.archerKnockbackLevel) * 100)}% → ${Math.round(archerKnockbackChance(state.archerKnockbackLevel + 1) * 100)}% · ${BALANCE.archer.knockbackUpgradeCost.toLocaleString('ko-KR')}G`,
+    storm: stormPreview(state),
     promotion:
       tier === null
-        ? '같은 등급 궁수 10명 필요'
+        ? '기본 궁수 10명 필요'
         : `★${tier + 1} 10명 → ★${tier + 2} 1명 · 1회 ${archerTierStats(tier + 1).projectileCount}발 · 화살당 최대 ${archerTierStats(tier + 1).pierce + 1}명 타격. 소모 편성의 이론 초당 피해 ${change(FUSION.archerCount * dps(tier), dps(tier + 1))} (관통 제외·전탄 적중 가정)`,
     mage: `스킬 피해 계수 ${change(1 + state.mageSkillLevel * BALANCE.mage.skillUpgradeGrowth, 1 + (state.mageSkillLevel + 1) * BALANCE.mage.skillUpgradeGrowth)}배 · 엘리멘털 평타 ${change(elementalAttackDamage(state.mageSkillLevel), elementalAttackDamage(state.mageSkillLevel + 1))}`,
     elemental: missing.length
       ? `변신에 부족한 속성: ${missing.map((element) => ELEMENTS[element].name).join('·')}`
       : '물·불·얼음·전기·땅 각 1명 소모 → 엘리멘털 1명. 얼음 마법사를 소모하면 해당 마법사의 둔화 스킬도 사라집니다.',
-    castle: `성 최대 체력 ${change(state.castleMaxHealth, state.castleMaxHealth + BALANCE.castle.healthPerLevel)} · 방어력 ${change(state.castleDefense, state.castleDefense + BALANCE.castle.defensePerLevel)}${state.castleLevel === 9 ? ' · 자동 석궁 해금' : ''}`,
+    castle: `성 최대 체력 ${change(state.castleMaxHealth, state.castleMaxHealth + BALANCE.castle.healthPerLevel)} · 초당 회복 ${change(castleRegenAt(state.castleLevel), castleRegenAt(state.castleLevel + 1))} · 방어력 ${change(state.castleDefense, state.castleDefense + BALANCE.castle.defensePerLevel)}${state.castleLevel === 9 ? ' · 자동 석궁 해금' : ''}`,
     regen:
       regen >= PROGRESSION.guardianMaxLevels.regen
         ? '회복 최대 레벨'
@@ -100,6 +117,7 @@ const SPECIES_BADGES: Record<
 };
 
 export function wavePreviewMarkup(wave: number): string {
+  if (wave > CAMPAIGN.maxWave) return '<p>150 웨이브 완료 · 왕국을 지켜냈습니다.</p>';
   const air = waveAirCount(wave);
   const ids = [...unlockedSpecies('ground', wave), ...(air ? unlockedSpecies('air', wave) : [])];
   const tier = Math.floor(Math.max(0, wave) / 10);
@@ -112,5 +130,5 @@ export function wavePreviewMarkup(wave: number): string {
     })
     .join('');
   const boss = wave % 10 === 0;
-  return `<div class="wave-summary-grid"><span><b>${waveMonsterCount(wave)}</b> 총량</span><span><b>${air}</b> 공중</span><span class="${boss ? 'is-boss' : ''}"><b>${boss ? 'BOSS' : '—'}</b> ${boss ? '첫 등장' : '보스 없음'}</span><span><b>${waveCompletionReward(wave)}G</b> 완료 보상</span></div><div class="wave-candidate-head"><span>출현 후보</span><span>강화 단계 T${tier} · 10W 순환 색조</span></div><div class="species-chip-grid">${cards}</div>`;
+  return `<div class="wave-summary-grid"><span><b>${waveMonsterCount(wave)}</b> 총량</span><span><b>${air}</b> 공중</span><span class="${boss ? 'is-boss' : ''}"><b>${boss ? 'BOSS' : '—'}</b> ${boss ? (wave === CAMPAIGN.maxWave ? '최종 보스' : wave >= CAMPAIGN.armoredBoss.firstWave ? '중장갑 보스' : '첫 등장') : '보스 없음'}</span><span><b>${waveCompletionReward(wave)}G</b> 완료 보상</span></div><div class="wave-candidate-head"><span>출현 후보</span><span>강화 단계 T${tier} · 10W 순환 색조</span></div><div class="species-chip-grid">${cards}</div>`;
 }
