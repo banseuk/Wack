@@ -4,11 +4,27 @@ import { createRankingService } from '../ranking/service';
 import './ranking.css';
 
 export function connectRanking(root: HTMLElement, world: GameWorld): void {
-  const panel = document.createElement('details');
+  const panel = document.createElement('div');
   panel.className = 'ranking-panel';
-  panel.innerHTML = `<summary>🏆 랭킹 · <span data-player></span> · <span data-place>순위 대기</span> · 최고 <span data-best>0</span>웨이브</summary>
+  panel.hidden = true;
+  panel.setAttribute('role', 'dialog');
+  panel.setAttribute('aria-modal', 'false');
+  panel.setAttribute('aria-label', '웨이브 랭킹');
+  panel.innerHTML = `<div class="ranking-header"><strong>🏆 웨이브 랭킹</strong><button type="button" data-ranking-close aria-label="랭킹 닫기">×</button></div>
+    <p class="ranking-player"><span data-player></span> · <span data-place>순위 대기</span> · 최고 <span data-best>0</span>웨이브</p>
     <p data-ranking-status role="status">전체 랭킹 서버 미연결</p><ol aria-label="웨이브 랭킹"></ol>`;
-  root.querySelector('.shell')!.prepend(panel);
+  root.querySelector('.game-card')!.append(panel);
+  const open = root.querySelector<HTMLButtonElement>('[data-ranking-open]')!;
+  const close = panel.querySelector<HTMLButtonElement>('[data-ranking-close]')!;
+  const setOpen = (visible: boolean) => {
+    panel.hidden = !visible;
+    open.setAttribute('aria-expanded', String(visible));
+  };
+  open.addEventListener('click', () => setOpen(true));
+  close.addEventListener('click', () => setOpen(false));
+  panel.addEventListener('click', (event) => {
+    if (event.target === panel) setOpen(false);
+  });
   const status = panel.querySelector<HTMLElement>('[data-ranking-status]')!;
   const list = panel.querySelector('ol')!;
   let name = readName();

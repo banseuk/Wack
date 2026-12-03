@@ -1,14 +1,36 @@
 .ranking-panel {
-  margin-bottom: 16px;
-  padding: 10px 14px;
+  position: fixed;
+  z-index: 60;
+  top: 50%;
+  left: 50%;
+  width: min(340px, calc(100vw - 28px));
+  max-height: min(420px, calc(100dvh - 28px));
+  transform: translate(-50%, -50%);
+  overflow: auto;
+  padding: 14px;
   border: 1px solid #756348;
   border-radius: 6px;
   background: #151b22;
   font-size: 12px;
+  box-shadow: 0 14px 40px #000b;
 }
-.ranking-panel summary {
-  cursor: pointer;
+.ranking-panel[hidden] {
+  display: none;
 }
+.ranking-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #f4d798;
+}
+.ranking-header button {
+  border: 0;
+  background: transparent;
+  color: #f4d798;
+  font-size: 22px;
+  line-height: 1;
+}
+.ranking-player,
 .ranking-panel p {
   color: #a5adb7;
   margin: 8px 0;
@@ -49,15 +71,4 @@
 }
 .registration p {
   font-size: 13px;
-}
-@media (orientation: landscape) and (max-height: 560px) {
-  .ranking-panel {
-    margin: 0;
-    border-radius: 0;
-    min-height: 40px;
-    padding: 10px;
-  }
-  #app .game-card {
-    height: calc(100dvh - 81px);
-  }
 }

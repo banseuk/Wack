@@ -1,8 +1,10 @@
 import './opacity-control.css';
+import { isWebsiteTransparencyAvailable } from './browserEnvironment';
 
 const STORAGE_KEY = 'castle-defense-transparency';
 
 export function connectOpacityControl(root: HTMLElement): void {
+  if (!isWebsiteTransparencyAvailable()) return;
   const shell = root.querySelector<HTMLElement>('.shell');
   if (!shell) throw new Error('Missing game shell');
   const control = document.createElement('div');

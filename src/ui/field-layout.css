@@ -49,6 +49,15 @@
 .hud-castle > span:first-child {
   color: var(--ember);
 }
+.ranking-button {
+  border: 0;
+  padding: 0 2px;
+  background: transparent;
+  color: #f4d798;
+  font-size: 13px;
+  line-height: 1;
+  pointer-events: auto;
+}
 .hud-castle .health-track {
   width: 56px;
   height: 7px;
@@ -382,11 +391,15 @@
   }
 
   .canvas-wrap {
-    flex: 1 1 auto;
-    min-height: 0;
+    flex: 0 1 auto;
+    width: min(100%, calc((var(--viewport-height, 100dvh) - 102px) * 2));
+    aspect-ratio: 2 / 1;
+    max-height: calc(100% - 102px);
+    margin-inline: auto;
   }
 
   #game-canvas {
+    width: 100%;
     height: 100%;
     aspect-ratio: auto;
   }

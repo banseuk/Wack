@@ -4,7 +4,7 @@ import { actionIcon } from './actionIcons';
 
 const fieldHud = `
   <div class="field-hud" aria-label="성 상태">
-    <div class="hud-chip hud-castle"><span>♥</span><b>성 Lv<span data-castle-level></span></b><span data-hp></span><span data-castle-defense></span><div class="health-track"><i data-hp-bar></i></div><div class="crossbow-track" title="자동 석궁 충전"><i data-crossbow-bar></i></div></div>
+    <div class="hud-chip hud-castle"><span>♥</span><button class="ranking-button" data-ranking-open type="button" aria-haspopup="dialog" aria-expanded="false">🏆</button><b>성 Lv<span data-castle-level></span></b><span data-hp></span><span data-castle-defense></span><div class="health-track"><i data-hp-bar></i></div><div class="crossbow-track" title="자동 석궁 충전"><i data-crossbow-bar></i></div></div>
     <div class="hud-chip hud-gold"><span>◆</span><b data-gold></b></div>
     <div class="hud-chip hud-wave"><span>⚑</span><b><span data-wave></span> 웨이브</b></div>
     <div class="hud-chip hud-phase" data-phase></div>

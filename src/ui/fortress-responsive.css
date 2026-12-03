@@ -216,7 +216,11 @@
     grid-row: 2;
     display: grid;
     place-items: center;
+    width: min(100%, calc((var(--viewport-height, 100dvh) - 124px) * 2));
+    aspect-ratio: 2 / 1;
+    max-height: calc(100% - 124px);
     min-height: 0;
+    margin-inline: auto;
   }
 
   #game-canvas {

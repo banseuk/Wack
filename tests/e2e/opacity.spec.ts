@@ -21,7 +21,7 @@ test('transparency responds to keyboard, persists, and keeps controls visible', 
     [844, 390],
   ] as const) {
     await page.setViewportSize({ width, height });
-    await expect(slider).toBeInViewport();
+    await expect(page.locator('.opacity-control')).toBeHidden();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
   }
 });
@@ -31,4 +31,15 @@ test('invalid saved transparency falls back to a clear screen', async ({ page })
   await page.goto('/');
   await expect(page.getByRole('slider', { name: '화면 투명도' })).toHaveValue('0');
   await expect(page.locator('.shell')).toHaveCSS('opacity', '1');
+});
+
+test('mobile webview does not render the transparency control', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'userAgent', {
+      configurable: true,
+      value: 'Mozilla/5.0 (Linux; Android 14) KAKAOTALK',
+    });
+  });
+  await page.goto('/');
+  await expect(page.locator('.opacity-control')).toHaveCount(0);
 });
