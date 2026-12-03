@@ -104,7 +104,8 @@ export function createInterface(root: HTMLElement, world: GameWorld, sound: Soun
       const entry = rosterData[role];
       card.hidden = entry.count === 0;
       card.querySelector<HTMLElement>('[data-roster-count]')!.textContent = `${entry.count}명`;
-      card.querySelector<HTMLElement>('[data-roster-damage]')!.textContent = `${Math.round(entry.damage)} 피해`;
+      card.querySelector<HTMLElement>('[data-roster-damage]')!.textContent =
+        `${Math.round(entry.damage)} 피해`;
     }
   };
   world.subscribe((state) => {

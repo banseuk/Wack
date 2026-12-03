@@ -16,6 +16,46 @@ test('shows the initial state and starts a wave', async ({ page }) => {
   await expect(page.getByRole('button', { name: '전투 중' })).toBeDisabled();
 });
 
+test('shows active battlefield portraits and wave damage in the roster', async ({ page }) => {
+  await page.goto('/');
+  const roster = page.locator('[data-battle-roster]');
+  await expect(roster).toBeVisible();
+  await expect(roster.locator('[data-roster-role="archer"]')).toContainText('궁수');
+  await expect(roster.locator('[data-roster-role="archer"]')).toContainText('3명');
+  await expect(roster.locator('[data-roster-role="archer"]')).toContainText('0 피해');
+  await expect(roster.locator('[data-roster-role="mage"]')).toBeHidden();
+  await expect(roster.locator('[data-roster-role="guardian"]')).toBeHidden();
+
+  await page.evaluate(() => {
+    const world = (
+      window as unknown as {
+        __world: {
+          state: {
+            mages: { element: string; attackTimerMs: number; skillTimerMs: number }[];
+            elementalMages: { attackTimerMs: number }[];
+            guardianSummoned: boolean;
+            battleReport: { wave: number; damage: Record<string, number> };
+          };
+          update: (delta: number) => void;
+        };
+      }
+    ).__world;
+    world.state.mages = [{ element: 'fire', attackTimerMs: 0, skillTimerMs: 0 }];
+    world.state.elementalMages = [{ attackTimerMs: 0 }];
+    world.state.guardianSummoned = true;
+    world.state.battleReport = {
+      wave: 4,
+      damage: { archer: 125, mage: 87, elemental: 43, guardian: 19 },
+    };
+    world.update(0);
+  });
+
+  await expect(roster.locator('[data-roster-wave]')).toHaveText('4 웨이브 피해');
+  await expect(roster.locator('[data-roster-role="mage"]')).toContainText('87 피해');
+  await expect(roster.locator('[data-roster-role="elemental"]')).toContainText('43 피해');
+  await expect(roster.locator('[data-roster-role="guardian"]')).toContainText('19 피해');
+});
+
 test('can buy an archer and cycle game speed', async ({ page }) => {
   await page.goto('/');
   const buy = page.getByRole('button', { name: '궁수 뽑기' });

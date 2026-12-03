@@ -111,6 +111,9 @@
   border-radius: 3px;
   background: #1b2935cc;
 }
+.roster-card[hidden] {
+  display: none;
+}
 .roster-portrait {
   display: grid;
   place-items: center;
@@ -127,9 +130,18 @@
   width: 21px;
   height: 24px;
 }
-.mage-portrait { border-color: #bc6980; color: #f5a7bc; }
-.elemental-portrait { border-color: #72b8c2; color: #bcecf1; }
-.guardian-portrait { border-color: #7596a8; color: #c8e7f0; }
+.mage-portrait {
+  border-color: #bc6980;
+  color: #f5a7bc;
+}
+.elemental-portrait {
+  border-color: #72b8c2;
+  color: #bcecf1;
+}
+.guardian-portrait {
+  border-color: #7596a8;
+  color: #c8e7f0;
+}
 .roster-copy {
   display: grid;
   min-width: 0;
@@ -137,10 +149,23 @@
 }
 .roster-copy b,
 .roster-copy small,
-.roster-copy strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.roster-copy b { color: #f5e5c5; font-size: 10px; }
-.roster-copy small { color: #a9b8b9; font-size: 8px; }
-.roster-copy strong { color: #f4bd70; font-size: 10px; }
+.roster-copy strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.roster-copy b {
+  color: #f5e5c5;
+  font-size: 10px;
+}
+.roster-copy small {
+  color: #a9b8b9;
+  font-size: 8px;
+}
+.roster-copy strong {
+  color: #f4bd70;
+  font-size: 10px;
+}
 .hud-button {
   padding: 3px 7px;
   border: 2px solid #d5a75ecc;
@@ -293,8 +318,18 @@
     right: 8px;
     width: 158px;
   }
-  .battle-roster-title { font-size: 8px; }
-  .roster-card { padding: 2px; }
-  .roster-portrait { width: 23px; height: 26px; }
-  .roster-icon { width: 18px; height: 21px; }
+  .battle-roster-title {
+    font-size: 8px;
+  }
+  .roster-card {
+    padding: 2px;
+  }
+  .roster-portrait {
+    width: 23px;
+    height: 26px;
+  }
+  .roster-icon {
+    width: 18px;
+    height: 21px;
+  }
 }
