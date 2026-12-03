@@ -81,8 +81,8 @@
   z-index: 5;
   top: 8px;
   right: 8px;
-  width: 190px;
-  padding: 7px;
+  width: 154px;
+  padding: 6px;
   border: 1px solid #c0945b99;
   border-radius: 5px;
   background: #111923d9;
@@ -126,57 +126,27 @@
 }
 .battle-roster-list {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px;
+  gap: 2px;
 }
 .roster-card {
   display: flex;
   align-items: center;
   min-width: 0;
-  gap: 5px;
-  padding: 3px;
-  border: 1px solid #71808c88;
-  border-radius: 3px;
-  background: #1b2935cc;
+  padding: 2px 3px;
+  border-bottom: 1px solid #71808c55;
 }
 .roster-card[hidden] {
   display: none;
 }
-.roster-portrait {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 27px;
-  height: 30px;
-  border: 1px solid #b88b52;
-  border-radius: 3px;
-  background: linear-gradient(145deg, #604536, #252b36);
-  color: #f8d28d;
-  font-size: 18px;
-}
-.roster-icon {
-  width: 21px;
-  height: 24px;
-}
-.mage-portrait {
-  border-color: #bc6980;
-  color: #f5a7bc;
-}
-.elemental-portrait {
-  border-color: #72b8c2;
-  color: #bcecf1;
-}
-.guardian-portrait {
-  border-color: #7596a8;
-  color: #c8e7f0;
-}
 .roster-copy {
   display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 8px;
   min-width: 0;
   line-height: 1.05;
 }
 .roster-copy b,
-.roster-copy small,
 .roster-copy strong {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -184,15 +154,12 @@
 }
 .roster-copy b {
   color: #f5e5c5;
-  font-size: 10px;
-}
-.roster-copy small {
-  color: #a9b8b9;
-  font-size: 8px;
+  font-size: 9px;
 }
 .roster-copy strong {
   color: #f4bd70;
-  font-size: 10px;
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
 }
 .hud-button {
   padding: 3px 7px;
@@ -493,26 +460,13 @@
   }
 
   .roster-card {
-    gap: clamp(3px, 0.9vw, 5px);
-    padding: clamp(2px, 0.6vw, 3px);
-  }
-
-  .roster-portrait {
-    width: clamp(20px, 3.8vw, 27px);
-    height: clamp(22px, 4.2vw, 30px);
-    font-size: clamp(14px, 2.5vw, 18px);
-  }
-
-  .roster-icon {
-    width: clamp(16px, 3vw, 21px);
-    height: clamp(18px, 3.4vw, 24px);
+    padding: 2px 3px;
   }
 
   .roster-copy b {
     font-size: clamp(8px, 1.25vw, 10px);
   }
 
-  .roster-copy small,
   .roster-copy strong {
     font-size: clamp(7px, 1vw, 10px);
   }

@@ -27,6 +27,7 @@ export function moveMonsters(state: GameState, deltaMs: number): boolean {
     if (state.phase === 'wave' && state.castleHealth === 0) return true;
     const blocked =
       monster.kind === 'ground' &&
+      state.guardianSummoned &&
       state.guardianHealth > 0 &&
       Math.abs(monster.x - BALANCE.guardian.blockX) <= BALANCE.guardian.blockRange;
     if (blocked) {

@@ -140,6 +140,7 @@ describe('기사 전용 성장과 거리', () => {
     expect(guardianRange(960)).toBe(192);
     expect(guardianRange(1920)).toBe(384);
     const world = new GameWorld();
+    world.state.guardianSummoned = true;
     world.state.guardianHealth = BALANCE.guardian.initialHealth;
     const target = enemy(BALANCE.guardian.blockX + 193);
     world.state.monsters = [target];
@@ -152,6 +153,15 @@ describe('기사 전용 성장과 거리', () => {
     world.state.monsters = [{ ...target, kind: 'air', health: 10000 }];
     updateGuardian(world.state, 100);
     expect(world.state.monsters[0]!.health).toBe(10000);
+  });
+  it('획득하지 않은 기사는 체력값이 있어도 공격하지 않고 전선을 막지 않는다', () => {
+    const world = new GameWorld();
+    world.state.guardianHealth = BALANCE.guardian.initialHealth;
+    world.state.monsters = [{ ...enemy(BALANCE.guardian.blockX + 5), speed: 40 }];
+    updateGuardian(world.state, 100);
+    moveMonsters(world.state, 100);
+    expect(world.state.monsters[0]!.health).toBe(10000);
+    expect(world.state.monsters[0]!.x).toBeLessThan(BALANCE.guardian.blockX + 5);
   });
   it('회복·공격·방어 강화는 독립적이고 최대 레벨과 일시정지를 지킨다', () => {
     const world = new GameWorld();

@@ -56,7 +56,7 @@ export class BattleScene extends Phaser.Scene {
   private monsterImages = new Map<number, Phaser.GameObjects.Image>();
   private fx!: Phaser.GameObjects.Graphics;
   private archers: Phaser.GameObjects.Image[] = [];
-  private guardianImage!: Phaser.GameObjects.Image;
+  private guardianImage?: Phaser.GameObjects.Image;
   private mages: Phaser.GameObjects.Image[] = [];
   private elementals: Phaser.GameObjects.Image[] = [];
   private mageShadows: Phaser.GameObjects.Image[] = [];
@@ -122,11 +122,6 @@ export class BattleScene extends Phaser.Scene {
       .graphics()
       .setDepth(DEPTH.effects + 10)
       .setVisible(this.debugMonsters);
-    this.guardianImage = this.add
-      .image(0, 0, GENERATED_GUARDIAN_TEXTURE, 0)
-      .setOrigin(0.5, 1)
-      .setScale(0.065)
-      .setDepth(DEPTH.actors);
     this.sky = this.add.graphics().setDepth(DEPTH.sky - 1);
     this.fx = this.add.graphics().setDepth(DEPTH.effects);
     this.effects = new BattleEffects(this);
@@ -247,7 +242,7 @@ export class BattleScene extends Phaser.Scene {
         .setAlpha(casting ? 0.35 : 0.16)
         .setScale(casting ? 1 : 0.7);
     });
-    this.drawMageCounts(state, unlocked);
+    this.drawMageCounts(state, mageUnlocked(state));
   }
 
   private drawMageCounts(state: GameState, unlocked: boolean): void {
@@ -274,11 +269,19 @@ export class BattleScene extends Phaser.Scene {
 
   /** 참고 이미지의 직업명 라벨을 전투 화면에도 축약해 표시한다. */
   private drawBattlefieldLabels(state: GameState): void {
+    const mageVisible = mageUnlocked(state) && state.mages.length > 0;
+    const guardianVisible = state.guardianSummoned;
     const labels = [
-      `ARCHER  ×${state.archerCount}`,
-      `MAGE  ×${state.mages.length}`,
-      `ELEMENTAL  ×${state.elementalMages.length}`,
-      `GUARDIAN  ${Math.ceil(state.guardianHealth)}/${Math.ceil(state.guardianMaxHealth)}`,
+      { text: `ARCHER  ×${state.archerCount} / +${state.archerDamageLevel}`, visible: true },
+      { text: `MAGICIAN  ×${state.mages.length} / +${state.mageSkillLevel}`, visible: mageVisible },
+      {
+        text: `ELEMENTAL  ×${state.elementalMages.length}`,
+        visible: mageVisible && state.elementalMages.length > 0,
+      },
+      {
+        text: `GUARDIAN  ×1 / +${state.guardianDamageLevel}`,
+        visible: guardianVisible,
+      },
     ];
     const positions = [
       { x: 118, y: 20 },
@@ -286,7 +289,7 @@ export class BattleScene extends Phaser.Scene {
       { x: 480, y: 20 },
       { x: 685, y: 20 },
     ];
-    labels.forEach((value, index) => {
+    labels.forEach((entry, index) => {
       const label = (this.battlefieldLabels[index] ??= this.add
         .text(0, 0, '', {
           fontFamily: 'monospace',
@@ -298,7 +301,10 @@ export class BattleScene extends Phaser.Scene {
         })
         .setOrigin(0.5, 0)
         .setDepth(115));
-      label.setText(value).setPosition(positions[index]!.x, positions[index]!.y).setVisible(true);
+      label
+        .setText(entry.text)
+        .setPosition(positions[index]!.x, positions[index]!.y)
+        .setVisible(entry.visible);
     });
   }
 
@@ -330,14 +336,21 @@ export class BattleScene extends Phaser.Scene {
     const g = this.actors;
     g.clear();
     const guardX = BALANCE.guardian.blockX;
+    const guardianActive = state.guardianSummoned && state.guardianHealth > 0;
+    if (state.guardianSummoned && !this.guardianImage) {
+      this.guardianImage = this.add
+        .image(0, 0, GENERATED_GUARDIAN_TEXTURE, 0)
+        .setOrigin(0.5, 1)
+        .setScale(0.065)
+        .setDepth(DEPTH.actors);
+    }
     const guardianAttacking =
-      state.guardianHealth > 0 &&
-      state.guardianAttackTimerMs > BALANCE.guardian.attackIntervalMs - 280;
+      guardianActive && state.guardianAttackTimerMs > BALANCE.guardian.attackIntervalMs - 280;
     this.guardianImage
-      .setVisible(state.guardianHealth > 0)
+      ?.setVisible(guardianActive)
       .setFrame(guardianAttacking ? 1 : 0)
       .setPosition(guardX, BALANCE.groundY);
-    if (state.guardianHealth > 0) {
+    if (guardianActive) {
       g.fillStyle(0x17252c).fillRect(guardX - 22, 316, 44, 5);
       g.fillStyle(0x8fbf8e).fillRect(
         guardX - 21,

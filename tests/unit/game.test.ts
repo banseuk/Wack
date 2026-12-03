@@ -59,6 +59,7 @@ describe('new defenders and spell', () => {
 
   it('blocks a ground enemy and knocks it back before it reaches the castle', () => {
     const world = new GameWorld();
+    world.state.guardianSummoned = true;
     world.state.archerCount = 0;
     world.state.mageCount = 0;
     world.state.monsters = [

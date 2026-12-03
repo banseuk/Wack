@@ -55,7 +55,7 @@ export function fireArcher(state: GameState, index: number, nextId: () => number
 }
 
 export function updateGuardian(state: GameState, deltaMs: number): void {
-  if (state.phase === 'paused') return;
+  if (state.phase === 'paused' || !state.guardianSummoned) return;
   regenerateGuardian(state, deltaMs);
   if (state.guardianHealth <= 0) return;
   state.guardianAttackTimerMs -= deltaMs;
