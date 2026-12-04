@@ -3,19 +3,19 @@
 exports[`deterministic simulation > keeps a crowded late wave identical at 3x speed 1`] = `
 {
   "checkpoints": [
-    "aa1fe1ab84f8d19c",
-    "32fcd3f06da8cb79",
-    "8bbc04b258880035",
-    "0f9df630904f4e0d",
-    "a841e41596ad4b2e",
-    "d0365ffcf2860ad0",
-    "3cd56d6e7dfaec58",
-    "c464c3236a22f369",
+    "a1fcc0170f6f1356",
+    "76a78e41a2d74440",
+    "efa0ff94649ab4a5",
+    "6f400c7229f6e62d",
+    "3815b705cd6b3d3f",
+    "4d51b5256342dcd5",
+    "0fc3f7742d7cb520",
+    "9bf9258bc0f948b1",
   ],
-  "clearedWave": 49,
+  "clearedWave": 51,
   "elementals": 2,
-  "monsters": 70,
-  "projectiles": 126,
+  "monsters": 30,
+  "projectiles": 166,
 }
 `;
 

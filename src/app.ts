@@ -27,7 +27,7 @@ createInterface(app, world, sound);
 // e2e 전용: 브라우저 테스트에서 전투 상태를 구성할 수 있게 노출한다.
 if (import.meta.env.MODE === 'e2e') Object.assign(window, { __world: world });
 
-new Phaser.Game({
+const game = new Phaser.Game({
   type: Phaser.AUTO,
   width: BALANCE.fieldWidth,
   height: BALANCE.fieldHeight,
@@ -41,3 +41,4 @@ new Phaser.Game({
   },
   scene: [new BattleScene(world, sound)],
 });
+game.events.on(Phaser.Core.Events.HIDDEN, () => game.loop.resume());

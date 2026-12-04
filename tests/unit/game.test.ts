@@ -280,7 +280,7 @@ describe('battle lifecycle', () => {
     world.update(100);
     expect(world.state.phase).toBe('idle');
     expect(world.state.clearedWave).toBe(4);
-    expect(world.state.retryWave).toBe(4);
+    expect(world.state.retryWave).toBe(5);
     expect(world.state.castleHealth).toBe(world.state.castleMaxHealth);
     expect(world.startWave()).toBe(true);
     expect(world.state.activeWave).toBe(5);

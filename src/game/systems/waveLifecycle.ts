@@ -33,7 +33,7 @@ export function failWave(state: GameState): void {
   finishBattleReport(state, 'defeat');
   state.activeWave = null;
   state.phase = 'idle';
-  state.retryWave = Math.max(1, failedWave - 1);
+  state.retryWave = failedWave;
   state.castleHealth = state.castleMaxHealth;
   state.waveRemainingToSpawn = 0;
   state.monsters = [];

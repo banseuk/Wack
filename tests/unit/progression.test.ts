@@ -20,7 +20,7 @@ const enemy = () => ({
 });
 
 describe('자동 웨이브와 전투 중 성장', () => {
-  it('자동 재도전은 클리어한 웨이브 보상 지급 후 3초 대기하고 같은 웨이브를 반복한다', () => {
+  it('자동 도전은 클리어한 웨이브 보상 지급 후 3초 대기하고 다음 웨이브를 시작한다', () => {
     const world = new GameWorld();
     world.state.mageCount = 1;
     world.toggleAutoWave();
@@ -35,7 +35,7 @@ describe('자동 웨이브와 전투 중 성장', () => {
     world.update(2999);
     expect(world.state.phase).toBe('idle');
     world.update(1);
-    expect(world.state.activeWave).toBe(1);
+    expect(world.state.activeWave).toBe(2);
     expect(world.state.gold).toBe(rewarded);
     world.toggleAutoWave();
     world.state.waveRemainingToSpawn = 0;
@@ -74,13 +74,13 @@ describe('자동 웨이브와 전투 중 성장', () => {
     expect(world.state.autoWave).toBe(true);
     expect(world.state.phase).toBe('idle');
     expect(world.state.clearedWave).toBe(cleared);
-    expect(world.state.retryWave).toBe(Math.max(1, cleared - 1));
+    expect(world.state.retryWave).toBe(cleared + 1);
     expect(world.state.castleHealth).toBe(world.state.castleMaxHealth);
     const gold = world.state.gold;
     world.update(2999);
     expect(world.state.phase).toBe('idle');
     world.update(1);
-    expect(world.state.activeWave).toBe(Math.max(1, cleared - 1));
+    expect(world.state.activeWave).toBe(cleared + 1);
     expect(world.state.gold).toBe(gold);
     expect(world.state.monsters.length).toBe(0);
   });

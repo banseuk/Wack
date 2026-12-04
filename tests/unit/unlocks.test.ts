@@ -138,7 +138,7 @@ describe('기사 전용 성장과 거리', () => {
       if (outcome === 'auto') {
         expect(world.state.activeWave).toBe(null);
         world.update(3000);
-        expect(world.state.activeWave).toBe(16);
+        expect(world.state.activeWave).toBe(17);
       }
     },
   );

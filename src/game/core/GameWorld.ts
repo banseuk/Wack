@@ -74,10 +74,7 @@ export class GameWorld {
     if (this.state.phase === 'paused' || isFinished(this.state)) return;
     this.state.autoWave = !this.state.autoWave;
     if (this.state.autoWave) {
-      this.state.retryWave =
-        Math.max(this.state.highestClearedWave, this.state.clearedWave) ||
-        this.state.retryWave ||
-        1;
+      this.state.retryWave = Math.max(this.state.highestClearedWave, this.state.clearedWave) + 1;
       this.autoRetryDelayMs = 0;
       if (this.state.phase === 'idle') this.startWaveAt(this.state.retryWave);
     }
@@ -94,8 +91,7 @@ export class GameWorld {
 
   retryLastWave(): boolean {
     if (this.state.phase !== 'idle') return false;
-    const wave =
-      Math.max(this.state.highestClearedWave, this.state.clearedWave) || this.state.retryWave || 1;
+    const wave = this.state.retryWave || this.state.highestClearedWave || 1;
     this.state.retryWave = wave;
     return this.startWaveAt(wave);
   }
@@ -213,23 +209,35 @@ export class GameWorld {
       this.state.elapsedMs += deltaMs;
       regenerateCastle(this.state, deltaMs);
       this.state.challengeFailedMs = Math.max(0, this.state.challengeFailedMs - deltaMs);
-      if (this.autoRetryDelayMs === 0) this.startWaveAt(this.state.retryWave);
+      if (this.autoRetryDelayMs === 0) {
+        const wave =
+          this.state.challengeFailedMs > 0
+            ? this.state.retryWave
+            : Math.max(this.state.highestClearedWave, this.state.clearedWave) + 1;
+        this.startWaveAt(wave);
+      }
       this.notify(deltaMs === 0);
       return;
     }
     if (this.state.phase === 'idle' && this.state.challengeFailedMs > 0) {
       this.state.challengeFailedMs = Math.max(0, this.state.challengeFailedMs - deltaMs);
     }
-    this.state.slowMotionMs = Math.max(0, this.state.slowMotionMs - deltaMs);
-    this.state.hitStopMs = Math.max(0, this.state.hitStopMs - deltaMs);
-    this.state.bossDefeatMs = Math.max(0, this.state.bossDefeatMs - deltaMs);
-    const delta = Math.min(deltaMs, 100);
-    if (this.state.hitStopMs === 0) {
-      for (let step = 0; step < this.state.timeScale; step += 1) {
-        const effectScale = this.state.slowMotionMs > 0 ? 0.35 : 1;
-        this.advance(delta * effectScale);
+    let remainingMs = deltaMs;
+    while (remainingMs > 0) {
+      const delta = Math.min(remainingMs, 100);
+      this.state.slowMotionMs = Math.max(0, this.state.slowMotionMs - delta);
+      this.state.hitStopMs = Math.max(0, this.state.hitStopMs - delta);
+      this.state.bossDefeatMs = Math.max(0, this.state.bossDefeatMs - delta);
+      if (this.state.hitStopMs === 0) {
+        for (let step = 0; step < this.state.timeScale; step += 1) {
+          const effectScale = this.state.slowMotionMs > 0 ? 0.35 : 1;
+          this.advance(delta * effectScale);
+        }
       }
+      remainingMs -= delta;
+      if (isFinished(this.state)) break;
     }
+    if (deltaMs === 0 && this.state.hitStopMs === 0) this.advance(0);
     this.notify(
       deltaMs === 0 ||
         isFinished(this.state) ||

@@ -176,7 +176,7 @@ export function createInterface(root: HTMLElement, world: GameWorld, sound: Soun
     content('[data-wave]', `${Math.min(CAMPAIGN.maxWave, state.highestClearedWave)}`);
     content(
       '[data-current-wave]',
-      `현재 Wave ${state.activeWave ?? (state.autoWave ? state.retryWave || 1 : state.highestClearedWave + 1)}${state.autoWave ? ' · 자동 반복 중' : ''}`,
+      `현재 Wave ${state.activeWave ?? (state.challengeFailedMs > 0 ? state.retryWave : state.highestClearedWave + 1)}${state.autoWave ? ' · 다음 웨이브 자동 도전' : ''}`,
     );
     content(
       '[data-guardian]',
@@ -209,10 +209,13 @@ export function createInterface(root: HTMLElement, world: GameWorld, sound: Soun
       `${state.waveTotal && state.phase === 'wave' ? Math.min(100, (100 * progressed) / (state.waveTotal * 2)) : 0}%`;
     setDisabled(auto, state.phase === 'paused' || isFinished(state));
     setAttr(auto, 'aria-pressed', String(state.autoWave));
-    setText(auto, state.autoWave ? '자동 재도전 ON · 중지' : '자동 재도전 OFF');
+    setText(auto, state.autoWave ? '웨이브 자동 도전 ON · 중지' : '웨이브 자동 도전 OFF');
     const canRetry = state.highestClearedWave > 0 || state.retryWave > 0;
     setDisabled(retry, state.phase !== 'idle' || !canRetry || isFinished(state));
-    setText(retry, `이전 Wave ${state.highestClearedWave || state.retryWave || 1} 재도전`);
+    setText(
+      retry,
+      `현재 Wave ${state.activeWave ?? (state.challengeFailedMs > 0 ? state.retryWave : state.highestClearedWave || 1)} 재도전`,
+    );
     setDisabled(start, state.phase !== 'idle' || isFinished(state));
     setHtml(
       start,
