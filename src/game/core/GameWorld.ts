@@ -44,6 +44,7 @@ export class GameWorld {
   private listeners = new Map<Listener, { intervalMs: number; nextAt: number }>();
   private notificationClock = 0;
   private nextEntityId = 1;
+  private autoRetryDelayMs = 0;
   private spawner: WaveSpawner;
   private readonly random: () => number;
 
@@ -72,15 +73,39 @@ export class GameWorld {
   toggleAutoWave(): void {
     if (this.state.phase === 'paused' || isFinished(this.state)) return;
     this.state.autoWave = !this.state.autoWave;
-    if (this.state.autoWave && this.state.phase === 'idle') this.startWave();
+    if (this.state.autoWave) {
+      this.state.retryWave =
+        Math.max(this.state.highestClearedWave, this.state.clearedWave) ||
+        this.state.retryWave ||
+        1;
+      this.autoRetryDelayMs = 0;
+      if (this.state.phase === 'idle') this.startWaveAt(this.state.retryWave);
+    }
     this.notify();
   }
 
   startWave(): boolean {
-    if (this.state.phase !== 'idle' || this.state.clearedWave >= CAMPAIGN.maxWave) return false;
-    const wave = this.state.clearedWave + 1;
+    return this.startWaveAt(Math.max(this.state.highestClearedWave, this.state.clearedWave) + 1);
+  }
+
+  startNextWave(): boolean {
+    return this.startWave();
+  }
+
+  retryLastWave(): boolean {
+    if (this.state.phase !== 'idle') return false;
+    const wave =
+      Math.max(this.state.highestClearedWave, this.state.clearedWave) || this.state.retryWave || 1;
+    this.state.retryWave = wave;
+    return this.startWaveAt(wave);
+  }
+
+  private startWaveAt(wave: number): boolean {
+    if (this.state.phase !== 'idle' || wave < 1 || wave > CAMPAIGN.maxWave) return false;
     this.state.phase = 'wave';
     this.state.activeWave = wave;
+    this.state.challengeFailedMs = 0;
+    this.autoRetryDelayMs = 0;
     beginBattleReport(this.state, wave);
     this.state.waveRemainingToSpawn = waveMonsterCount(wave);
     this.state.waveTotal = this.state.waveRemainingToSpawn;
@@ -101,7 +126,7 @@ export class GameWorld {
   }
 
   togglePause(): void {
-    if (this.state.phase === 'victory' || this.state.phase === 'defeat') return;
+    if (this.state.phase === 'victory') return;
     if (this.state.phase === 'paused') {
       this.state.phase = this.state.pausedFrom;
       this.state.message = '게임을 재개했습니다.';
@@ -114,19 +139,19 @@ export class GameWorld {
   }
 
   toggleTimeScale(): void {
-    if (this.state.phase === 'victory' || this.state.phase === 'defeat') return;
+    if (this.state.phase === 'victory') return;
     this.state.timeScale = this.state.timeScale === 1 ? 2 : this.state.timeScale === 2 ? 3 : 1;
     this.notify();
   }
 
   setTargetMode(mode: TargetMode): void {
-    if (this.state.phase === 'victory' || this.state.phase === 'defeat') return;
+    if (this.state.phase === 'victory') return;
     this.state.targetMode = mode;
     this.notify();
   }
 
   setTargetZone(start: number, end: number): void {
-    if (this.state.phase === 'victory' || this.state.phase === 'defeat') return;
+    if (this.state.phase === 'victory') return;
     this.state.targetZone = {
       start: Math.min(start, end),
       end: Math.max(start, end),
@@ -181,7 +206,20 @@ export class GameWorld {
 
   update(deltaMs: number): void {
     if (this.state.phase === 'paused' || isFinished(this.state)) return;
+    const previousFailureMs = this.state.challengeFailedMs;
     this.notificationClock += deltaMs;
+    if (this.state.phase === 'idle' && this.state.autoWave && this.autoRetryDelayMs > 0) {
+      this.autoRetryDelayMs = Math.max(0, this.autoRetryDelayMs - deltaMs);
+      this.state.elapsedMs += deltaMs;
+      regenerateCastle(this.state, deltaMs);
+      this.state.challengeFailedMs = Math.max(0, this.state.challengeFailedMs - deltaMs);
+      if (this.autoRetryDelayMs === 0) this.startWaveAt(this.state.retryWave);
+      this.notify(deltaMs === 0);
+      return;
+    }
+    if (this.state.phase === 'idle' && this.state.challengeFailedMs > 0) {
+      this.state.challengeFailedMs = Math.max(0, this.state.challengeFailedMs - deltaMs);
+    }
     this.state.slowMotionMs = Math.max(0, this.state.slowMotionMs - deltaMs);
     this.state.hitStopMs = Math.max(0, this.state.hitStopMs - deltaMs);
     this.state.bossDefeatMs = Math.max(0, this.state.bossDefeatMs - deltaMs);
@@ -192,11 +230,15 @@ export class GameWorld {
         this.advance(delta * effectScale);
       }
     }
-    this.notify(deltaMs === 0 || isFinished(this.state));
+    this.notify(
+      deltaMs === 0 ||
+        isFinished(this.state) ||
+        (previousFailureMs === 0 && this.state.challengeFailedMs > 0),
+    );
   }
 
   private advance(delta: number): void {
-    if (this.state.phase === 'victory' || this.state.phase === 'defeat') return;
+    if (this.state.phase === 'victory') return;
     if (this.state.phase === 'wave' && this.state.castleHealth <= 0) {
       this.failWave();
       return;
@@ -240,12 +282,12 @@ export class GameWorld {
       return;
     completeWave(this.state, wave);
     this.spawner.finish();
-    if (this.state.autoWave) this.startWave();
+    if (this.state.autoWave) this.autoRetryDelayMs = 3000;
   }
 
   private failWave(): void {
-    this.state.autoWave = false;
     failWave(this.state);
+    if (this.state.autoWave) this.autoRetryDelayMs = 3000;
     this.spawner.finish();
   }
 }

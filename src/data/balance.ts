@@ -23,6 +23,8 @@ export const BALANCE = {
     regenPerLevel: 0.15,
     defensePerLevel: 4,
     modernLevel: 10,
+    /** 성 외형 티어의 시작 레벨. 레벨이 최대치를 넘어도 마지막 티어를 유지한다. */
+    appearanceLevels: [1, 2, 4, 6, 8, 9, 10],
   },
   crossbow: {
     unlockLevel: 10,

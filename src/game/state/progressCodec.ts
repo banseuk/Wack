@@ -36,10 +36,11 @@ const object = (value: unknown): value is Record<string, unknown> =>
 export function encodeProgress(state: GameState): string {
   return JSON.stringify({
     version: PROGRESS_VERSION,
-    outcome: state.phase === 'victory' || state.phase === 'defeat' ? state.phase : null,
+    outcome: state.phase === 'victory' ? state.phase : null,
     ...Object.fromEntries([...counters, ...amounts].map((key) => [key, state[key]])),
     castleLevel: state.castleLevel,
     highestClearedWave: state.highestClearedWave,
+    retryWave: state.retryWave,
     archerTiers: state.archerTiers,
     archerAttackTimersMs: state.archerAttackTimersMs,
     mages: state.mages,
@@ -172,7 +173,16 @@ export function decodeProgress(text: string): DecodedProgress {
     )
       return { kind: 'invalid' };
     state.targetZone = { start: zone.start, end: zone.end };
-    if (raw.interruptedWave !== null && raw.interruptedWave !== state.clearedWave + 1)
+    if (raw.retryWave !== undefined && !integer(raw.retryWave)) return { kind: 'invalid' };
+    state.retryWave = Math.min(
+      CAMPAIGN.maxWave,
+      (raw.retryWave as number | undefined) ?? state.highestClearedWave,
+    );
+    if (
+      raw.interruptedWave !== null &&
+      raw.interruptedWave !== state.clearedWave + 1 &&
+      raw.interruptedWave !== state.retryWave
+    )
       return { kind: 'invalid' };
     state.clearedWave = Math.min(CAMPAIGN.maxWave, state.clearedWave);
     if (
@@ -183,9 +193,10 @@ export function decodeProgress(text: string): DecodedProgress {
     )
       return { kind: 'invalid' };
     if (state.castleHealth === 0 || raw.outcome === 'defeat') {
-      state.phase = 'defeat';
-      state.castleHealth = 0;
-    } else if (state.clearedWave === CAMPAIGN.maxWave) state.phase = 'victory';
+      state.castleHealth = state.castleMaxHealth;
+      if (state.retryWave === 0) state.retryWave = Math.max(1, state.highestClearedWave);
+    }
+    if (state.clearedWave === CAMPAIGN.maxWave) state.phase = 'victory';
     return { kind: 'valid', state, interruptedWave: raw.interruptedWave as number | null };
   } catch {
     return { kind: 'invalid' };

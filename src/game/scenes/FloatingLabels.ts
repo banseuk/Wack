@@ -67,6 +67,13 @@ export class FloatingLabels {
     }
   }
 
+  clear(): void {
+    for (const label of this.labels) {
+      label.life = 0;
+      label.sprite.setVisible(false).setActive(false);
+    }
+  }
+
   get activeCount(): number {
     return this.labels.filter((label) => label.life > 0).length;
   }

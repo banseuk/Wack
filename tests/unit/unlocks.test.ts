@@ -135,7 +135,11 @@ describe('기사 전용 성장과 거리', () => {
       );
       expect(world.state.guardianSummoned).toBe(true);
       expect(world.recruitGuardian()).toBe(false);
-      if (outcome === 'auto') expect(world.state.activeWave).toBe(17);
+      if (outcome === 'auto') {
+        expect(world.state.activeWave).toBe(null);
+        world.update(3000);
+        expect(world.state.activeWave).toBe(16);
+      }
     },
   );
   it('사거리 2/10은 월드 너비에 비례하며 범위 밖·공중은 공격하지 않는다', () => {

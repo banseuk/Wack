@@ -1,13 +1,14 @@
 import { CAMPAIGN } from '../../data/campaign';
-import { BALANCE, waveCompletionReward } from '../../data/balance';
-import { emitEvent } from './events';
+import { waveCompletionReward } from '../../data/balance';
 import type { GameState } from '../state/GameState';
 import { finishBattleReport } from './battleReport';
+import { emitEvent } from './events';
 
 export function completeWave(state: GameState, wave: number): void {
   if (state.phase !== 'wave') return;
-  state.clearedWave = wave;
+  state.clearedWave = Math.max(state.clearedWave, wave);
   state.highestClearedWave = Math.max(state.highestClearedWave, wave);
+  state.retryWave = wave;
   const reward = waveCompletionReward(wave);
   finishBattleReport(state, 'victory', reward);
   state.gold += reward;
@@ -28,17 +29,19 @@ export function completeWave(state: GameState, wave: number): void {
 }
 
 export function failWave(state: GameState): void {
+  const failedWave = state.activeWave ?? state.highestClearedWave + 1;
   finishBattleReport(state, 'defeat');
   state.activeWave = null;
-  state.phase = 'defeat';
-  state.castleHealth = 0;
-  state.autoWave = false;
+  state.phase = 'idle';
+  state.retryWave = Math.max(1, failedWave - 1);
+  state.castleHealth = state.castleMaxHealth;
   state.waveRemainingToSpawn = 0;
   state.monsters = [];
   state.projectiles = [];
+  state.events = [];
   state.slowMotionMs = 0;
   state.hitStopMs = 0;
   state.bossDefeatMs = 0;
-  state.message = '패배하였습니다';
-  emitEvent(state, 'castle', BALANCE.castleX, BALANCE.groundY);
+  state.challengeFailedMs = 3000;
+  state.message = '도전 실패! 다음 도전을 준비합니다.';
 }

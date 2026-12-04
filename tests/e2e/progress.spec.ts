@@ -23,7 +23,7 @@ test('전체 성장·설정 저장과 재도전 대기 복구', async ({ page })
   await expect(page.locator('[data-speed-value]')).toHaveText('X2');
   await expect(page.locator('[data-mode]')).toHaveValue('zone');
   await expect(page.locator('[data-sound]')).toHaveAccessibleName('소리 켜기');
-  await expect(page.locator('[data-start]')).toContainText('10 웨이브 시작');
+  await expect(page.locator('[data-start]')).toContainText('10 웨이브 도전');
   await expect(page.locator('[data-save-status]')).toContainText('재도전 대기');
   await expect(page.locator('[data-auto]')).toHaveAttribute('aria-pressed', 'false');
 });

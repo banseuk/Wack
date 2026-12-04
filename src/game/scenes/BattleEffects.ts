@@ -122,6 +122,16 @@ export class BattleEffects implements EffectSink {
     return fresh;
   }
 
+  clear(): void {
+    this.particles.clear();
+    this.rings.clear();
+    this.bolts.clear();
+    this.labels.clear();
+    this.impacts.reset();
+    this.bursts.reset();
+    this.lastEventId = 0;
+  }
+
   private showWaveBanner(wave: number, boss: boolean): void {
     this.waveBanner
       .setText(boss ? `Wave ${wave} 도전 !  BOSS` : `Wave ${wave} 도전 !`)

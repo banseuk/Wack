@@ -57,6 +57,11 @@ export class PooledList<T extends object> {
       this.free.push(item);
     }
   }
+
+  clear(): void {
+    this.free.push(...this.active);
+    this.active.length = 0;
+  }
 }
 
 /**

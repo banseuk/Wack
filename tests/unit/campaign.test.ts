@@ -45,17 +45,14 @@ describe('성 회복과 캠페인 종료', () => {
     expect(w.state.phase).toBe('victory');
     expect(w.startWave()).toBe(false);
   });
-  it.each(['victory', 'defeat'] as const)(
+  it.each(['victory'] as const)(
     '%s 이후 시간·구매·공격·회복이 멈추고 저장에도 유지된다',
     (phase) => {
       const w = new GameWorld();
-      w.state.clearedWave = phase === 'victory' ? 150 : 24;
+      w.state.clearedWave = 150;
       w.startWave();
       w.state.gold = 100000;
-      if (phase === 'defeat') {
-        w.state.castleHealth = 0;
-        w.update(100);
-      } else w.state.phase = 'victory';
+      w.state.phase = 'victory';
       expect(w.state.phase).toBe(phase);
       const before = JSON.stringify(w.state);
       w.update(100);
@@ -119,12 +116,13 @@ it('3배속의 치명타는 즉시 패배시키고 구독자에게 한 번 전�
   const phases: string[] = [];
   w.subscribe((s) => phases.push(s.phase), 100);
   w.update(16);
-  expect(w.state.phase).toBe('defeat');
-  expect(w.state.castleHealth).toBe(0);
-  expect(phases).toEqual(['wave', 'defeat']);
+  expect(w.state.phase).toBe('idle');
+  expect(w.state.castleHealth).toBe(w.state.castleMaxHealth);
+  expect(w.state.challengeFailedMs).toBeGreaterThan(0);
+  expect(phases).toEqual(['wave', 'idle']);
   const elapsed = w.state.elapsedMs;
   w.update(1000);
-  expect(w.state.elapsedMs).toBe(elapsed);
+  expect(w.state.elapsedMs).toBeGreaterThan(elapsed);
 });
 
 it('최종 웨이브에서 성에 도달한 적은 사라지지 않아 모두 처치해야 한다', () => {

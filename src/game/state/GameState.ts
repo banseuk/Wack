@@ -3,7 +3,7 @@ import type { MonsterSpecies } from '../../data/monsters';
 import type { MonsterKind, TargetMode } from '../../data/balance';
 import type { BattleReport } from '../systems/battleReport';
 
-export type GamePhase = 'idle' | 'wave' | 'paused' | 'victory' | 'defeat';
+export type GamePhase = 'idle' | 'wave' | 'paused' | 'victory';
 
 export interface MonsterState {
   id: number;
@@ -115,6 +115,10 @@ export interface GameState {
   pausedFrom: 'idle' | 'wave';
   clearedWave: number;
   highestClearedWave: number;
+  /** 자동·수동 반복 도전의 대상 웨이브. */
+  retryWave: number;
+  /** 전장 중앙의 도전 실패 안내 타이머(실제 경과 시간). */
+  challengeFailedMs: number;
   activeWave: number | null;
   gold: number;
   castleHealth: number;

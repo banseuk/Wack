@@ -28,7 +28,8 @@ function stoneFace(g: Graphics, top: number, right: number, bottom: number, seed
 
 /** Castle body on the far-left edge. Drawn behind archers. */
 export function drawCastle(g: Graphics, level: number): void {
-  if (level >= BALANCE.castle.modernLevel) {
+  const tier = BALANCE.castle.appearanceLevels.filter((start) => level >= start).length;
+  if (tier >= 4) {
     block(g, 0x192a35, 0, 55, 170, 115);
     block(g, 0x71858a, 4, 60, 150, 110);
     block(g, 0xb7c3bd, 8, 64, 6, 106);
@@ -40,6 +41,33 @@ export function drawCastle(g: Graphics, level: number): void {
     block(g, 0x3d5963, 102, 126, 30, 44);
     block(g, 0xd3b35e, 113, 140, 8, 8);
     block(g, 0xd3b35e, 72, 53, 8, 18);
+    if (tier >= 5) {
+      // 첨단·미래 티어: 에너지 코어와 상부 방어 링을 같은 기준선에 추가한다.
+      block(g, tier >= 6 ? 0x66e9f2 : 0x56b8c8, 72, 86, 10, 20);
+      block(g, 0x152d3c, 68, 82, 18, 28);
+      block(g, tier >= 6 ? 0xa7ffff : 0x8de5ec, 74, 88, 6, 14);
+      block(g, 0x35a6b6, 4, 54, 150, 3);
+      if (tier >= 6) {
+        block(g, 0x203e55, 0, 45, 170, 5);
+        block(g, 0x74f5ff, 7, 46, 156, 1);
+        block(g, 0x274b61, 156, 37, 8, 34);
+        block(g, 0x9bfaff, 158, 40, 3, 28);
+      }
+    } else if (tier >= 3) {
+      // 근대 요새의 두꺼운 철제 방벽과 양측 사격구.
+      block(g, 0x263b45, 0, 48, 170, 15);
+      block(g, 0xb5c0bb, 5, 50, 158, 3);
+      for (let x = 16; x < 160; x += 28) block(g, 0x263b45, x, 48, 7, 15);
+      block(g, 0xa9b7b4, 48, 70, 5, 32);
+      block(g, 0xa9b7b4, 126, 70, 5, 32);
+    } else {
+      // 중세 후기 성채에는 석재 망루와 톱니형 흉벽을 더한다.
+      block(g, 0x586d70, 0, 52, 170, 12);
+      block(g, 0xc3c7b8, 3, 50, 164, 3);
+      for (let x = 5; x < 165; x += 19) block(g, 0xb7b9ad, x, 43, 10, 9);
+      block(g, 0xaab6b1, 18, 65, 8, 45);
+      block(g, 0xaab6b1, 138, 65, 8, 45);
+    }
     return;
   }
   const ground = BALANCE.groundY - 18;
@@ -73,6 +101,15 @@ export function drawCastle(g: Graphics, level: number): void {
   block(g, 0x6b503e, 117, ground - 28, 13, 28);
   block(g, 0xe5bd66, 114, ground - 16, 4, 4);
   block(g, 0x54694b, 0, ground, 170, 4);
+  if (tier >= 2) {
+    // 후기 중세 성문 앞채와 양쪽 낮은 감시탑.
+    block(g, 0x53646a, 88, ground - 47, 54, 47);
+    block(g, 0xc2b69d, 92, ground - 44, 46, 44);
+    block(g, 0x3a4143, 105, ground - 35, 21, 35);
+    block(g, 0x8b674b, 108, ground - 31, 15, 31);
+    block(g, 0xb8b9ac, 90, ground - 54, 10, 10);
+    block(g, 0xb8b9ac, 130, ground - 54, 10, 10);
+  }
 }
 
 /** Front parapet of one rampart. Drawn in front of that row's archers to hide their legs. */

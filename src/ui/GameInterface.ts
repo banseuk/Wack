@@ -79,9 +79,14 @@ export function createInterface(root: HTMLElement, world: GameWorld, sound: Soun
   const castleUpgrade = required<HTMLButtonElement>(root, '[data-castle-upgrade]');
   const recruit = required<HTMLButtonElement>(root, '[data-recruit]');
   const auto = required<HTMLButtonElement>(root, '[data-auto]');
+  const retry = required<HTMLButtonElement>(root, '[data-retry]');
   auto.addEventListener('click', () => {
     sound.unlock();
     world.toggleAutoWave();
+  });
+  retry.addEventListener('click', () => {
+    sound.unlock();
+    world.retryLastWave();
   });
   const mode = required<HTMLSelectElement>(root, '[data-mode]');
   const zone = required<HTMLSelectElement>(root, '[data-zone]');
@@ -92,7 +97,7 @@ export function createInterface(root: HTMLElement, world: GameWorld, sound: Soun
   start.addEventListener(
     'click',
     action(() => {
-      world.startWave();
+      world.startNextWave();
     }),
   );
   speed.addEventListener(
@@ -156,6 +161,7 @@ export function createInterface(root: HTMLElement, world: GameWorld, sound: Soun
       const role = card.dataset.rosterRole as keyof typeof rosterData;
       const entry = rosterData[role];
       card.hidden = entry.count === 0;
+      card.querySelector<HTMLElement>('[data-roster-count]')!.textContent = `${entry.count}명`;
       card.querySelector<HTMLElement>('[data-roster-damage]')!.textContent =
         `${Math.round(entry.damage)} 피해`;
     }
@@ -167,7 +173,11 @@ export function createInterface(root: HTMLElement, world: GameWorld, sound: Soun
     required<HTMLElement>(root, '[data-hp-bar]').style.width =
       `${(100 * state.castleHealth) / state.castleMaxHealth}%`;
     content('[data-gold]', `${state.gold} G`);
-    content('[data-wave]', `${Math.min(CAMPAIGN.maxWave, state.clearedWave + 1)}`);
+    content('[data-wave]', `${Math.min(CAMPAIGN.maxWave, state.highestClearedWave)}`);
+    content(
+      '[data-current-wave]',
+      `현재 Wave ${state.activeWave ?? (state.autoWave ? state.retryWave || 1 : state.highestClearedWave + 1)}${state.autoWave ? ' · 자동 반복 중' : ''}`,
+    );
     content(
       '[data-guardian]',
       `${Math.ceil(state.guardianHealth)}/${Math.round(state.guardianMaxHealth)}`,
@@ -177,9 +187,7 @@ export function createInterface(root: HTMLElement, world: GameWorld, sound: Soun
     content(
       '[data-phase]',
       isFinished(state)
-        ? state.phase === 'victory'
-          ? '최종 승리'
-          : '패배'
+        ? '최종 승리'
         : state.phase === 'paused'
           ? '일시정지'
           : state.phase === 'wave'
@@ -199,17 +207,20 @@ export function createInterface(root: HTMLElement, world: GameWorld, sound: Soun
     );
     required<HTMLElement>(root, '[data-progress]').style.width =
       `${state.waveTotal && state.phase === 'wave' ? Math.min(100, (100 * progressed) / (state.waveTotal * 2)) : 0}%`;
-    setDisabled(auto, state.phase === 'paused');
+    setDisabled(auto, state.phase === 'paused' || isFinished(state));
     setAttr(auto, 'aria-pressed', String(state.autoWave));
-    setText(auto, state.autoWave ? '자동 도전 ON · 중지' : '자동 도전 OFF');
-    setDisabled(start, state.phase !== 'idle');
+    setText(auto, state.autoWave ? '자동 재도전 ON · 중지' : '자동 재도전 OFF');
+    const canRetry = state.highestClearedWave > 0 || state.retryWave > 0;
+    setDisabled(retry, state.phase !== 'idle' || !canRetry || isFinished(state));
+    setText(retry, `이전 Wave ${state.highestClearedWave || state.retryWave || 1} 재도전`);
+    setDisabled(start, state.phase !== 'idle' || isFinished(state));
     setHtml(
       start,
       isFinished(state)
-        ? '도전 종료'
+        ? '최종 완료'
         : state.phase === 'wave'
           ? '전투 중'
-          : `${Math.min(CAMPAIGN.maxWave, state.clearedWave + 1)} 웨이브 시작 <span>➜</span>`,
+          : `${Math.min(CAMPAIGN.maxWave, state.highestClearedWave + 1)} 웨이브 도전 <span>➜</span>`,
     );
     setAttr(speed, 'aria-pressed', String(state.timeScale > 1));
     content('[data-speed-value]', `X${state.timeScale}`);

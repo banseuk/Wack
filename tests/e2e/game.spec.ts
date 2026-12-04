@@ -11,7 +11,7 @@ test('shows the initial state and starts a wave', async ({ page }) => {
   await expect(page.locator('#game-canvas canvas')).toBeVisible();
   await expect(page.getByText('자동 사냥 · 성 무적')).toBeVisible();
   await expect(page.getByText('120 G')).toBeVisible();
-  await page.getByRole('button', { name: /1 웨이브 시작/ }).click();
+  await page.locator('[data-start]').click();
   await expect(page.getByText('1 웨이브 진행 중')).toBeVisible();
   await expect(page.getByRole('button', { name: '전투 중' })).toBeDisabled();
 });
@@ -64,11 +64,11 @@ test('opens damage details on demand in landscape and keeps battle controls comp
   const damageToggle = page.locator('[data-roster-open]');
   await expect(damageToggle).toBeVisible();
   await expect(page.locator('[data-battle-roster]')).toBeHidden();
-  await expect(page.getByRole('button', { name: /자동 도전/ })).toHaveJSProperty('offsetWidth', 52);
-  await expect(page.getByRole('button', { name: /웨이브 시작/ })).toHaveJSProperty(
+  await expect(page.getByRole('button', { name: /자동 재도전/ })).toHaveJSProperty(
     'offsetWidth',
     52,
   );
+  await expect(page.locator('[data-start]')).toHaveJSProperty('offsetWidth', 52);
   await damageToggle.click();
   await expect(page.locator('[data-battle-roster]')).toBeVisible();
   await expect(damageToggle).toHaveAttribute('aria-expanded', 'true');
@@ -92,7 +92,7 @@ test('can buy an archer and cycle game speed', async ({ page }) => {
   await buy.click();
   await expect(page.getByText('55 G')).toBeVisible();
   await expect(page.locator('[data-archers]')).toHaveText('4');
-  await page.getByRole('button', { name: /1 웨이브 시작/ }).click();
+  await page.locator('[data-start]').click();
   await expect(page.getByText('1 웨이브 진행 중')).toBeVisible();
   const speed = page.locator('[data-speed]');
   await expect(speed).toHaveAttribute('aria-pressed', 'false');

@@ -64,7 +64,7 @@ test('공속 MAX 표시 후 3차 합성 조건을 안내하고 합성하면 ★3
   await expect(storm).toBeDisabled();
   expect(await page.evaluate('window.__world.state.gold')).toBe(0);
 
-  await page.getByRole('button', { name: /1 웨이브 시작/ }).click();
+  await page.locator('[data-start]').click();
   // 첫 몬스터를 사거리 안으로 옮기고 게임 시간을 직접 진행해 연속 사격을 확인한다.
   const fired = await page.evaluate(`(() => {
     const world = window.__world;

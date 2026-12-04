@@ -12,6 +12,8 @@ export function createInitialState(): GameState {
     pausedFrom: 'idle',
     clearedWave: 0,
     highestClearedWave: 0,
+    retryWave: 0,
+    challengeFailedMs: 0,
     activeWave: null,
     gold: BALANCE.initialGold,
     castleHealth: BALANCE.castleHealth,

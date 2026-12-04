@@ -70,8 +70,12 @@ export class BattleScene extends Phaser.Scene {
   private mageCounts: Phaser.GameObjects.Text[] = [];
   private battlefieldLabels: Phaser.GameObjects.Text[] = [];
   private sky!: Phaser.GameObjects.Graphics;
+  private challengeBanner!: Phaser.GameObjects.Text;
   private effects!: BattleEffects;
   private parapetLevel = -1;
+  private castleArtLevel = -1;
+  private castleUpgradeFlashMs = 0;
+  private failureEffectsCleared = false;
   private readonly world: GameWorld;
   private readonly soundEngine: SoundEngine;
   private readonly debugMonsters =
@@ -135,6 +139,18 @@ export class BattleScene extends Phaser.Scene {
       .setDepth(DEPTH.effects + 10)
       .setVisible(this.debugMonsters);
     this.sky = this.add.graphics().setDepth(DEPTH.sky - 1);
+    this.challengeBanner = this.add
+      .text(480, 235, '도전 실패!', {
+        fontFamily: 'monospace',
+        fontSize: '34px',
+        color: '#ffe09a',
+        stroke: '#321d19',
+        strokeThickness: 8,
+        fontStyle: 'bold',
+      })
+      .setOrigin(0.5)
+      .setDepth(130)
+      .setVisible(false);
     this.fx = this.add.graphics().setDepth(DEPTH.effects);
     this.effects = new BattleEffects(this);
     this.draw();
@@ -168,6 +184,13 @@ export class BattleScene extends Phaser.Scene {
 
   private draw(): void {
     const state = this.world.state;
+    if (state.challengeFailedMs > 0 && !this.failureEffectsCleared) {
+      this.effects.clear();
+      this.failureEffectsCleared = true;
+    } else if (state.challengeFailedMs === 0) this.failureEffectsCleared = false;
+    this.challengeBanner
+      .setVisible(state.challengeFailedMs > 0)
+      .setAlpha(Math.min(1, state.challengeFailedMs / 300));
     const g = this.background;
     g.clear();
     drawLandscape(g, state.elapsedMs, state.activeWave ?? state.clearedWave + 1);
@@ -176,9 +199,11 @@ export class BattleScene extends Phaser.Scene {
       g.fillStyle(0xf7d487, 0.08).fillRect(state.targetZone.start, 180, width, 230);
       g.lineStyle(2, 0xf7d487, 0.45).strokeRect(state.targetZone.start, 180, width, 230);
     }
-    if (this.parapetLevel !== state.castleLevel) {
+    if (this.castleArtLevel !== state.castleLevel) {
       this.castle.clear();
       drawCastle(this.castle, state.castleLevel);
+      if (this.castleArtLevel >= 0) this.castleUpgradeFlashMs = 420;
+      this.castleArtLevel = state.castleLevel;
     }
     if (this.parapetLevel !== state.castleLevel) {
       this.parapetLevel = state.castleLevel;
@@ -204,6 +229,25 @@ export class BattleScene extends Phaser.Scene {
       }
     }
     this.effects.draw(this.fx);
+    if (this.castleUpgradeFlashMs > 0) {
+      this.castleUpgradeFlashMs = Math.max(0, this.castleUpgradeFlashMs - 16);
+      const alpha = this.castleUpgradeFlashMs / 420;
+      this.fx
+        .fillStyle(0xffe69b, alpha * 0.16)
+        .fillCircle(BALANCE.castleX - 30, 285, 52 + (1 - alpha) * 35);
+      for (let i = 0; i < 7; i += 1) {
+        const phase = (1 - alpha) * Math.PI * 2 + (i * Math.PI * 2) / 7;
+        const radius = 34 + (1 - alpha) * 46;
+        this.fx
+          .fillStyle(i % 2 ? 0xffd76b : 0x9ff6ff, alpha * 0.9)
+          .fillRect(
+            BALANCE.castleX - 30 + Math.cos(phase) * radius,
+            286 + Math.sin(phase) * radius,
+            3,
+            3,
+          );
+      }
+    }
     if (state.phase === 'paused') this.fx.fillStyle(0x07131f, 0.62).fillRect(0, 0, 960, 480);
   }
 
