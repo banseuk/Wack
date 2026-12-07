@@ -5,6 +5,7 @@ export const FUSION = { archerCount: 10 } as const;
  * 감쇠 결과가 minDamage보다 작으면 minDamage를 준다. 3차 궁수는 STORM_ARCHER.pierceFalloff를 쓴다.
  */
 export const ARCHER_PIERCE = { falloff: 0.5, minDamage: 1 } as const;
+export const STRONG_ARCHER = { burstIntervalMs: 60, shotOffsetY: 10 } as const;
 
 /**
  * 3차 궁수(★3, 폭풍 궁수). ★2 fusionCount명 + 공속 MAX + fusionCost 골드로 합성한다.
@@ -21,8 +22,8 @@ export const STORM_ARCHER = {
   maxShotsPerStep: 4,
   /** 첫 대상을 포함해 화살 1발이 피해를 주는 최대 몬스터 수. */
   maxTargets: 7,
-  /** 관통할 때마다 직전 피해에 곱한다(1명당 10% 감소). */
-  pierceFalloff: 0.9,
+  /** 관통할 때마다 직전 피해에 곱한다(1명당 35% 감소). */
+  pierceFalloff: 0.65,
   projectileSpeed: 900,
   hitRadius: 15,
   /** 관통 수가 가장 많은 직선을 고를 때 검토하는 대상 주변 몬스터 수와 반경(px). */
@@ -57,16 +58,16 @@ export const ARCHER_TIERS: readonly ArcherTierStats[] = [
   },
   {
     projectileCount: 3,
-    damageMultiplier: 1.25,
+    damageMultiplier: 3,
     intervalMultiplier: 0.88,
     pierce: 3,
     powerEfficiency: 1.5,
     speedEfficiency: 1.4,
   },
   {
-    // ★3: 화살 1발당 ★2 화살의 6.4배 피해(8 / 1.25). 초당 10발 × 7명 관통.
+    // ★3: 화살 1발당 ★2 화살의 5.33배 피해(16 / 3). 초당 10발 × 7명 관통.
     projectileCount: 1,
-    damageMultiplier: 8,
+    damageMultiplier: 16,
     intervalMultiplier: 1,
     pierce: STORM_ARCHER.maxTargets - 1,
     powerEfficiency: 1.5,

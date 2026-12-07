@@ -10,11 +10,18 @@ import {
   archerTierDamage,
   archerKnockbackChance,
 } from '../../src/data/balance';
-import { ARCHER_PIERCE, ELEMENT_IDS, archerTierStats, magePositions } from '../../src/data/units';
+import {
+  ARCHER_PIERCE,
+  ELEMENT_IDS,
+  STRONG_ARCHER,
+  archerTierStats,
+  magePositions,
+} from '../../src/data/units';
 import { archerKnockbackUpgradeCost, speedUpgradeCost } from '../../src/game/systems/economy';
 import { GameWorld } from '../../src/game/core/GameWorld';
 import { fireArcher, moveProjectiles, pierceDamage } from '../../src/game/systems/combat';
 import { promoteArchers } from '../../src/game/systems/fusion';
+import { archerDps } from '../../src/game/systems/previews';
 
 describe('individual archers and arrow collisions', () => {
   it('forms five archers per squad, five squads per company, and adds one archer at a time', () => {
@@ -255,6 +262,40 @@ describe('강화궁수 3발 관통과 성장 효율', () => {
       gold: 1,
     }));
 
+  it('적이 한 마리면 ★2의 세 발이 같은 표적에 모두 적중한다', () => {
+    const world = new GameWorld();
+    world.state.archerTiers = [1];
+    world.state.archerCount = 1;
+    world.state.monsters = lineOfEnemies(1);
+    expect(fireArcher(world.state, 0, () => 1)).toBe(true);
+    const arrows = world.state.projectiles;
+    expect(arrows).toHaveLength(3);
+    expect(arrows.map((arrow) => arrow.y)).toEqual([
+      archerBowPosition(0).y - 10,
+      archerBowPosition(0).y,
+      archerBowPosition(0).y + 10,
+    ]);
+    expect(new Set(arrows.map((arrow) => arrow.vy)).size).toBe(3);
+    expect(arrows.map((arrow) => arrow.launchDelayMs)).toEqual([
+      0,
+      STRONG_ARCHER.burstIntervalMs,
+      STRONG_ARCHER.burstIntervalMs * 2,
+    ]);
+    const launchX = arrows[0]!.x;
+    moveProjectiles(world.state, STRONG_ARCHER.burstIntervalMs);
+    expect(arrows[0]!.x).toBeGreaterThan(launchX);
+    expect(arrows[1]!.x).toBe(launchX);
+    expect(arrows[2]!.x).toBe(launchX);
+    moveProjectiles(world.state, STRONG_ARCHER.burstIntervalMs);
+    expect(arrows[1]!.x).toBeGreaterThan(launchX);
+    expect(arrows[2]!.x).toBe(launchX);
+    expect(world.state.events.filter((event) => event.type === 'arrow')).toHaveLength(3);
+    for (let i = 0; i < 30; i += 1) moveProjectiles(world.state, 50);
+    expect(world.state.monsters[0]!.maxHealth - world.state.monsters[0]!.health).toBe(
+      3 * archerTierDamage(1, 0),
+    );
+  });
+
   it('강화궁수는 3발을 쏘고 화살마다 경로상의 최대 4명을 타격한다', () => {
     const world = new GameWorld();
     world.state.archerTiers = [1];
@@ -336,6 +377,17 @@ describe('강화궁수 3발 관통과 성장 효율', () => {
     expect(upgradedCut / basicCut).toBeGreaterThanOrEqual(1.3);
     expect(upgradedCut / basicCut).toBeLessThanOrEqual(1.5);
     expect(archerTierAttackInterval(1, 100)).toBe(BALANCE.archer.minAttackIntervalMs);
+  });
+
+  it('★2의 첫 대상 이론 화력은 소모하는 일반 궁수 10명 이상이다', () => {
+    for (const [damageLevel, speedLevel] of [
+      [0, 0],
+      [15, 11],
+    ] as const) {
+      expect(archerDps(1, damageLevel, speedLevel)).toBeGreaterThanOrEqual(
+        10 * archerDps(0, damageLevel, speedLevel),
+      );
+    }
   });
 });
 

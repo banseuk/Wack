@@ -43,13 +43,13 @@ describe('전투 결과와 성장 안내', () => {
     expect(world.state.lastBattleReport).toEqual(report);
   });
 
-  it('공중·보스 예고와 실제 승급의 화력 감소도 숨기지 않는다', () => {
+  it('공중·보스 예고와 승급 전후 화력을 표시한다', () => {
     expect(wavePreview(19)).toContain('공중 0');
     expect(wavePreview(20)).toContain('보스 등장');
     const world = new GameWorld();
     world.state.archerTiers = Array(10).fill(0);
     const text = growthPreview(world.state);
-    expect(text.promotion).toContain('127.27 → 54.24');
+    expect(text.promotion).toContain('127.27 → 130.17');
     expect(text.elemental).toContain('부족한 속성');
   });
 });

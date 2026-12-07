@@ -18,12 +18,7 @@ export function moveMonsters(state: GameState, deltaMs: number): boolean {
     if (monster.knockbackImmuneMs)
       monster.knockbackImmuneMs = Math.max(0, monster.knockbackImmuneMs - deltaMs);
     if (monster.knockbackMs && monster.knockbackMs > 0) {
-      const duration = Math.min(deltaMs, monster.knockbackMs);
-      monster.x = Math.min(
-        BALANCE.spawnX,
-        monster.x + (BALANCE.guardian.knockback / BALANCE.guardian.knockbackMs) * duration,
-      );
-      monster.knockbackMs -= duration;
+      monster.knockbackMs = Math.max(0, monster.knockbackMs - deltaMs);
       continue;
     }
     const movementScale = updateMonsterBehavior(state, monster, deltaMs);

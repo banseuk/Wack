@@ -54,6 +54,8 @@ export interface ProjectileState {
   hitIds?: number[];
   /** 궁수 넉백 강화가 적용된 화살의 적중 확률. */
   knockbackChance?: number;
+  /** 화면에 나타나기 전 남은 발사 대기 시간. */
+  launchDelayMs?: number;
 }
 
 export interface GameEvent {

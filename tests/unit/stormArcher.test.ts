@@ -135,6 +135,10 @@ describe('3차 합성', () => {
     }
   });
 
+  it('★3 관통 피해는 일곱 번째 대상에서 첫 대상의 10% 미만이다', () => {
+    expect(STORM_ARCHER.pierceFalloff ** (STORM_ARCHER.maxTargets - 1)).toBeLessThan(0.1);
+  });
+
   it('저장·복원 후에도 ★3이 유지되고, 구버전 ★4 이상은 ★3으로 맞춘다', () => {
     const world = withStrongArchers(5);
     world.fuseStormArcher();
@@ -209,7 +213,7 @@ describe('★3 연속 난사와 직선 관통 화살', () => {
     expect(world.state.projectiles).toHaveLength(0);
   });
 
-  it('최대 7명을 관통하며 관통마다 직전 피해의 10%를 줄이고, 방어력은 그 뒤에 적용한다', () => {
+  it('최대 7명을 관통하며 설정 비율로 피해를 줄이고, 방어력은 그 뒤에 적용한다', () => {
     const world = new GameWorld();
     world.state.monsters = Array.from({ length: 12 }, (_, index) =>
       enemy(10 + index, 360 + index * 12, index === 1 ? { armor: 100 } : {}),
@@ -220,7 +224,10 @@ describe('★3 연속 난사와 직선 관통 화살', () => {
     const taken = world.state.monsters.map((monster) => monster.maxHealth - monster.health);
     const max = STORM_ARCHER.maxTargets;
     expect(max).toBe(7);
-    const expected = Array.from({ length: max }, (_, index) => 1000 * 0.9 ** index);
+    const expected = Array.from(
+      { length: max },
+      (_, index) => 1000 * STORM_ARCHER.pierceFalloff ** index,
+    );
     expected[1] = (expected[1]! * 100) / 200;
     taken.slice(0, max).forEach((value, index) => expect(value).toBeCloseTo(expected[index]!, 6));
     expect(taken.slice(max)).toEqual(Array(12 - max).fill(0));
@@ -279,8 +286,11 @@ describe('★3 화살 넉백', () => {
     second.knockbackChance = 1;
     for (let i = 0; i < 6; i += 1) moveProjectiles(world.state, 50, () => 0);
     expect(world.state.monsters.map((monster) => monster.x)).toEqual(pushed);
-    expect(world.state.monsters.every((monster) => monster.health < monster.maxHealth - 10)).toBe(
-      true,
-    );
+    expect(
+      world.state.monsters.every(
+        (monster, index) =>
+          monster.maxHealth - monster.health >= 2 * 10 * STORM_ARCHER.pierceFalloff ** index,
+      ),
+    ).toBe(true);
   });
 });

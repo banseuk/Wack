@@ -36,6 +36,28 @@ const arrowAt = (state: GameState, x: number) => {
 };
 
 describe('넉백 면역 3초', () => {
+  it('기사 넉백은 설정 거리만 밀고 지속 시간에는 추가로 밀리지 않는다', () => {
+    const world = new GameWorld();
+    const target = monster();
+    world.state.monsters = [target];
+    world.state.phase = 'wave';
+    applyKnockback(target, BALANCE.guardian.knockback, BALANCE.guardian.knockbackMs);
+    moveMonsters(world.state, BALANCE.guardian.knockbackMs);
+    expect(target.x).toBe(400 + BALANCE.guardian.knockback);
+    expect(target.knockbackMs).toBe(0);
+  });
+
+  it('궁수 넉백도 기사 거리로 추가 이동하지 않는다', () => {
+    const world = new GameWorld();
+    const target = monster();
+    world.state.monsters = [target];
+    world.state.phase = 'wave';
+    applyKnockback(target, BALANCE.archer.knockback, BALANCE.archer.knockbackMs);
+    moveMonsters(world.state, BALANCE.archer.knockbackMs);
+    expect(target.x).toBe(400 + BALANCE.archer.knockback);
+    expect(target.knockbackMs).toBe(0);
+  });
+
   it('넉백된 몬스터는 3초 동안 다시 밀리지 않고, 3초가 지나면 다시 밀린다', () => {
     const target = monster();
     expect(applyKnockback(target, 20, 100)).toBe(true);

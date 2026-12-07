@@ -2,7 +2,7 @@ import { CAMPAIGN } from '../../data/campaign';
 import { isFinished } from './castle';
 import { guardianRange, mitigatedDamage } from '../../data/progression';
 import { guardianAttackDamage, regenerateGuardian } from './guardianGrowth';
-import { ARCHER_PIERCE, STORM_ARCHER, archerTierStats } from '../../data/units';
+import { ARCHER_PIERCE, STORM_ARCHER, STRONG_ARCHER, archerTierStats } from '../../data/units';
 import {
   BALANCE,
   archerBowPosition,
@@ -28,31 +28,36 @@ export function fireArcher(state: GameState, index: number, nextId: () => number
   );
   if (!target) return false;
   const bow = archerBowPosition(index);
-  emitEvent(state, 'arrow', bow.x, bow.y);
 
   const tier = state.archerTiers[index] ?? 0;
   const stats = archerTierStats(tier);
   const damage = archerTierDamage(tier, state.archerDamageLevel);
+  const singleTarget =
+    stats.projectileCount > 1 &&
+    !state.monsters.some((monster) => monster.health > 0 && monster.id !== target.id);
   for (let shot = 0; shot < stats.projectileCount; shot += 1) {
-    const spread = (shot - (stats.projectileCount - 1) / 2) * 0.055;
+    const originY = bow.y + (tier === 1 ? (shot - 1) * STRONG_ARCHER.shotOffsetY : 0);
+    const spread = singleTarget ? 0 : (shot - (stats.projectileCount - 1) / 2) * 0.055;
     const dx = target.x - bow.x;
-    const dy = target.y - bow.y;
+    const dy = target.y - originY;
     const angle = Math.atan2(dy, dx) + spread;
     state.projectiles.push(
       acquireProjectile({
         id: nextId(),
         x: bow.x,
-        y: bow.y,
+        y: originY,
         targetId: target.id,
         damage,
         speed: BALANCE.archer.projectileSpeed,
         kind: 'arrow',
         knockbackChance: archerKnockbackChance(state.archerKnockbackLevel),
+        ...(tier === 1 ? { launchDelayMs: shot * STRONG_ARCHER.burstIntervalMs } : {}),
         ...(stats.pierce > 0 ? { pierceLeft: stats.pierce, hitIds: [] } : {}),
         vx: Math.cos(angle) * BALANCE.archer.projectileSpeed,
         vy: Math.sin(angle) * BALANCE.archer.projectileSpeed,
       }),
     );
+    if (shot === 0) emitEvent(state, 'arrow', bow.x, originY);
   }
   return true;
 }
@@ -114,6 +119,13 @@ function advanceProjectile(
   deltaMs: number,
   random: () => number,
 ): boolean {
+  const delay = projectile.launchDelayMs ?? 0;
+  if (delay > 0) {
+    projectile.launchDelayMs = Math.max(0, delay - deltaMs);
+    if (projectile.launchDelayMs === 0) emitEvent(state, 'arrow', projectile.x, projectile.y);
+    if (delay >= deltaMs) return true;
+    deltaMs -= delay;
+  }
   if (projectile.kind !== 'fireball') {
     if (projectile.vx === undefined || projectile.vy === undefined) {
       const target = state.monsters.find((monster) => monster.id === projectile.targetId);
@@ -207,7 +219,7 @@ function resolveArrowHits(
 }
 
 /**
- * 관통 순번(0=첫 대상)마다 직전 피해에 falloff를 곱한다(★2 50%, ★3 90%).
+ * 관통 순번(0=첫 대상)마다 직전 피해에 falloff를 곱한다.
  * 하한은 ARCHER_PIERCE.minDamage이며 방어력은 이후 damageMonster가 적용한다.
  */
 export function pierceDamage(

@@ -221,6 +221,7 @@ export class BattleScene extends Phaser.Scene {
     this.drawActors(state);
     this.fx.clear();
     for (const projectile of state.projectiles) {
+      if ((projectile.launchDelayMs ?? 0) > 0) continue;
       if (projectile.kind === 'fireball') drawSpellProjectile(this.fx, projectile, state.elapsedMs);
       else if (projectile.kind === 'storm') drawStormArrow(this.fx, projectile);
       else this.drawArrow(projectile.x, projectile.y, projectile.vx ?? 1, projectile.vy ?? 0);
@@ -451,7 +452,7 @@ export class BattleScene extends Phaser.Scene {
           render.displaySize * (monster.isBoss ? 1.18 : 1),
         )
         .setAlpha(monster.deathMs ? Math.max(0, monster.deathMs / 420) : 1)
-        .setTint(hit ? 0xffffff : 0xffffff)
+        .setTint(hit ? 0xffa8a8 : 0xffffff)
         .setDepth(DEPTH.actors + monster.y * 0.01 + 1);
       // 체력바·상태 연출·보스 연출은 기존 공통 렌더링을 재사용한다.
       drawMonster(g, monster, state.elapsedMs, false);

@@ -8,7 +8,7 @@ export function knockbackImmune(monster: MonsterState): boolean {
 
 /**
  * 모든 넉백(궁수·기사·석궁)의 공통 진입점. 면역 중이면 아무것도 하지 않고 false를 돌려준다.
- * 성공하면 distance만큼 스폰 쪽으로 밀고, durationMs가 있으면 밀려나는 연출 시간을 건 뒤 면역을 시작한다.
+ * 성공하면 distance만큼 스폰 쪽으로 밀고 즉시 면역을 시작한다. durationMs 동안은 이동을 멈춘다.
  */
 export function applyKnockback(monster: MonsterState, distance: number, durationMs = 0): boolean {
   if (knockbackImmune(monster)) return false;
