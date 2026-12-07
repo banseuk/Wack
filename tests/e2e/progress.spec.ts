@@ -53,7 +53,7 @@ test('다른 탭 변경을 감지하면 자동 저장과 전투를 멈춘다', a
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   const second = await context.newPage();
   await second.goto('/', { waitUntil: 'domcontentloaded' });
-  await second.locator('[data-buy]').click();
+  await second.evaluate(() => window.__world.buyArcher());
   await expect(page.locator('[data-save-status]')).toContainText('다른 탭');
   await expect(page.locator('[data-phase]')).toHaveText('일시정지');
 });

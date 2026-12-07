@@ -9,13 +9,14 @@ declare global {
 
 test('기사 1회 뽑기·강화·웨이브 퇴장과 저장 복구', async ({ page }) => {
   await page.goto('/');
-  await expect(page).toHaveTitle('성 키우기 rpg');
+  await expect(page).toHaveTitle('성 지키기');
   await expect(page.locator('[data-recruit]')).toBeDisabled();
   await page.evaluate(() => {
     window.__world.state.clearedWave = 15;
     window.__world.state.gold = 10000;
     window.__world.update(0);
   });
+  await page.getByRole('button', { name: '기사 메뉴' }).click();
   await page.locator('[data-recruit]').click();
   await expect(page.locator('[data-recruit]')).toBeDisabled();
   await page.locator('[data-guardian-regen]').click();
@@ -45,7 +46,7 @@ test('기사 1회 뽑기·강화·웨이브 퇴장과 저장 복구', async ({ p
 test('웨이브 6·16 해금과 강화 마법사 시각 점검', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/');
-  await expect(page).toHaveTitle('성 키우기 rpg');
+  await expect(page).toHaveTitle('성 지키기');
   for (const wave of [5, 6, 15, 16]) {
     await page.evaluate((wave) => {
       window.__world.state.clearedWave = wave - 1;

@@ -1,0 +1,146 @@
+/* 전장 크기를 바꾸지 않는 하단 카테고리 메뉴 */
+.game-card {
+  position: relative;
+}
+.action-bar {
+  position: relative;
+  z-index: 8;
+  justify-content: center;
+  flex-wrap: nowrap;
+  gap: 10px;
+  padding: 5px 10px;
+  overflow: visible;
+}
+.battle-footer {
+  z-index: 9;
+}
+@media (min-height: 561px) {
+  .battle-footer {
+    position: relative;
+  }
+}
+.action-bar .action-group {
+  position: relative;
+  display: block;
+  flex: 0 0 auto;
+  min-width: 0;
+  padding: 0;
+  overflow: visible;
+}
+.action-bar .action-trigger {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-width: 66px;
+  min-height: 42px;
+  padding: 3px 7px;
+  border-color: #b59a6680;
+  background: linear-gradient(#35414a, #202833);
+  color: #f2ddb0;
+  font-size: 10px;
+}
+.action-trigger svg {
+  width: 20px;
+  height: 20px;
+}
+.action-bar .action-options {
+  position: absolute;
+  z-index: 10;
+  left: 50%;
+  bottom: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(84px, 1fr));
+  gap: 5px;
+  width: max-content;
+  max-width: min(92vw, 430px);
+  padding: 9px;
+  border: 1px solid #b59a66;
+  border-radius: 7px;
+  background: linear-gradient(150deg, #293039, #151b24);
+  box-shadow: 0 9px 24px #000a;
+  transform: translateX(-50%);
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+.action-bar .action-group:hover:not(.is-dismissed) .action-options,
+.action-bar .action-group.is-open .action-options {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+}
+.action-bar .action-options small {
+  display: block;
+  position: static;
+  grid-column: 1 / -1;
+}
+.action-bar .action-options .icon-action {
+  width: auto;
+  min-width: 84px;
+  min-height: 51px;
+  padding: 4px;
+}
+.action-bar .action-options .action-label {
+  font-size: 10px;
+}
+.action-options .action-note {
+  grid-column: 1 / -1;
+  max-width: 190px;
+  color: #cfbf9b;
+  font-size: 10px;
+  line-height: 1.4;
+}
+.action-bar .castle-actions .action-options {
+  grid-template-columns: minmax(130px, 1fr);
+}
+.action-bar .action-options .icon-action [data-price] {
+  display: block;
+}
+.action-bar .action-options .icon-action .action-label::after {
+  content: none;
+}
+.action-bar .action-options .icon-action .action-label {
+  font-size: 10px;
+}
+
+@media (max-width: 900px) and (orientation: landscape) {
+  .game-card {
+    --mobile-action-height: 40px;
+  }
+  .outer-hud {
+    padding: 2px 5px;
+  }
+  .hud-chip,
+  .hud-button {
+    padding: 1px 3px;
+    font-size: 9px;
+  }
+  .action-bar {
+    height: var(--mobile-action-height);
+    min-height: 0;
+    padding: 2px 5px;
+    gap: 5px;
+  }
+  .action-bar .action-trigger {
+    min-width: 55px;
+    min-height: 33px;
+    padding: 1px 4px;
+  }
+  .action-trigger svg {
+    width: 17px;
+    height: 17px;
+  }
+  .action-bar .action-options {
+    left: 0;
+    transform: none;
+    max-height: 65dvh;
+    overflow-y: auto;
+  }
+  .action-bar .castle-actions .action-options,
+  .action-bar .defense-actions .action-options {
+    left: auto;
+    right: 0;
+  }
+}

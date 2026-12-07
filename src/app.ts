@@ -16,6 +16,8 @@ import './ui/fortress-theme.css';
 import './ui/fortress-actions.css';
 import './ui/fortress-layout.css';
 import './ui/fortress-responsive.css';
+import './ui/action-overlays.css';
+import './ui/mage-fusion.css';
 
 const app = document.querySelector<HTMLElement>('#app');
 if (!app) throw new Error('Game root element was not found.');

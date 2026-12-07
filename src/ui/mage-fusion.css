@@ -1,0 +1,208 @@
+/* 전장 위에 떠서 레이아웃 높이에 영향을 주지 않는 합성창 */
+.mage-fusion-backdrop {
+  position: absolute;
+  z-index: 20;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 9px;
+  background: #080d15a6;
+}
+.mage-fusion-backdrop[hidden] {
+  display: none;
+}
+.mage-fusion-panel {
+  display: flex;
+  flex-direction: column;
+  flex-basis: auto;
+  width: min(730px, 94%);
+  max-height: min(540px, 88%);
+  min-height: 0;
+  overflow: hidden;
+  border: 2px solid #b59a66;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #30343b, #161e28 60%, #26242b);
+  box-shadow:
+    inset 0 0 0 3px #0e151d,
+    0 18px 50px #000c;
+  color: #eee4ce;
+}
+.mage-fusion-panel > header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 7px 12px;
+  border-bottom: 1px solid #b59a6655;
+  background: #171d25;
+}
+.mage-fusion-panel h2,
+.mage-fusion-panel h3 {
+  margin: 0;
+  color: #f0d8a4;
+}
+.mage-fusion-panel h2 {
+  font-size: 15px;
+}
+.mage-fusion-panel h3 {
+  margin-bottom: 7px;
+  font-size: 12px;
+}
+.mage-fusion-panel button {
+  border: 1px solid #a99165;
+  border-radius: 5px;
+  background: #28313b;
+  color: #eee4ce;
+  cursor: pointer;
+}
+.mage-fusion-panel button:disabled {
+  cursor: not-allowed;
+}
+.mage-fusion-panel [data-fusion-close] {
+  padding: 3px 8px;
+  font-size: 14px;
+}
+.fusion-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+  gap: 10px;
+  min-height: 0;
+  padding: 10px;
+}
+.fusion-workshop,
+.fusion-inventory {
+  min-width: 0;
+  min-height: 0;
+  padding: 10px;
+  border: 1px solid #937b5b80;
+  border-radius: 6px;
+  background: #101a23b8;
+}
+.fusion-workshop {
+  display: flex;
+  flex-direction: column;
+}
+.fusion-inventory {
+  display: flex;
+  flex-direction: column;
+}
+.fusion-slots {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.mage-fusion-panel .fusion-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 124px;
+  padding: 6px;
+  border-style: dashed;
+  background: #182533;
+}
+.fusion-slot.is-selected {
+  border-style: solid;
+  border-color: #e5bd70;
+  background: #29303a;
+}
+.fusion-slot img,
+.fusion-card img {
+  width: 42px;
+  height: 48px;
+  object-fit: cover;
+  object-position: left top;
+  image-rendering: pixelated;
+}
+.fusion-slot strong,
+.fusion-card strong {
+  font-size: 12px;
+}
+.fusion-slot span,
+.fusion-card span,
+.fusion-card small {
+  color: #c5bdaf;
+  font-size: 10px;
+}
+.fusion-preview {
+  min-height: 40px;
+  margin: 9px 0;
+  color: #f1d99d;
+  font-size: 11px;
+  line-height: 1.4;
+}
+.mage-fusion-panel .fusion-submit {
+  align-self: center;
+  min-width: 100px;
+  padding: 7px 12px;
+  background: #745737;
+  font-weight: 700;
+}
+.fusion-result {
+  min-height: 16px;
+  margin: 7px 0 0;
+  color: #ebd39c;
+  font-size: 11px;
+}
+.fusion-result.is-success {
+  color: #9ef5cc;
+  text-shadow: 0 0 8px #70e4b0;
+}
+.fusion-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-content: start;
+  gap: 5px;
+  min-height: 0;
+  overflow-y: auto;
+}
+.mage-fusion-panel .fusion-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 82px;
+  padding: 4px;
+  text-align: center;
+}
+.fusion-card.is-selected {
+  border-color: #f6ce78;
+  background: #5a4934;
+}
+.fusion-card small {
+  line-height: 1.2;
+}
+
+@media (max-width: 900px) and (orientation: landscape) {
+  .mage-fusion-panel {
+    width: min(730px, 96%);
+    max-height: 94%;
+  }
+  .fusion-layout {
+    gap: 5px;
+    padding: 5px;
+  }
+  .fusion-workshop,
+  .fusion-inventory {
+    padding: 5px;
+  }
+  .mage-fusion-panel .fusion-slot {
+    min-height: 75px;
+  }
+  .fusion-slot img,
+  .fusion-card img {
+    width: 28px;
+    height: 30px;
+  }
+  .fusion-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .mage-fusion-panel .fusion-card {
+    min-height: 58px;
+  }
+  .fusion-preview {
+    min-height: 28px;
+    margin: 5px 0;
+  }
+}

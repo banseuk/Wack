@@ -22,6 +22,7 @@ test('공속 MAX 표시 후 3차 합성 조건을 안내하고 합성하면 ★3
   page,
 }) => {
   await page.goto('/');
+  await page.getByRole('button', { name: '궁수 메뉴' }).click();
   const speed = page.locator('[data-speed-upgrade]');
   const storm = page.locator('[data-archer-storm]');
   await expect(storm).toHaveAccessibleName('궁수 3차 합성');

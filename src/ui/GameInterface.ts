@@ -5,6 +5,7 @@ import { connectGuardianControls } from './guardianControls';
 import { connectArcherControls } from './archerControls';
 import { connectMageControls } from './mageControls';
 import { connectMageFusionControls } from './mageFusionControls';
+import { connectActionMenus } from './actionMenus';
 import type { SoundEngine } from '../audio/SoundEngine';
 import type { GameWorld } from '../game/core/GameWorld';
 import { BALANCE, archerAttacksPerSecond, archerSpeedMaxed } from '../data/balance';
@@ -25,6 +26,7 @@ function required<T extends Element>(root: Element, selector: string): T {
 
 export function createInterface(root: HTMLElement, world: GameWorld, sound: SoundEngine): void {
   root.innerHTML = INTERFACE_MARKUP;
+  connectActionMenus(root);
   const orientationOverlay = required<HTMLElement>(root, '[data-orientation-overlay]');
   const mobileViewport = window.matchMedia('(max-width: 900px)');
   let orientationNoticeDismissed = false;

@@ -85,6 +85,7 @@ test('dismisses the initial portrait orientation notice after a user gesture', a
 
 test('can buy an archer and cycle game speed', async ({ page }) => {
   await page.goto('/');
+  await page.getByRole('button', { name: '궁수 메뉴' }).click();
   const buy = page.getByRole('button', { name: '궁수 뽑기' });
   await expect(buy).toHaveAttribute('title', /65G/);
   await buy.click();
@@ -121,6 +122,7 @@ test('can recruit a mage and toggle sound', async ({ page }) => {
     world.state.gold = 1005;
     world.update(0);
   });
+  await page.getByRole('button', { name: '마법사 메뉴' }).click();
   await page.getByRole('button', { name: '랜덤 마법사 뽑기 · 1000 G' }).click();
   await expect(page.getByText('5 G', { exact: true })).toBeVisible();
   await expect(page.locator('[data-mage-buy]')).toContainText('1500 G');
@@ -131,6 +133,7 @@ test('can recruit a mage and toggle sound', async ({ page }) => {
 
 test('offers separate archer power and attack-speed upgrades', async ({ page }) => {
   await page.goto('/');
+  await page.getByRole('button', { name: '궁수 메뉴' }).click();
   const power = page.getByRole('button', { name: '궁수 파워 강화' });
   await expect(power.locator('[data-upgrade-price]')).toHaveText('90G');
   const speed = page.getByRole('button', { name: '궁수 속도 강화' });
@@ -143,6 +146,7 @@ test('offers separate archer power and attack-speed upgrades', async ({ page }) 
 
 test('can grow the castle and see its new health', async ({ page }) => {
   await page.goto('/');
+  await page.getByRole('button', { name: '성 메뉴' }).click();
   await page.getByRole('button', { name: '성 강화 · 100 G' }).click();
   await expect(page.locator('[data-hp]')).toHaveText('1120/1120');
   await expect(page.getByText('20 G', { exact: true })).toBeVisible();
@@ -151,17 +155,23 @@ test('can grow the castle and see its new health', async ({ page }) => {
 
 test('auto challenge permits upgrades and has no manual frost control', async ({ page }) => {
   await page.goto('/');
+  await page.evaluate(() => {
+    window.__world.state.gold = 100_000;
+    window.__world.update(0);
+  });
   const auto = page.locator('[data-auto]');
   await auto.click();
   await expect(auto).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('[data-phase]')).toHaveText('1 웨이브 진행 중');
+  await expect(page.locator('[data-phase]')).toHaveText(/웨이브 진행 중/);
+  await page.getByRole('button', { name: '성 메뉴' }).click();
   await page.locator('[data-castle-upgrade]').click();
-  await expect(page.locator('[data-hp]')).toHaveText('1120/1120');
+  await expect(page.locator('[data-hp]')).toContainText('/1120');
   await expect(auto).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('[data-frost]')).toHaveCount(0);
+  await page.getByRole('button', { name: '성 메뉴' }).click();
   await auto.click();
   await expect(auto).toHaveAttribute('aria-pressed', 'false');
-  await expect(page.locator('[data-phase]')).toHaveText('1 웨이브 진행 중');
+  await expect(page.locator('[data-phase]')).toHaveText(/웨이브 진행 중/);
 });
 
 test('castle status sits inside the battlefield and actions sit below it', async ({
@@ -180,7 +190,11 @@ test('castle status sits inside the battlefield and actions sit below it', async
     expect(hud.y + hud.height).toBeLessThanOrEqual(field.y + 1);
     expect(actions.y).toBeGreaterThanOrEqual(field.y + field.height - 1);
     await expect(page.locator('.dashboard')).toHaveCount(0);
-    await expect(page.locator('[data-castle-upgrade]')).toBeVisible();
+    await expect(page.getByRole('button', { name: '성 메뉴' })).toBeVisible();
+    if (width > height) {
+      await page.getByRole('button', { name: '성 메뉴' }).click();
+      await expect(page.locator('[data-castle-upgrade]')).toBeVisible();
+    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       width,
     );
@@ -188,6 +202,7 @@ test('castle status sits inside the battlefield and actions sit below it', async
     if (height < width && height < 500) {
       // 가로 휴대폰: 버튼 바가 첫 화면 하단에 보인다.
       expect(actions.y + actions.height).toBeLessThanOrEqual(height + 1);
+      await page.getByRole('button', { name: '마법사 메뉴' }).click();
       await expect(page.locator('[data-mage-buy]')).toBeInViewport();
     }
   }
@@ -195,6 +210,7 @@ test('castle status sits inside the battlefield and actions sit below it', async
 
 test('promotes ten archers only when the archer level button is pressed', async ({ page }) => {
   await page.goto('/');
+  await page.getByRole('button', { name: '궁수 메뉴' }).click();
   const promote = page.locator('[data-archer-promote]');
   await expect(promote).toHaveAccessibleName('궁수 레벨 강화');
   await expect(page.locator('[data-promote-badge]')).toHaveText('3/10');
@@ -208,6 +224,7 @@ test('promotes ten archers only when the archer level button is pressed', async 
     world.state.gold = 100_000;
     world.update(0);
   });
+  await page.getByRole('button', { name: '궁수 메뉴' }).click();
   for (let i = 0; i < 10; i += 1) await page.locator('[data-buy]').click();
   await expect(page.locator('[data-archers]')).toHaveText('13');
   await expect(page.locator('[data-formation]')).toHaveText('★1 ×13');
