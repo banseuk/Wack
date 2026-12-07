@@ -143,18 +143,22 @@ export interface MagePosition {
 }
 
 export function mageFormationSlot(element: Element, slot: number): { x: number; y: number } {
+  return formationSlot(ELEMENT_IDS.indexOf(element), slot);
+}
+
+/** 조합 마법사는 5속성 블록 바로 오른쪽 블록에 선다. */
+export function hybridFormationSlot(slot: number): { x: number; y: number } {
+  return formationSlot(ELEMENT_IDS.length, slot);
+}
+
+function formationSlot(block: number, slot: number): { x: number; y: number } {
   const f = MAGE_FORMATION;
   const place = slot % MAGE_SLOTS_PER_ELEMENT;
   const row = Math.floor(place / f.columns);
   const column = place % f.columns;
   const stagger = row % 2 ? f.columnSpacing / 2 : 0;
   return {
-    x:
-      f.originX +
-      ELEMENT_IDS.indexOf(element) * f.blockSpacing +
-      column * f.columnSpacing +
-      row * f.rowSkew +
-      stagger,
+    x: f.originX + block * f.blockSpacing + column * f.columnSpacing + row * f.rowSkew + stagger,
     y: f.originY - row * f.rowDepth + (column % 2) * 2,
   };
 }

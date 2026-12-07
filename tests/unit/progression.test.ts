@@ -60,29 +60,67 @@ describe('자동 웨이브와 전투 중 성장', () => {
     expect(world.state.gold).toBe(5000 + waveCompletionReward(5));
   });
 
-  it.each([0, 4])('실패하면 한 웨이브 낮춰 복귀하고 성장 상태를 유지한다 (%i)', (cleared) => {
-    const world = new GameWorld();
-    world.state.clearedWave = 6;
-    world.state.mageCount = 1;
-    world.state.clearedWave = cleared;
-    world.state.highestClearedWave = cleared;
-    world.toggleAutoWave();
+  const failAt = (world: GameWorld) => {
     world.state.guardianHealth = 0;
     world.state.castleHealth = 0.5;
     world.state.monsters = [{ ...enemy(), x: BALANCE.castleX }];
     world.update(10);
-    expect(world.state.autoWave).toBe(true);
+  };
+
+  it.each([0, 4])('자동 전진 중 실패하면 자동을 끄고 자동 사냥으로 돌아간다 (%i)', (cleared) => {
+    const world = new GameWorld();
+    world.state.clearedWave = cleared;
+    world.state.highestClearedWave = cleared;
+    world.toggleAutoWave('advance');
+    expect(world.state.activeWave).toBe(cleared + 1);
+    failAt(world);
+    expect(world.state.autoWave).toBe(false);
     expect(world.state.phase).toBe('idle');
     expect(world.state.clearedWave).toBe(cleared);
-    expect(world.state.retryWave).toBe(cleared + 1);
+    expect(world.state.retryWave).toBe(Math.max(1, cleared));
     expect(world.state.castleHealth).toBe(world.state.castleMaxHealth);
     const gold = world.state.gold;
+    world.update(5000);
+    expect(world.state.phase).toBe('idle');
+    expect(world.state.activeWave).toBe(null);
+    expect(world.state.gold).toBeGreaterThanOrEqual(gold);
+  });
+
+  it('자동 반복은 마지막 클리어 웨이브를 반복하고 실패하면 한 단계 낮춰 반복한다', () => {
+    const world = new GameWorld();
+    world.state.clearedWave = 8;
+    world.state.highestClearedWave = 8;
+    world.state.retryWave = 8;
+    world.toggleAutoWave('repeat');
+    expect(world.state.activeWave).toBe(8);
+    world.state.waveRemainingToSpawn = 0;
+    world.state.monsters = [];
+    world.update(10);
+    expect(world.state.phase).toBe('idle');
+    world.update(3000);
+    expect(world.state.activeWave).toBe(8);
+    failAt(world);
+    expect(world.state.autoWave).toBe(true);
+    expect(world.state.retryWave).toBe(7);
+    expect(world.state.highestClearedWave).toBe(8);
     world.update(2999);
     expect(world.state.phase).toBe('idle');
     world.update(1);
-    expect(world.state.activeWave).toBe(cleared + 1);
-    expect(world.state.gold).toBe(gold);
-    expect(world.state.monsters.length).toBe(0);
+    expect(world.state.activeWave).toBe(7);
+  });
+
+  it('1웨이브 실패는 1웨이브를 재도전 대상으로 유지하고 모드 버튼은 전환·해제한다', () => {
+    const world = new GameWorld();
+    world.toggleAutoWave('repeat');
+    expect(world.state.activeWave).toBe(1);
+    failAt(world);
+    expect(world.state.retryWave).toBe(1);
+    world.toggleAutoWave('advance');
+    expect(world.state.autoWaveMode).toBe('advance');
+    expect(world.state.autoWave).toBe(true);
+    world.state.phase = 'wave';
+    world.toggleAutoWave('advance');
+    expect(world.state.autoWave).toBe(false);
   });
 
   it('자동 도전 중 강화·소환이 가능하고 일시정지 중에는 비용을 쓰지 않는다', () => {

@@ -4,7 +4,7 @@ import { damageMonster } from './combat';
 import { emitEvent } from './events';
 import { mageUnlocked } from './unlocks';
 
-/** 엘리멘털 평타의 공격 대상을 거리순으로 최대 10명 고른다. */
+/** 엘리멘털 평타의 공격 대상을 거리순으로 최대 20명 고른다. */
 export function elementalTargets(
   monsters: readonly MonsterState[],
   originX: number,
@@ -24,7 +24,7 @@ export function elementalTargets(
     .slice(0, ELEMENTAL_MAGE.maxTargets);
 }
 
-/** 투사체 없이 즉시 모든 대상에게 같은 피해를 적용하고, 연쇄 광선만 이벤트로 남긴다. */
+/** 투사체 없이 즉시 피해를 적용한다. 체인이 넘어갈 때마다 피해가 1%씩 줄고, 연쇄 광선만 이벤트로 남긴다. */
 export function updateElementalMages(state: GameState, delta: number, nextId: () => number): void {
   void nextId;
   if (state.phase === 'paused' || !mageUnlocked(state)) return;
@@ -39,8 +39,10 @@ export function updateElementalMages(state: GameState, delta: number, nextId: ()
     const targets = elementalTargets(state.monsters, from.x, from.y);
     if (targets.length === 0) return;
 
-    const damage = elementalAttackDamage(state.mageSkillLevel);
-    for (const target of targets) damageMonster(state, target, damage, 'elemental');
+    const damage = elementalAttackDamage(state.mageSkillLevel) * (unit.power ?? 1);
+    targets.forEach((target, hop) =>
+      damageMonster(state, target, damage * ELEMENTAL_MAGE.chainFalloff ** hop, 'elemental'),
+    );
     emitEvent(state, 'chain', from.x, from.y, damage, undefined, {
       points: [
         { x: from.x + 12, y: from.y - 26 },

@@ -1,9 +1,11 @@
 import type { Element } from '../../data/units';
+import type { HybridKind } from '../../data/mageFusion';
 import type { MonsterSpecies } from '../../data/monsters';
 import type { MonsterKind, TargetMode } from '../../data/balance';
 import type { BattleReport } from '../systems/battleReport';
 
 export type GamePhase = 'idle' | 'wave' | 'paused' | 'victory';
+export type AutoWaveMode = 'advance' | 'repeat';
 
 export interface MonsterState {
   id: number;
@@ -33,6 +35,16 @@ export interface MonsterState {
   hitFlashMs?: number;
   stuckArrows?: number;
   deathMs?: number;
+}
+
+/** 보스 강공격 투사체. 발사 시 정한 피해가 성에 닿는 순간 들어간다. */
+export interface BossShotState {
+  id: number;
+  fromX: number;
+  fromY: number;
+  elapsedMs: number;
+  flightMs: number;
+  damage: number;
 }
 
 export interface ProjectileState {
@@ -89,11 +101,25 @@ export interface MageState {
   element: Element;
   attackTimerMs: number;
   skillTimerMs: number;
+  /** ★ 단계(같은 속성 3명 합성). 생략하면 ★1. */
+  star?: number;
+}
+
+/** 두 속성 마법사를 합친 조합 마법사. */
+export interface HybridMageState {
+  kind: HybridKind;
+  star: number;
+  attackTimerMs: number;
+  skillTimerMs: number;
 }
 
 /** 5속성 마법사 1세트를 소모해 변신한 공중 유닛. */
 export interface ElementalMageState {
   attackTimerMs: number;
+  /** 재료 5명의 ★ 배율 평균. 생략하면 1. */
+  power?: number;
+  /** 재료가 대표하는 ★1 마법사 수. 생략하면 5. */
+  recruits?: number;
   /** 짧은 시전 자세를 위한 런타임 타이머. 저장하지 않아도 재계산 가능하다. */
   attackMotionMs?: number;
 }
@@ -109,6 +135,8 @@ export interface GameState {
   battleReport?: BattleReport;
   lastBattleReport?: BattleReport;
   autoWave: boolean;
+  /** 자동 도전 방식. advance: 다음 웨이브 전진(실패 시 자동 중지), repeat: 재도전 대상 반복. */
+  autoWaveMode: AutoWaveMode;
   archerTiers: number[];
   archersRecruited: number;
   mages: MageState[];
@@ -140,6 +168,7 @@ export interface GameState {
   mageDamageLevel: number;
   mageSkillLevel: number;
   elementalMages: ElementalMageState[];
+  hybridMages: HybridMageState[];
   mageTarget: TargetCache;
   guardianSummoned: boolean;
   guardianRegenLevel: number;
@@ -162,6 +191,7 @@ export interface GameState {
   targetZone: { start: number; end: number };
   monsters: MonsterState[];
   projectiles: ProjectileState[];
+  bossShots: BossShotState[];
   waveRemainingToSpawn: number;
   message: string;
   lastBatchResult?: BatchActionResult;

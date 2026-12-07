@@ -110,6 +110,8 @@ export function connectProgressSave(world: GameWorld): () => void {
       state.archerSpeedLevel,
       state.magesSummoned,
       state.elementalMages.length,
+      state.hybridMages.length,
+      state.mages.length,
       state.mageSkillLevel,
       state.castleLevel,
       state.guardianSummoned,

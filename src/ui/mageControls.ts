@@ -2,6 +2,7 @@ import { setDisabled, setText } from './domWrite';
 import { BALANCE } from '../data/balance';
 import { elementalAttackDamage } from '../data/elemental';
 import { ELEMENTS, ELEMENT_IDS } from '../data/units';
+import { HYBRIDS, mageStarPower } from '../data/mageFusion';
 import type { GameWorld } from '../game/core/GameWorld';
 import type { GameState } from '../game/state/GameState';
 import { mageBatchCost, mageCost, mageUpgradeCost } from '../game/systems/economy';
@@ -14,19 +15,33 @@ function rosterText(state: GameState): string {
     const units = state.mages.filter((mage) => mage.element === id);
     if (!units.length) return [];
     const timer = units.reduce((min, mage) => Math.min(min, mage.skillTimerMs), Infinity);
+    const stars = [2, 3]
+      .map((star) => [star, units.filter((mage) => (mage.star ?? 1) === star).length] as const)
+      .filter(([, count]) => count > 0)
+      .map(([star, count]) => `★${star}×${count}`)
+      .join(' ');
     return [
-      `${ELEMENTS[id].name} ×${units.length} · 다음 스킬 ${timer > 0 ? Math.ceil(timer / 1000) + '초' : '대상 대기'}`,
+      `${ELEMENTS[id].name} ×${units.length}${stars ? ` (${stars})` : ''} · 다음 스킬 ${timer > 0 ? Math.ceil(timer / 1000) + '초' : '대상 대기'}`,
     ];
-  }).join(' / ');
+  })
+    .concat(state.hybridMages.map((mage) => `${HYBRIDS[mage.kind].name} ★${mage.star}`))
+    .join(' / ');
   return roster || '마법사를 뽑아 배치하세요.';
 }
 
-/** 일반 마법사 평타 합 + 엘리멘털 평타 합(표시용 요약). */
+/** 일반(★ 배율)·조합·엘리멘털 마법사 평타 합(표시용 요약). */
 function totalBasicDamage(state: GameState): number {
   const mage = BALANCE.mage.damage * (1 + state.mageDamageLevel * BALANCE.mage.damageUpgradeGrowth);
   const total =
-    state.mages.length * mage +
-    state.elementalMages.length * elementalAttackDamage(state.mageSkillLevel);
+    state.mages.reduce((sum, unit) => sum + mage * mageStarPower(unit.star), 0) +
+    state.hybridMages.reduce(
+      (sum, unit) => sum + mage * HYBRIDS[unit.kind].attackMultiplier * mageStarPower(unit.star),
+      0,
+    ) +
+    state.elementalMages.reduce(
+      (sum, unit) => sum + elementalAttackDamage(state.mageSkillLevel) * (unit.power ?? 1),
+      0,
+    );
   return Math.round(total * 10) / 10;
 }
 

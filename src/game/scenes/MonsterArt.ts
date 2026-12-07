@@ -175,18 +175,19 @@ export function drawMonster(
     monster.id;
   const step = Math.sin(phase) > 0.25 ? 2 : Math.sin(phase) < -0.25 ? -1 : 0;
   const dash = Boolean(monster.dashRemainingMs);
+  const scale = monster.isBoss ? BALANCE.boss.displayScale : 1;
   if (monster.isBoss) {
-    g.lineStyle(3, 0xffc85f, 0.9).strokeCircle(x, y - 24, 34);
+    g.lineStyle(3, 0xffc85f, 0.9).strokeCircle(x, y - 24 * scale, 34 * scale);
     g.lineStyle(1, 0xffe5a0, 0.42).strokeCircle(
       x,
-      y - 24,
-      40 + Math.round(Math.sin(time * 0.012) * 2),
+      y - 24 * scale,
+      (40 + Math.round(Math.sin(time * 0.012) * 2)) * scale,
     );
   }
   g.fillStyle(0x132723, 0.4).fillEllipse(
     x,
     air ? 332 : y,
-    MONSTER_RENDER_CONFIG[species].shadowWidth,
+    MONSTER_RENDER_CONFIG[species].shadowWidth * scale,
     7,
   );
   const tier = monster.tier ?? 0;
@@ -223,9 +224,13 @@ export function drawMonster(
     block(g, 0xc9f7ff, x + 15, y - 13, 4, 4);
     block(g, 0x7bd7f0, x - 4, y - 22, 3, 5);
   }
-  const top = y - MONSTER_RENDER_CONFIG[species].healthBarOffset;
+  const top = y - MONSTER_RENDER_CONFIG[species].healthBarOffset * scale;
   if (monster.warningMs) {
-    g.lineStyle(3, 0xffbf52).strokeCircle(x, y - 12, monster.isBoss ? 36 : 23);
+    g.lineStyle(3, 0xffbf52).strokeCircle(
+      x,
+      monster.isBoss ? y - 24 * scale : y - 12,
+      monster.isBoss ? 36 * scale : 23,
+    );
     block(g, 0xffe6a1, x - 2, top - 15, 4, 8);
     block(g, 0xffe6a1, x - 2, top - 5, 4, 3);
   }

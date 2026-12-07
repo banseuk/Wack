@@ -116,3 +116,34 @@ summary:focus-visible {
 .action-group .icon-action [data-price] {
   display: none;
 }
+.action-group [data-mage-fusion-toggle] {
+  background: #2c2a3f;
+  border-color: #d8b45b55;
+}
+.mage-fusion-panel {
+  display: grid;
+  flex-basis: 100%;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 6px;
+}
+.mage-fusion-panel[hidden] {
+  display: none;
+}
+.mage-fusion-panel .fusion-option {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 44px;
+  padding: 6px;
+  text-align: left;
+}
+.mage-fusion-panel .fusion-option.is-hybrid {
+  border-color: #9fd2ff55;
+}
+.mage-fusion-panel .fusion-option span {
+  color: #b5afa2;
+  font-size: 10px;
+}
+.mage-fusion-panel .fusion-option:disabled {
+  opacity: 0.45;
+}

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 test.setTimeout(120_000);
 
-test('도전 실패 후 성장 상태를 유지하고 이전 웨이브 자동 재도전으로 복귀한다', async ({ page }) => {
+test('도전 실패 후 성장 상태를 유지하고 한 단계 낮은 웨이브를 자동 반복한다', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.evaluate(() => {
     const w = window.__world;
@@ -20,11 +20,12 @@ test('도전 실패 후 성장 상태를 유지하고 이전 웨이브 자동 �
   expect(await page.evaluate(() => window.__world.state.retryWave)).toBe(35);
   expect(await page.evaluate(() => window.__world.state.castleHealth)).toBe(1240);
   expect(await page.evaluate(() => window.__world.state.gold)).toBe(20000);
-  await page.locator('[data-auto]').click();
-  await expect(page.locator('[data-auto]')).toContainText('자동 재도전 ON');
-  await page.waitForTimeout(3100);
+  await expect(page.locator('[data-retry]')).toContainText('Wave 35 재도전');
+  await page.locator('[data-auto-repeat]').click();
+  await expect(page.locator('[data-auto-repeat]')).toContainText('자동 반복 ON');
+  await expect(page.locator('[data-auto]')).toHaveAttribute('aria-pressed', 'false');
   expect(await page.evaluate(() => window.__world.state.activeWave)).toBe(35);
-  await page.locator('[data-auto]').click();
+  await page.locator('[data-auto-repeat]').click();
   await page.evaluate(() => {
     const w = window.__world;
     w.state.waveRemainingToSpawn = 0;

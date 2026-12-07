@@ -6,7 +6,9 @@ export const ELEMENTAL_MAGE = {
   attackDamage: 150,
   attackIntervalMs: 1400,
   range: 760,
-  maxTargets: 10,
+  maxTargets: 20,
+  /** 체인이 다음 대상으로 넘어갈 때마다 피해에 곱하는 값(1%씩 감소, 사용자 확정). */
+  chainFalloff: 0.99,
   /** 하늘 라인에 개별로 그리는 자리 수. 그 이상은 자리를 공유한다. */
   skySlots: 8,
 } as const;

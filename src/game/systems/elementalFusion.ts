@@ -1,6 +1,7 @@
 import { ELEMENTAL_SET } from '../../data/elemental';
 import { ELEMENTS } from '../../data/units';
-import type { GameState } from '../state/GameState';
+import type { GameState, MageState } from '../state/GameState';
+import { mageStarPower, mageStarRecruits } from '../../data/mageFusion';
 import { mageUnlocked } from './unlocks';
 
 /** 각 속성 마법사 수. UI 진행 표시와 변신 판정이 함께 쓴다. */
@@ -19,8 +20,9 @@ export function canTransformElemental(state: GameState): boolean {
 }
 
 /**
- * 수동 변신 1회: 속성마다 가장 먼저 합류한 마법사 1명씩(총 5명)을 명단에서 빼고
- * 엘리멘털 마법사 1명을 상공 라인에 추가한다. 무료이며 연쇄 변신은 하지 않는다.
+ * 수동 변신 1회: 속성마다 ★가 가장 높은 마법사 1명씩(같은 ★이면 먼저 합류한 순, 총 5명)을
+ * 명단에서 빼고 엘리멘털 마법사 1명을 상공 라인에 추가한다. 엘리멘털 피해는 재료 ★ 배율의
+ * 평균만큼 커진다(사용자 확정 2026-12-07). 무료이며 연쇄 변신은 하지 않는다.
  */
 export function transformElemental(state: GameState): boolean {
   if (!canTransformElemental(state)) {
@@ -33,12 +35,19 @@ export function transformElemental(state: GameState): boolean {
     return false;
   }
   const consumed = ELEMENTAL_SET.map((element) =>
-    state.mages.find((mage) => mage.element === element),
+    state.mages.reduce<MageState | undefined>(
+      (best, mage) =>
+        mage.element === element && (!best || (mage.star ?? 1) > (best.star ?? 1)) ? mage : best,
+      undefined,
+    ),
   ).filter((mage) => mage !== undefined);
+  const power = consumed.reduce((sum, mage) => sum + mageStarPower(mage.star), 0) / consumed.length;
+  const recruits = consumed.reduce((sum, mage) => sum + mageStarRecruits(mage.star), 0);
   state.mages = state.mages.filter((mage) => !consumed.includes(mage));
   state.mageCount = state.mages.length;
   state.elementalMages.push({
     attackTimerMs: Math.max(...consumed.map((mage) => mage.attackTimerMs)),
+    ...(power > 1 ? { power, recruits } : {}),
   });
   state.message = `5속성 마법사가 엘리멘털 마법사로 변신했습니다! (보유 ${state.elementalMages.length})`;
   return true;

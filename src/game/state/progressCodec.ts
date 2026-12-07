@@ -8,6 +8,14 @@ import {
   type Element,
 } from '../../data/units';
 import { PROGRESSION, guardianMaxHealthAt } from '../../data/progression';
+import {
+  HYBRIDS,
+  HYBRID_IDS,
+  MAGE_STAR,
+  mageStarPower,
+  mageStarRecruits,
+  type HybridKind,
+} from '../../data/mageFusion';
 import { createInitialState } from './initialState';
 import type { GameState } from './GameState';
 
@@ -29,6 +37,8 @@ const amounts = ['gold', 'castleHealth', 'guardianHealth', 'elapsedMs'] as const
 const finite = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value) && value >= 0;
 const integer = (value: unknown): value is number => finite(value) && Number.isSafeInteger(value);
+const validStar = (value: unknown): value is number =>
+  integer(value) && value >= 1 && value <= MAGE_STAR.maxStar;
 const object = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value);
 
@@ -45,6 +55,7 @@ export function encodeProgress(state: GameState): string {
     archerAttackTimersMs: state.archerAttackTimersMs,
     mages: state.mages,
     elementalMages: state.elementalMages,
+    hybridMages: state.hybridMages,
     guardianSummoned: state.guardianSummoned,
     guardianAttackTimerMs: Math.max(0, state.guardianAttackTimerMs),
     timeScale: state.timeScale,
@@ -124,19 +135,59 @@ export function decodeProgress(text: string): DecodedProgress {
       )
         return { kind: 'invalid' };
       const element = mage.element as Element;
+      const star = mage.star === undefined ? 1 : mage.star;
+      if (!validStar(star)) return { kind: 'invalid' };
       state.mages.push({
         element,
         attackTimerMs: Math.min(mage.attackTimerMs, BALANCE.mage.attackIntervalMs),
         skillTimerMs: Math.min(mage.skillTimerMs, ELEMENTS[element].intervalMs),
+        ...(star > 1 ? { star } : {}),
       });
     }
     for (const mage of raw.elementalMages) {
       if (!object(mage) || !finite(mage.attackTimerMs)) return { kind: 'invalid' };
-      state.elementalMages.push({ attackTimerMs: mage.attackTimerMs });
+      const power = mage.power === undefined ? 1 : mage.power;
+      const recruits = mage.recruits === undefined ? 5 : mage.recruits;
+      if (
+        !finite(power) ||
+        power < 1 ||
+        power > mageStarPower(MAGE_STAR.maxStar) ||
+        !integer(recruits) ||
+        recruits < 5 ||
+        recruits > 5 * mageStarRecruits(MAGE_STAR.maxStar)
+      )
+        return { kind: 'invalid' };
+      state.elementalMages.push({
+        attackTimerMs: mage.attackTimerMs,
+        ...(power > 1 ? { power, recruits } : {}),
+      });
+    }
+    const hybrids = raw.hybridMages ?? [];
+    if (!Array.isArray(hybrids)) return { kind: 'invalid' };
+    for (const mage of hybrids) {
+      if (
+        !object(mage) ||
+        !HYBRID_IDS.includes(mage.kind as HybridKind) ||
+        !validStar(mage.star) ||
+        !finite(mage.attackTimerMs) ||
+        !finite(mage.skillTimerMs)
+      )
+        return { kind: 'invalid' };
+      const kind = mage.kind as HybridKind;
+      state.hybridMages.push({
+        kind,
+        star: mage.star,
+        attackTimerMs: Math.min(mage.attackTimerMs, BALANCE.mage.attackIntervalMs),
+        skillTimerMs: Math.min(mage.skillTimerMs, HYBRIDS[kind].intervalMs),
+      });
     }
     state.mageCount = state.mages.length;
-    if (state.magesSummoned !== state.mageCount + state.elementalMages.length * 5)
-      return { kind: 'invalid' };
+    // 합성으로 명단이 줄어도 대표하는 뽑기 수(★1=1, ★2=3, ★3=9, 조합=재료 2명분, 엘리멘털=재료 합)는 누적 뽑기와 같다.
+    const mageRecruits =
+      state.mages.reduce((sum, mage) => sum + mageStarRecruits(mage.star), 0) +
+      state.hybridMages.reduce((sum, mage) => sum + 2 * mageStarRecruits(mage.star), 0) +
+      state.elementalMages.reduce((sum, mage) => sum + (mage.recruits ?? 5), 0);
+    if (mageRecruits !== state.magesSummoned) return { kind: 'invalid' };
     if (typeof raw.guardianSummoned !== 'boolean' || !finite(raw.guardianAttackTimerMs))
       return { kind: 'invalid' };
     state.guardianSummoned = raw.guardianSummoned;

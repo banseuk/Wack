@@ -97,19 +97,19 @@ describe('엘리멘털 변신', () => {
 });
 
 describe('엘리멘털 즉발 연쇄 평타', () => {
-  it('투사체 없이 가까운 적 최대 10명에게 동시에 같은 피해를 준다', () => {
+  it('투사체 없이 가까운 적 최대 20명에게 체인마다 1%씩 줄어든 피해를 준다', () => {
     const world = worldWith([]);
     world.state.elementalMages = [{ attackTimerMs: 0 }];
-    world.state.monsters = Array.from({ length: 11 }, (_, index) =>
-      monster(index + 1, 400 + index * 18),
+    world.state.monsters = Array.from({ length: 21 }, (_, index) =>
+      monster(index + 1, 400 + index * 9),
     );
     let id = 100;
     updateElementalMages(world.state, 16, () => id++);
     const damage = elementalAttackDamage(0);
-    expect(world.state.monsters.slice(0, 10).map((entry) => entry.health)).toEqual(
-      Array(10).fill(100000 - damage),
-    );
-    expect(world.state.monsters[10]!.health).toBe(100000);
+    world.state.monsters.slice(0, 20).forEach((entry, hop) => {
+      expect(100000 - entry.health).toBeCloseTo(damage * 0.99 ** hop, 3);
+    });
+    expect(world.state.monsters[20]!.health).toBe(100000);
     expect(world.state.projectiles).toHaveLength(0);
     expect(world.state.events.some((event) => event.type === 'chain')).toBe(true);
     expect(world.state.elementalMages[0]!.attackMotionMs).toBe(280);

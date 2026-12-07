@@ -1,24 +1,49 @@
 import { PROGRESSION } from '../../data/progression';
 import { mageUnlocked } from './unlocks';
 import { BALANCE } from '../../data/balance';
-import { ELEMENTS, magePositions, mageStaffPosition } from '../../data/units';
-import type { GameState } from '../state/GameState';
+import { HYBRIDS, mageStarPower } from '../../data/mageFusion';
+import {
+  ELEMENTS,
+  hybridFormationSlot,
+  magePositions,
+  mageStaffPosition,
+  type Element,
+} from '../../data/units';
+import type { GameState, MonsterState } from '../state/GameState';
 import { damageMonster } from './combat';
 import { emitEvent } from './events';
 import { acquireProjectile } from './projectilePool';
 import { cachedTarget } from './targetCache';
 
+interface Caster {
+  attackTimerMs: number;
+  skillTimerMs: number;
+}
+
+interface CastProfile {
+  /** 투사체·이펙트 색에 쓰는 속성. 조합 마법사는 첫 재료 속성을 쓴다. */
+  element: Element;
+  attackDamage: number;
+  skillDamage: number;
+  radius: number;
+  intervalMs: number;
+  slows: boolean;
+}
+
 /**
- * 일반 속성 마법사의 평타(속성 투사체)와 자동 스킬.
+ * 일반 속성 마법사와 조합 마법사의 평타(속성 투사체)와 자동 스킬.
  * 대상은 마법사 무리가 공유하는 캐시로 찾으므로 마법사 수만큼 몬스터를 전수 탐색하지 않는다.
  */
 export function updateMagic(state: GameState, delta: number, nextId: () => number): void {
   if (state.phase === 'paused' || !mageUnlocked(state)) return;
   const active = state.mages.slice(0, state.mageCount);
-  if (active.length === 0) return;
+  if (active.length === 0 && state.hybridMages.length === 0) return;
   const feet = magePositions(state.mages);
   const staffs = active.map((_, index) => mageStaffPosition(feet[index]!));
-  const frontX = staffs.reduce((max, staff) => Math.max(max, staff.x), -Infinity);
+  const hybridStaffs = state.hybridMages.map((_, index) =>
+    mageStaffPosition(hybridFormationSlot(index)),
+  );
+  const frontX = [...staffs, ...hybridStaffs].reduce((max, s) => Math.max(max, s.x), -Infinity);
   const target = cachedTarget(
     state.mageTarget,
     state.monsters,
@@ -33,45 +58,76 @@ export function updateMagic(state: GameState, delta: number, nextId: () => numbe
     PROGRESSION.maxRadiusMultiplier,
     1 + state.mageSkillLevel * PROGRESSION.skillRadiusPerLevel,
   );
+  const cast = (caster: Caster, position: { x: number; y: number }, profile: CastProfile) =>
+    castMage(state, caster, position, target, profile, delta, nextId);
 
   active.forEach((mage, index) => {
-    mage.attackTimerMs = Math.max(0, mage.attackTimerMs - delta);
-    mage.skillTimerMs = Math.max(0, mage.skillTimerMs - delta);
-    const position = staffs[index]!;
-    if (!target || target.health <= 0) return;
-    if (Math.abs(target.x - position.x) > BALANCE.mage.range) return;
-    if (mage.attackTimerMs === 0) {
-      state.projectiles.push(
-        acquireProjectile({
-          id: nextId(),
-          ...position,
-          targetId: target.id,
-          damage: BALANCE.mage.damage * power,
-          speed: BALANCE.mage.projectileSpeed,
-          kind: 'fireball',
-          element: mage.element,
-          impactX: target.x,
-          impactY: target.y,
-        }),
-      );
-      mage.attackTimerMs = BALANCE.mage.attackIntervalMs;
-      emitEvent(state, 'cast', position.x, position.y, undefined, mage.element);
-    }
-    if (mage.skillTimerMs > 0) return;
     const skill = ELEMENTS[mage.element];
-    const radius = skill.radius * radiusScale;
-    const damage = skill.damage * BALANCE.mage.skillPower * skillPower;
-    const { x, y } = target;
-    for (const monster of state.monsters) {
-      if (monster.health <= 0 || Math.hypot(monster.x - x, monster.y - y) > radius) continue;
-      if (mage.element === 'ice')
-        monster.slowMs = Math.min(
-          PROGRESSION.maxSlowMs,
-          BALANCE.frost.slowMs + state.mageSkillLevel * PROGRESSION.slowPerLevelMs,
-        );
-      damageMonster(state, monster, damage, 'mage');
-    }
-    emitEvent(state, 'skill', x, y, damage, mage.element);
-    mage.skillTimerMs = skill.intervalMs;
+    const star = mageStarPower(mage.star);
+    cast(mage, staffs[index]!, {
+      element: mage.element,
+      attackDamage: BALANCE.mage.damage * power * star,
+      skillDamage: skill.damage * BALANCE.mage.skillPower * skillPower * star,
+      radius: skill.radius * radiusScale,
+      intervalMs: skill.intervalMs,
+      slows: mage.element === 'ice',
+    });
   });
+  state.hybridMages.forEach((mage, index) => {
+    const spec = HYBRIDS[mage.kind];
+    const star = mageStarPower(mage.star);
+    cast(mage, hybridStaffs[index]!, {
+      element: spec.recipe[0],
+      attackDamage: BALANCE.mage.damage * power * spec.attackMultiplier * star,
+      skillDamage: spec.damage * BALANCE.mage.skillPower * skillPower * star,
+      radius: spec.radius * radiusScale,
+      intervalMs: spec.intervalMs,
+      slows: spec.slows,
+    });
+  });
+}
+
+function castMage(
+  state: GameState,
+  caster: Caster,
+  position: { x: number; y: number },
+  target: MonsterState | null | undefined,
+  profile: CastProfile,
+  delta: number,
+  nextId: () => number,
+): void {
+  caster.attackTimerMs = Math.max(0, caster.attackTimerMs - delta);
+  caster.skillTimerMs = Math.max(0, caster.skillTimerMs - delta);
+  if (!target || target.health <= 0) return;
+  if (Math.abs(target.x - position.x) > BALANCE.mage.range) return;
+  if (caster.attackTimerMs === 0) {
+    state.projectiles.push(
+      acquireProjectile({
+        id: nextId(),
+        ...position,
+        targetId: target.id,
+        damage: profile.attackDamage,
+        speed: BALANCE.mage.projectileSpeed,
+        kind: 'fireball',
+        element: profile.element,
+        impactX: target.x,
+        impactY: target.y,
+      }),
+    );
+    caster.attackTimerMs = BALANCE.mage.attackIntervalMs;
+    emitEvent(state, 'cast', position.x, position.y, undefined, profile.element);
+  }
+  if (caster.skillTimerMs > 0) return;
+  const { x, y } = target;
+  for (const monster of state.monsters) {
+    if (monster.health <= 0 || Math.hypot(monster.x - x, monster.y - y) > profile.radius) continue;
+    if (profile.slows)
+      monster.slowMs = Math.min(
+        PROGRESSION.maxSlowMs,
+        BALANCE.frost.slowMs + state.mageSkillLevel * PROGRESSION.slowPerLevelMs,
+      );
+    damageMonster(state, monster, profile.skillDamage, 'mage');
+  }
+  emitEvent(state, 'skill', x, y, profile.skillDamage, profile.element);
+  caster.skillTimerMs = profile.intervalMs;
 }

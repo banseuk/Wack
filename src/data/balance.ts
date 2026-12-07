@@ -111,6 +111,14 @@ export const BALANCE = {
     skillIntervalMs: 6500,
     skillDamage: 55,
     skillRange: 720,
+    /** 강공격 피해는 10웨이브 기준으로 웨이브마다 이 비율만큼 늘어난다(임시값). */
+    skillDamageGrowthPerWave: 0.05,
+    /** 투사체 비행 속도(px/s)와 비행 시간 범위. 피해는 성에 닿는 순간 들어간다. */
+    shotSpeed: 520,
+    shotMinFlightMs: 450,
+    shotMaxFlightMs: 1400,
+    /** 보스 그림은 같은 종의 일반 몬스터 그림을 이 배율로 키워 쓴다. */
+    displayScale: 1.5,
   },
   idle: {
     groupIntervalMs: 4200,

@@ -64,10 +64,8 @@ test('opens damage details on demand in landscape and keeps battle controls comp
   const damageToggle = page.locator('[data-roster-open]');
   await expect(damageToggle).toBeVisible();
   await expect(page.locator('[data-battle-roster]')).toBeHidden();
-  await expect(page.getByRole('button', { name: /자동 재도전/ })).toHaveJSProperty(
-    'offsetWidth',
-    52,
-  );
+  for (const selector of ['[data-auto]', '[data-auto-repeat]', '[data-retry]'])
+    await expect(page.locator(selector)).toHaveJSProperty('offsetWidth', 52);
   await expect(page.locator('[data-start]')).toHaveJSProperty('offsetWidth', 52);
   await damageToggle.click();
   await expect(page.locator('[data-battle-roster]')).toBeVisible();

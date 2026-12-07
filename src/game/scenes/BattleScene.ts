@@ -5,6 +5,7 @@ import {
   ELEMENTS,
   ELEMENT_IDS,
   MAGE_SLOTS_PER_ELEMENT,
+  hybridFormationSlot,
   mageFormationSlot,
   magePositions,
 } from '../../data/units';
@@ -38,6 +39,8 @@ import { drawDarkAura } from './DarkEffects';
 import { ELEMENTAL_MAGE, elementalSkyPosition } from '../../data/elemental';
 import { drawLandscape } from './Landscape';
 import { drawMonster } from './MonsterArt';
+import { drawBossShots } from './BossShotArt';
+import { HYBRIDS } from '../../data/mageFusion';
 import {
   MONSTER_ASSETS,
   MONSTER_RENDER_CONFIG,
@@ -229,6 +232,7 @@ export class BattleScene extends Phaser.Scene {
         this.debug.fillStyle(0xfff08a, 0.9).fillCircle(projectile.x, projectile.y, 3);
       }
     }
+    drawBossShots(this.fx, state);
     this.effects.draw(this.fx);
     if (this.castleUpgradeFlashMs > 0) {
       this.castleUpgradeFlashMs = Math.max(0, this.castleUpgradeFlashMs - 16);
@@ -287,27 +291,60 @@ export class BattleScene extends Phaser.Scene {
   private drawMages(state: GameState): void {
     const unlocked = mageUnlocked(state);
     const feet = unlocked ? magePositions(state.mages) : [];
-    const shown = state.mages.flatMap((mage, index) =>
-      feet[index] && !feet[index].overflow ? [{ mage, index, ...feet[index] }] : [],
-    );
+    const shown = [
+      ...state.mages.flatMap((mage, index) =>
+        feet[index] && !feet[index].overflow
+          ? [
+              {
+                mage,
+                index,
+                element: mage.element,
+                glow: ELEMENTS[mage.element].color,
+                star: mage.star ?? 1,
+                ...feet[index],
+              },
+            ]
+          : [],
+      ),
+      ...(unlocked ? state.hybridMages : []).map((mage, slot) => ({
+        mage,
+        index: state.mages.length + slot,
+        element: HYBRIDS[mage.kind].recipe[0],
+        glow: HYBRIDS[mage.kind].color,
+        star: mage.star,
+        ...hybridFormationSlot(slot),
+      })),
+    ];
     this.pooled(this.mages, shown.length);
     this.pooled(this.mageShadows, shown.length, mageShadowTexture('fire'), 1);
     this.pooled(this.mageGlows, shown.length, GLOW_TEXTURE, DEPTH.mage + 5);
-    shown.forEach(({ mage, index, x, y }, slot) => {
+    shown.forEach(({ mage, index, element, glow, star, x, y }, slot) => {
       const bob = Math.round(Math.sin((state.elapsedMs + index * 250) * 0.004) * 1.5);
       const casting = mage.attackTimerMs > BALANCE.mage.attackIntervalMs - 350;
-      this.mages[slot]!.setTexture(generatedMageTexture(mage.element))
+      const hybrid = index >= state.mages.length;
+      this.mages[slot]!.setTexture(generatedMageTexture(element))
         .setFrame(casting ? 1 : 0)
         .setOrigin(0.42, 1)
         .setPosition(x, y + bob)
-        .setScale(0.05)
+        .setScale(hybrid ? 0.06 : 0.05)
+        .setTint(hybrid ? glow : 0xffffff)
         .setDepth(DEPTH.mage + y * 0.01);
       // 발밑 그림자와 지팡이 빛은 미리 만든 텍스처라 마법사가 많아도 도형 분할 연산이 없다.
-      this.mageShadows[slot]!.setTexture(mageShadowTexture(mage.element)).setPosition(x, y);
+      this.mageShadows[slot]!.setTexture(mageShadowTexture(element)).setPosition(x, y);
       this.mageGlows[slot]!.setPosition(x + 11, y - 37 + bob)
-        .setTint(ELEMENTS[mage.element].color)
-        .setAlpha(casting ? 0.35 : 0.16)
-        .setScale(casting ? 1 : 0.7);
+        .setTint(glow)
+        .setAlpha(casting || hybrid ? 0.35 : 0.16)
+        .setScale(casting ? 1 : hybrid ? 0.9 : 0.7);
+      // ★2 이상은 머리 위에 ★ 수만큼 금색 마름모를 띄운다.
+      if (star < 2) return;
+      const color = star >= 3 ? 0xffd04a : 0xfff2d7;
+      for (let i = 0; i < star; i += 1) {
+        const px = x + 2 + (i - (star - 1) / 2) * 7;
+        const py = y - 54 + bob;
+        this.markers.fillStyle(0x1b1624).fillRect(px - 3, py - 3, 6, 6);
+        this.markers.fillStyle(color).fillTriangle(px - 3, py, px, py - 3, px + 3, py);
+        this.markers.fillStyle(color).fillTriangle(px - 3, py, px, py + 3, px + 3, py);
+      }
     });
     this.drawMageCounts(state, mageUnlocked(state));
   }
@@ -448,8 +485,8 @@ export class BattleScene extends Phaser.Scene {
         .setOrigin(render.anchor.x, render.anchor.y)
         .setPosition(monster.x, monster.y + bob + dash)
         .setDisplaySize(
-          render.displaySize * (monster.isBoss ? 1.18 : 1),
-          render.displaySize * (monster.isBoss ? 1.18 : 1),
+          render.displaySize * (monster.isBoss ? BALANCE.boss.displayScale : 1),
+          render.displaySize * (monster.isBoss ? BALANCE.boss.displayScale : 1),
         )
         .setAlpha(monster.deathMs ? Math.max(0, monster.deathMs / 420) : 1)
         .setTint(hit ? 0xffa8a8 : 0xffffff)

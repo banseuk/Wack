@@ -5,6 +5,7 @@ export function createInitialState(): GameState {
   return {
     phase: 'idle',
     autoWave: false,
+    autoWaveMode: 'advance',
     archerTiers: Array(BALANCE.archer.initialCount).fill(0),
     archersRecruited: BALANCE.archer.initialCount,
     mages: [],
@@ -35,6 +36,7 @@ export function createInitialState(): GameState {
     mageDamageLevel: 0,
     mageSkillLevel: 0,
     elementalMages: [],
+    hybridMages: [],
     mageTarget: { targetId: null, retargetMs: 0 },
     guardianSummoned: false,
     guardianRegenLevel: 0,
@@ -56,6 +58,7 @@ export function createInitialState(): GameState {
     targetZone: { start: 300, end: 620 },
     monsters: [],
     projectiles: [],
+    bossShots: [],
     waveRemainingToSpawn: 0,
     message: '자동 사냥 중 · 웨이브를 시작할 수 있습니다.',
   };

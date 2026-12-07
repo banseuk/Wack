@@ -1,8 +1,7 @@
 import { BALANCE } from '../../data/balance';
 import { BEHAVIORS } from '../../data/behaviors';
 import type { GameState, MonsterState } from '../state/GameState';
-import { recordCastleDamage } from './battleReport';
-import { emitEvent } from './events';
+import { launchBossShot } from './bossShots';
 
 /** 반환값은 해당 시간 구간의 이동 배율. 보스 기술 타이머는 근접 반격과 분리한다. */
 export function updateMonsterBehavior(
@@ -26,19 +25,9 @@ export function updateMonsterBehavior(
       return 1;
     }
     if (monster.bossSkillTimerMs <= 0) {
-      const damage = Math.max(
-        1,
-        Math.round(
-          (BALANCE.boss.skillDamage * BEHAVIORS.boss.damageMultiplier * 100) /
-            (100 + state.castleDefense),
-        ),
-      );
-      recordCastleDamage(state, damage);
-      state.castleHealth = Math.max(0, state.castleHealth - damage);
+      launchBossShot(state, monster);
       monster.bossSkillTimerMs += BALANCE.boss.skillIntervalMs;
       monster.warningMs = 0;
-      state.message = `보스 강공격! 성 -${damage} HP`;
-      emitEvent(state, 'castle', BALANCE.castleX, 120, damage);
     }
     return delta > 0 ? movingMs / delta : 0;
   }

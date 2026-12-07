@@ -1,6 +1,6 @@
 import { CAMPAIGN } from '../../data/campaign';
 import { isFinished, regenerateCastle } from '../systems/castle';
-import { completeWave, failWave } from '../systems/waveLifecycle';
+import { completeWave, failWave, nextAutoWave } from '../systems/waveLifecycle';
 import { beginBattleReport } from '../systems/battleReport';
 import { WaveSpawner } from '../systems/waveSpawner';
 import { upgradeGuardian } from '../systems/guardianGrowth';
@@ -11,9 +11,10 @@ import { fuseStormArcher, promoteArchers } from '../systems/fusion';
 import { advanceStormArcher } from '../systems/stormArcher';
 import { STORM_ARCHER } from '../../data/units';
 import { transformElemental } from '../systems/elementalFusion';
+import { fuseMages, type MageFusionRequest } from '../systems/mageFusion';
 import { updateElementalMages } from '../systems/elementalMagic';
 import { archerTierAttackInterval, waveMonsterCount, type TargetMode } from '../../data/balance';
-import type { BatchActionResult, GameState } from '../state/GameState';
+import type { AutoWaveMode, BatchActionResult, GameState } from '../state/GameState';
 import {
   batchAction,
   buyArcher,
@@ -70,13 +71,15 @@ export class GameWorld {
 
   private getId = (): number => this.nextEntityId++;
 
-  toggleAutoWave(): void {
+  /** 같은 방식을 다시 누르면 끄고, 다른 방식이면 전환한다(진행 중 웨이브는 그대로 마무리). */
+  toggleAutoWave(mode: AutoWaveMode = 'advance'): void {
     if (this.state.phase === 'paused' || isFinished(this.state)) return;
-    this.state.autoWave = !this.state.autoWave;
+    const turnOff = this.state.autoWave && this.state.autoWaveMode === mode;
+    this.state.autoWave = !turnOff;
+    this.state.autoWaveMode = mode;
     if (this.state.autoWave) {
-      this.state.retryWave = Math.max(this.state.highestClearedWave, this.state.clearedWave) + 1;
       this.autoRetryDelayMs = 0;
-      if (this.state.phase === 'idle') this.startWaveAt(this.state.retryWave);
+      if (this.state.phase === 'idle') this.startWaveAt(nextAutoWave(this.state));
     }
     this.notify();
   }
@@ -109,6 +112,7 @@ export class GameWorld {
     this.spawner.begin(wave);
     this.state.monsters = [];
     this.state.projectiles = [];
+    this.state.bossShots = [];
     this.state.slowMotionMs = 0;
     this.state.hitStopMs = 0;
     this.state.bossDefeatMs = 0;
@@ -174,6 +178,9 @@ export class GameWorld {
   buyMage = (): boolean => this.act(false, () => buyMage(this.state, this.random));
   /** 5속성 마법사 각 1명을 엘리멘털 마법사 1명으로 수동 변신한다. */
   transformElemental = (): boolean => this.act(false, () => transformElemental(this.state));
+  /** 무료 합성 1회: 같은 속성 ★ 합성 또는 두 속성 조합 마법사. */
+  fuseMages = (request: MageFusionRequest): boolean =>
+    this.act(false, () => fuseMages(this.state, request));
   /** 마법사 1회 강화: 스킬 레벨 +1(일반 마법사 스킬·엘리멘털 평타가 함께 강해진다). */
   upgradeMage = (): boolean => this.act(false, () => upgradeMage(this.state));
   upgradeCastle = (): boolean => this.act(false, () => upgradeCastle(this.state));
@@ -209,13 +216,7 @@ export class GameWorld {
       this.state.elapsedMs += deltaMs;
       regenerateCastle(this.state, deltaMs);
       this.state.challengeFailedMs = Math.max(0, this.state.challengeFailedMs - deltaMs);
-      if (this.autoRetryDelayMs === 0) {
-        const wave =
-          this.state.challengeFailedMs > 0
-            ? this.state.retryWave
-            : Math.max(this.state.highestClearedWave, this.state.clearedWave) + 1;
-        this.startWaveAt(wave);
-      }
+      if (this.autoRetryDelayMs === 0) this.startWaveAt(nextAutoWave(this.state));
       this.notify(deltaMs === 0);
       return;
     }

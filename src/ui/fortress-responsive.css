@@ -355,7 +355,7 @@
   }
 
   .battle-footer .icon-button::after {
-    content: '자동';
+    content: attr(data-short);
     font-size: clamp(8px, 1.2vw, 10px);
   }
 

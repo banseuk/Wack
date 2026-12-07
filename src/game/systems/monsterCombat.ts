@@ -5,9 +5,11 @@ import { guardianDamageTaken } from './guardianGrowth';
 import { recordCastleDamage } from './battleReport';
 import { emitEvent } from './events';
 import { updateMonsterBehavior } from './monsterBehaviors';
+import { updateBossShots } from './bossShots';
 
 export function moveMonsters(state: GameState, deltaMs: number): boolean {
   if (state.phase === 'paused') return false;
+  if (updateBossShots(state, deltaMs)) return true;
   for (const monster of state.monsters) {
     if (monster.health <= 0) {
       monster.deathMs = Math.max(0, (monster.deathMs ?? 0) - deltaMs);
