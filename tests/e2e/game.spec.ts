@@ -64,12 +64,35 @@ test('opens damage details on demand in landscape and keeps battle controls comp
   const damageToggle = page.locator('[data-roster-open]');
   await expect(damageToggle).toBeVisible();
   await expect(page.locator('[data-battle-roster]')).toBeHidden();
-  for (const selector of ['[data-auto]', '[data-auto-repeat]', '[data-retry]'])
-    await expect(page.locator(selector)).toHaveJSProperty('offsetWidth', 52);
-  await expect(page.locator('[data-start]')).toHaveJSProperty('offsetWidth', 52);
+  const buttons = ['[data-auto]', '[data-auto-repeat]', '[data-start]'];
+  const boxes = await Promise.all(buttons.map((selector) => page.locator(selector).boundingBox()));
+  const recruit = (await page.getByRole('button', { name: '궁수 메뉴' }).boundingBox())!;
+  const field = (await page.locator('.canvas-wrap').boundingBox())!;
+  const dock = (await page.locator('.action-bar').boundingBox())!;
+  expect(field.height).toBeGreaterThan(197);
+  expect(dock.height).toBeLessThanOrEqual(38);
+  for (const box of boxes) {
+    expect(box).not.toBeNull();
+    expect(box!.width).toBe(recruit.width);
+    expect(box!.height).toBe(recruit.height);
+    expect(box!.y).toBe(recruit.y);
+  }
+  expect(boxes[0]!.x).toBeGreaterThan(recruit.x);
+  expect(boxes[0]!.x + boxes[0]!.width).toBeLessThanOrEqual(boxes[1]!.x);
+  expect(boxes[1]!.x + boxes[1]!.width).toBeLessThanOrEqual(boxes[2]!.x);
+  await expect(page.locator('[data-start]')).toHaveCount(1);
   await damageToggle.click();
   await expect(page.locator('[data-battle-roster]')).toBeVisible();
   await expect(damageToggle).toHaveAttribute('aria-expanded', 'true');
+});
+
+test('opening another action menu closes the previous menu', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: '궁수 메뉴' }).click();
+  await expect(page.locator('.archer-actions .action-options')).toBeVisible();
+  await page.getByRole('button', { name: '마법사 메뉴' }).click();
+  await expect(page.locator('.archer-actions .action-options')).toBeHidden();
+  await expect(page.locator('.mage-actions .action-options')).toBeVisible();
 });
 
 test('dismisses the initial portrait orientation notice after a user gesture', async ({ page }) => {
@@ -224,7 +247,6 @@ test('promotes ten archers only when the archer level button is pressed', async 
     world.state.gold = 100_000;
     world.update(0);
   });
-  await page.getByRole('button', { name: '궁수 메뉴' }).click();
   for (let i = 0; i < 10; i += 1) await page.locator('[data-buy]').click();
   await expect(page.locator('[data-archers]')).toHaveText('13');
   await expect(page.locator('[data-formation]')).toHaveText('★1 ×13');

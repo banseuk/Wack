@@ -220,20 +220,21 @@ export function createInterface(root: HTMLElement, world: GameWorld, sound: Soun
     for (const button of [auto, autoRepeat])
       setDisabled(button, state.phase === 'paused' || isFinished(state));
     setAttr(auto, 'aria-pressed', String(advanceOn));
-    setText(auto, advanceOn ? '자동 전진 ON · 중지' : '자동 전진 OFF');
+    setText(auto, advanceOn ? '자동도전 ON' : '자동도전 OFF');
     setAttr(autoRepeat, 'aria-pressed', String(repeatOn));
-    setText(autoRepeat, repeatOn ? '자동 반복 ON · 중지' : '자동 반복 OFF');
+    setText(autoRepeat, repeatOn ? '반복도전 ON' : '반복도전 OFF');
     const canRetry = state.highestClearedWave > 0 || state.retryWave > 0;
     setDisabled(retry, state.phase !== 'idle' || !canRetry || isFinished(state));
     setText(retry, `Wave ${state.retryWave || state.highestClearedWave || 1} 재도전`);
     setDisabled(start, state.phase !== 'idle' || isFinished(state));
     setHtml(
       start,
-      isFinished(state)
-        ? '최종 완료'
-        : state.phase === 'wave'
-          ? '전투 중'
-          : `${Math.min(CAMPAIGN.maxWave, state.highestClearedWave + 1)} 웨이브 도전 <span>➜</span>`,
+      isFinished(state) ? '최종 완료' : state.phase === 'wave' ? '전투 중' : '웨이브도전',
+    );
+    setAttr(
+      start,
+      'title',
+      `${Math.min(CAMPAIGN.maxWave, state.highestClearedWave + 1)} 웨이브 도전`,
     );
     setAttr(speed, 'aria-pressed', String(state.timeScale > 1));
     content('[data-speed-value]', `X${state.timeScale}`);

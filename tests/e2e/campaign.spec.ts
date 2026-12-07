@@ -22,7 +22,7 @@ test('도전 실패 후 성장 상태를 유지하고 한 단계 낮은 웨이�
   expect(await page.evaluate(() => window.__world.state.gold)).toBe(20000);
   await expect(page.locator('[data-retry]')).toContainText('Wave 35 재도전');
   await page.locator('[data-auto-repeat]').click();
-  await expect(page.locator('[data-auto-repeat]')).toContainText('자동 반복 ON');
+  await expect(page.locator('[data-auto-repeat]')).toContainText('반복도전 ON');
   await expect(page.locator('[data-auto]')).toHaveAttribute('aria-pressed', 'false');
   expect(await page.evaluate(() => window.__world.state.activeWave)).toBe(35);
   await page.locator('[data-auto-repeat]').click();
@@ -33,7 +33,7 @@ test('도전 실패 후 성장 상태를 유지하고 한 단계 낮은 웨이�
     w.update(16);
   });
   await expect(page.locator('[data-gold]')).not.toHaveText('20000 G');
-  await expect(page.locator('[data-start]')).toContainText('36 웨이브 도전');
+  await expect(page.locator('[data-start]')).toHaveAttribute('title', '36 웨이브 도전');
 });
 
 test('최종 보스 연출 이후 남은 적까지 처치해야 승리한다', async ({ page }) => {

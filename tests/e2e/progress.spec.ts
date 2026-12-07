@@ -23,9 +23,23 @@ test('전체 성장·설정 저장과 재도전 대기 복구', async ({ page })
   await expect(page.locator('[data-speed-value]')).toHaveText('X2');
   await expect(page.locator('[data-mode]')).toHaveValue('zone');
   await expect(page.locator('[data-sound]')).toHaveAccessibleName('소리 켜기');
-  await expect(page.locator('[data-start]')).toContainText('10 웨이브 도전');
+  await expect(page.locator('[data-start]')).toHaveAttribute('title', '10 웨이브 도전');
   await expect(page.locator('[data-save-status]')).toContainText('재도전 대기');
   await expect(page.locator('[data-auto]')).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('사이트를 닫았다가 다시 열어도 진행을 이어간다', async ({ page, context }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: '궁수 메뉴' }).click();
+  await page.locator('[data-buy]').click();
+  await expect(page.locator('[data-archers]')).toHaveText('4');
+  await page.close();
+
+  const reopened = await context.newPage();
+  await reopened.goto('/');
+  await expect(reopened.locator('[data-archers]')).toHaveText('4');
+  await expect(reopened.locator('[data-gold]')).toContainText('G');
+  await expect(reopened.locator('[data-save-status]')).toContainText('복구');
 });
 
 test('모바일에서도 미리보기·전투 결과와 부족한 속성을 확인한다', async ({ page }) => {

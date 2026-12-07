@@ -4,15 +4,17 @@
 }
 .action-bar {
   position: relative;
-  z-index: 8;
+  z-index: 10;
   justify-content: center;
   flex-wrap: nowrap;
-  gap: 10px;
-  padding: 5px 10px;
+  gap: 6px;
+  padding: 3px 8px;
   overflow: visible;
 }
 .battle-footer {
   z-index: 9;
+  min-height: 54px;
+  padding: 7px 12px;
 }
 @media (min-height: 561px) {
   .battle-footer {
@@ -33,17 +35,60 @@
   align-items: center;
   justify-content: center;
   gap: 1px;
-  min-width: 66px;
-  min-height: 42px;
-  padding: 3px 7px;
+  width: 84px;
+  min-width: 84px;
+  min-height: 36px;
+  padding: 2px 6px;
   border-color: #b59a6680;
   background: linear-gradient(#35414a, #202833);
   color: #f2ddb0;
   font-size: 10px;
 }
 .action-trigger svg {
-  width: 20px;
-  height: 20px;
+  width: 17px;
+  height: 17px;
+}
+.challenge-actions {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+}
+.action-bar .challenge-actions button {
+  width: 84px;
+  min-width: 84px;
+  min-height: 36px;
+  padding: 2px 4px;
+  font-size: 10px;
+  white-space: nowrap;
+}
+.action-bar .challenge-actions .primary {
+  font-weight: 700;
+}
+.action-bar .challenge-actions [aria-pressed='true'] {
+  background: #a58a4a55;
+  border-color: var(--gold);
+  color: var(--bright);
+}
+@media (max-width: 680px) and (orientation: portrait) {
+  .action-bar {
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .action-bar .action-group {
+    flex: 0 0 auto;
+  }
+  .action-bar .action-trigger {
+    width: 66px;
+    min-width: 66px;
+  }
+  .action-bar .challenge-actions {
+    width: 100%;
+    justify-content: center;
+  }
+  .action-bar .challenge-actions button {
+    flex: 1 1 0;
+    min-width: 0;
+  }
 }
 .action-bar .action-options {
   position: absolute;
@@ -70,6 +115,11 @@
   visibility: visible;
   opacity: 1;
   pointer-events: auto;
+}
+.action-bar:has(.action-group.is-open) .action-group:not(.is-open) .action-options {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
 }
 .action-bar .action-options small {
   display: block;
@@ -106,8 +156,12 @@
 }
 
 @media (max-width: 900px) and (orientation: landscape) {
+  #app .game-card {
+    height: 100%;
+  }
   .game-card {
-    --mobile-action-height: 40px;
+    --mobile-action-height: 38px;
+    --mobile-hud-height: clamp(24px, 8dvh, 28px);
   }
   .outer-hud {
     padding: 2px 5px;
@@ -121,16 +175,31 @@
     height: var(--mobile-action-height);
     min-height: 0;
     padding: 2px 5px;
-    gap: 5px;
+    gap: 4px;
   }
   .action-bar .action-trigger {
-    min-width: 55px;
+    width: 74px;
+    min-width: 74px;
+    height: 33px;
     min-height: 33px;
     padding: 1px 4px;
   }
+  .action-bar .challenge-actions {
+    gap: 4px;
+  }
+  .action-bar .challenge-actions button {
+    width: 74px;
+    min-width: 74px;
+    height: 33px;
+    min-height: 33px;
+    font-size: 9px;
+  }
+  .battle-footer {
+    bottom: var(--mobile-action-height);
+  }
   .action-trigger svg {
-    width: 17px;
-    height: 17px;
+    width: 15px;
+    height: 15px;
   }
   .action-bar .action-options {
     left: 0;
