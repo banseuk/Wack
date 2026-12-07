@@ -40,7 +40,7 @@
 
 ## 자동 성장과 속성 마법사
 
-초기 상태는 `state/initialState.ts`에서 만들고 `GameWorld`는 시간 진행과 웨이브 전환을 담당한다. `systems/fusion.ts`는 궁수 승급(`GameWorld.promoteArchers` 호출 시에만), `systems/elementalFusion.ts`는 5속성 세트 판정과 수동 변신, `systems/magic.ts`는 일반 마법사 평타·자동 스킬, `systems/elementalMagic.ts`는 어둠 구체·블랙홀을 처리한다. 피해와 보상은 기존 전투 시스템을 공유한다. `data/units.ts`에 합체·속성·스킬·몬스터 깊이 배치 데이터를 둔다. UI·Phaser는 상태를 표시하며 전투 규칙을 실행하지 않는다. 궁수 아이콘 버튼 4개와 궁수 카드 갱신은 `src/ui/archerControls.ts`, 마법사 버튼·변신 버튼·카드는 `src/ui/mageControls.ts`가 담당한다. 아이콘 도트 맵은 `src/ui/actionIcons.ts`.
+초기 상태는 `state/initialState.ts`에서 만들고 `GameWorld`는 시간 진행과 웨이브 전환을 담당한다. `systems/fusion.ts`는 궁수 승급(`GameWorld.promoteArchers` 호출 시에만), `systems/elementalFusion.ts`는 일반 5종·조합 4종 세트 판정과 수동 변신, `systems/magic.ts`는 일반 마법사 평타·자동 스킬, `systems/elementalMagic.ts`는 어둠 구체·블랙홀을 처리한다. 피해와 보상은 기존 전투 시스템을 공유한다. `data/units.ts`에 합체·속성·스킬·몬스터 깊이 배치 데이터를 둔다. UI·Phaser는 상태를 표시하며 전투 규칙을 실행하지 않는다. 궁수 아이콘 버튼 4개와 궁수 카드 갱신은 `src/ui/archerControls.ts`, 마법사 버튼·변신 버튼·카드는 `src/ui/mageControls.ts`가 담당한다. 아이콘 도트 맵은 `src/ui/actionIcons.ts`.
 
 현재 규칙과 임시 수치는 [게임 설계](GAME_DESIGN.md)를 따른다. 엘리멘털 기본공격은 `elementalMagic.ts`가 최대 10명 대상에 즉시 피해를 적용하고 연쇄 점 목록 이벤트만 남긴다. 보스 마지막 처치는 `combat.ts`의 공통 사망 분기에서 보상 중복을 막고 런타임 연출 상태를 시작한다.
 

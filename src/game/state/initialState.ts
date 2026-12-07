@@ -37,6 +37,7 @@ export function createInitialState(): GameState {
     mageSkillLevel: 0,
     elementalMages: [],
     hybridMages: [],
+    magmaPools: [],
     mageTarget: { targetId: null, retargetMs: 0 },
     guardianSummoned: false,
     guardianRegenLevel: 0,

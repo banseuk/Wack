@@ -63,11 +63,11 @@ export const BALANCE = {
   },
   mage: {
     initialCount: 0,
-    /** 마법사 뽑기 비용 = purchaseCost + purchaseStep × 누적 뽑기 횟수. */
-    purchaseCost: 1000,
-    purchaseStep: 500,
-    damage: 6,
-    skillPower: 0.4,
+    /** 마법사 뽑기 비용은 누적 횟수와 관계없이 고정. */
+    purchaseCost: 1500,
+    purchaseStep: 0,
+    damage: 4.8,
+    skillPower: 0.32,
     damageUpgradeGrowth: 0.11,
     skillUpgradeGrowth: 0.2,
     /** 마법사 1회 강화: 첫 강화 2500G, 이후 레벨마다 ×1.2(점진 상승률은 임시값). */

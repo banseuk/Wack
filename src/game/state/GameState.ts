@@ -29,6 +29,7 @@ export interface MonsterState {
   gold: number;
   attackTimerMs?: number;
   slowMs?: number;
+  freezeMs?: number;
   knockbackMs?: number;
   /** 남은 넉백 면역 시간. 0보다 크면 넉백을 받지 않는다. */
   knockbackImmuneMs?: number;
@@ -55,12 +56,14 @@ export interface ProjectileState {
   damage: number;
   speed: number;
   /** storm: 3차 궁수의 중력 없는 직선 관통 에너지 화살. */
-  kind?: 'arrow' | 'storm' | 'fireball';
+  kind?: 'arrow' | 'storm' | 'fireball' | 'tornado';
   element?: Element;
   vx?: number;
   vy?: number;
   impactX?: number;
   impactY?: number;
+  magmaPool?: boolean;
+  frostPillar?: boolean;
   /** 강화궁수 화살이 앞으로 더 관통할 수 있는 몬스터 수와 이미 맞힌 몬스터. */
   pierceLeft?: number;
   hitIds?: number[];
@@ -111,14 +114,23 @@ export interface HybridMageState {
   star: number;
   attackTimerMs: number;
   skillTimerMs: number;
+  health?: number;
 }
 
-/** 5속성 마법사 1세트를 소모해 변신한 공중 유닛. */
+export interface MagmaPoolState {
+  x: number;
+  y: number;
+  remainingMs: number;
+  tickTimerMs: number;
+  damage: number;
+}
+
+/** 일반 5종·조합 4종 마법사 1세트를 소모해 변신한 공중 유닛. */
 export interface ElementalMageState {
   attackTimerMs: number;
-  /** 재료 5명의 ★ 배율 평균. 생략하면 1. */
+  /** 재료 9명의 ★ 배율 평균. 생략하면 1. */
   power?: number;
-  /** 재료가 대표하는 ★1 마법사 수. 생략하면 5. */
+  /** 재료가 대표하는 ★1 마법사 수. 구버전 저장에서는 5일 수 있다. */
   recruits?: number;
   /** 짧은 시전 자세를 위한 런타임 타이머. 저장하지 않아도 재계산 가능하다. */
   attackMotionMs?: number;
@@ -169,6 +181,7 @@ export interface GameState {
   mageSkillLevel: number;
   elementalMages: ElementalMageState[];
   hybridMages: HybridMageState[];
+  magmaPools: MagmaPoolState[];
   mageTarget: TargetCache;
   guardianSummoned: boolean;
   guardianRegenLevel: number;

@@ -137,7 +137,7 @@ export function connectMageFusionControls(root: HTMLElement, world: GameWorld): 
       card.type = 'button';
       card.className = 'fusion-card';
       card.disabled = true;
-      card.innerHTML = `<strong>${HYBRIDS[hybrid.kind].name}</strong><span>★${hybrid.star}</span><small>조합 마법사는 재료로 사용할 수 없습니다</small>`;
+      card.innerHTML = `<strong>${HYBRIDS[hybrid.kind].name}</strong><span>★${hybrid.star}</span><small>엘리멘털 변신 재료</small>`;
       cardList.append(card);
     }
     const request = recipe(slots);

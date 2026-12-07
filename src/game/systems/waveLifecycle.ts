@@ -3,6 +3,7 @@ import { waveCompletionReward } from '../../data/balance';
 import type { GameState } from '../state/GameState';
 import { finishBattleReport } from './battleReport';
 import { emitEvent } from './events';
+import { HYBRID_ATTACK, mageStarPower } from '../../data/mageFusion';
 
 export function completeWave(state: GameState, wave: number): void {
   if (state.phase !== 'wave') return;
@@ -16,6 +17,10 @@ export function completeWave(state: GameState, wave: number): void {
   state.phase = wave >= CAMPAIGN.maxWave ? 'victory' : 'idle';
   if (state.phase === 'victory') state.autoWave = false;
   state.projectiles = [];
+  state.magmaPools = [];
+  for (const mage of state.hybridMages)
+    if (mage.kind === 'thunderstorm')
+      mage.health = HYBRID_ATTACK.crystal.maxHealth * mageStarPower(mage.star);
   state.bossShots = [];
   state.slowMotionMs = 0;
   state.hitStopMs = 0;
@@ -57,6 +62,10 @@ export function failWave(state: GameState): void {
   state.waveRemainingToSpawn = 0;
   state.monsters = [];
   state.projectiles = [];
+  state.magmaPools = [];
+  for (const mage of state.hybridMages)
+    if (mage.kind === 'thunderstorm')
+      mage.health = HYBRID_ATTACK.crystal.maxHealth * mageStarPower(mage.star);
   state.bossShots = [];
   state.events = [];
   state.slowMotionMs = 0;

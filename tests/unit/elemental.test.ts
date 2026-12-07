@@ -7,6 +7,7 @@ import {
 } from '../../src/data/elemental';
 import { BALANCE } from '../../src/data/balance';
 import { ELEMENT_IDS, type Element } from '../../src/data/units';
+import { HYBRID_IDS } from '../../src/data/mageFusion';
 import { mageBatchCost } from '../../src/game/systems/economy';
 import { canTransformElemental } from '../../src/game/systems/elementalFusion';
 import { updateElementalMages } from '../../src/game/systems/elementalMagic';
@@ -40,23 +41,24 @@ function worldWith(elements: Element[]): GameWorld {
 }
 
 describe('마법사 뽑기 비용', () => {
-  it('10회 일괄 비용은 1000 + 500 × N의 10회 합이다', () => {
+  it('10회 일괄 비용은 누적 뽑기 횟수와 무관하게 15000G다', () => {
     const world = new GameWorld();
     world.state.magesSummoned = 3;
-    const expected = Array.from({ length: 10 }, (_, i) => 1000 + 500 * (3 + i)).reduce(
-      (a, b) => a + b,
-    );
-    expect(mageBatchCost(world.state, 10)).toBe(expected);
+    expect(mageBatchCost(world.state, 10)).toBe(15000);
   });
 });
 
 describe('엘리멘털 변신', () => {
-  it('5속성 중 하나라도 없으면 변신할 수 없다', () => {
+  it('일반 또는 조합 종류가 하나라도 없으면 변신할 수 없다', () => {
     const world = worldWith(['fire', 'water', 'ice', 'lightning', 'lightning']);
     expect(canTransformElemental(world.state)).toBe(false);
     expect(world.transformElemental()).toBe(false);
     expect(world.state.mages).toHaveLength(5);
     expect(world.state.message).toContain('땅');
+    const baseOnly = worldWith([...ELEMENT_IDS]);
+    expect(canTransformElemental(baseOnly.state)).toBe(false);
+    expect(baseOnly.transformElemental()).toBe(false);
+    expect(baseOnly.state.message).toContain('바람');
   });
 
   it('웨이브 6 미만에서는 세트가 있어도 잠겨 있다', () => {
@@ -65,12 +67,19 @@ describe('엘리멘털 변신', () => {
     expect(world.transformElemental()).toBe(false);
   });
 
-  it('각 속성 1명씩 5명을 소모해 엘리멘털 1명이 되고 나머지는 남는다', () => {
+  it('일반 5종과 조합 4종을 1명씩 소모해 엘리멘털 1명이 되고 나머지는 남는다', () => {
     const world = worldWith([...ELEMENT_IDS, 'fire', 'ice']);
+    world.state.hybridMages = HYBRID_IDS.map((kind) => ({
+      kind,
+      star: 1,
+      attackTimerMs: 0,
+      skillTimerMs: 0,
+    }));
     world.state.mages[0]!.attackTimerMs = 700;
     expect(world.transformElemental()).toBe(true);
-    expect(world.state.elementalMages).toEqual([{ attackTimerMs: 700 }]);
+    expect(world.state.elementalMages).toEqual([{ attackTimerMs: 700, power: 1, recruits: 13 }]);
     expect(world.state.mages.map((unit) => unit.element)).toEqual(['fire', 'ice']);
+    expect(world.state.hybridMages).toHaveLength(0);
     expect(world.state.mageCount).toBe(2);
     expect(world.transformElemental()).toBe(false);
   });

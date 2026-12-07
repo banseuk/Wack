@@ -17,6 +17,8 @@ export function acquireProjectile(init: ProjectileState): ProjectileState {
   projectile.vy = undefined;
   projectile.impactX = undefined;
   projectile.impactY = undefined;
+  projectile.magmaPool = undefined;
+  projectile.frostPillar = undefined;
   projectile.pierceLeft = undefined;
   projectile.hitIds = undefined;
   projectile.knockbackChance = undefined;

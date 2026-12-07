@@ -3,7 +3,7 @@ import { ELEMENT_IDS, type Element } from './units';
 
 /** 엘리멘털 마법사: 다수의 적에게 즉발 연쇄 광선을 연결한다. */
 export const ELEMENTAL_MAGE = {
-  attackDamage: 150,
+  attackDamage: 120,
   attackIntervalMs: 1400,
   range: 760,
   maxTargets: 20,

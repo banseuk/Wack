@@ -8,7 +8,9 @@ import {
   type Element,
 } from '../../data/units';
 import { PROGRESSION, guardianMaxHealthAt } from '../../data/progression';
+import { ELEMENTAL_SET } from '../../data/elemental';
 import {
+  HYBRID_ATTACK,
   HYBRIDS,
   HYBRID_IDS,
   MAGE_STAR,
@@ -154,12 +156,14 @@ export function decodeProgress(text: string): DecodedProgress {
         power > mageStarPower(MAGE_STAR.maxStar) ||
         !integer(recruits) ||
         recruits < 5 ||
-        recruits > 5 * mageStarRecruits(MAGE_STAR.maxStar)
+        recruits >
+          (ELEMENTAL_SET.length + HYBRID_IDS.length * 2) * mageStarRecruits(MAGE_STAR.maxStar)
       )
         return { kind: 'invalid' };
       state.elementalMages.push({
         attackTimerMs: mage.attackTimerMs,
-        ...(power > 1 ? { power, recruits } : {}),
+        ...(mage.power !== undefined ? { power } : {}),
+        ...(mage.recruits !== undefined ? { recruits } : {}),
       });
     }
     const hybrids = raw.hybridMages ?? [];
@@ -174,11 +178,22 @@ export function decodeProgress(text: string): DecodedProgress {
       )
         return { kind: 'invalid' };
       const kind = mage.kind as HybridKind;
+      if (
+        mage.health !== undefined &&
+        (!finite(mage.health) ||
+          mage.health > HYBRID_ATTACK.crystal.maxHealth * mageStarPower(mage.star))
+      )
+        return { kind: 'invalid' };
       state.hybridMages.push({
         kind,
         star: mage.star,
         attackTimerMs: Math.min(mage.attackTimerMs, BALANCE.mage.attackIntervalMs),
         skillTimerMs: Math.min(mage.skillTimerMs, HYBRIDS[kind].intervalMs),
+        ...(kind === 'thunderstorm'
+          ? {
+              health: mage.health ?? HYBRID_ATTACK.crystal.maxHealth * mageStarPower(mage.star),
+            }
+          : {}),
       });
     }
     state.mageCount = state.mages.length;

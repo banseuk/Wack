@@ -6,6 +6,7 @@ import { recordCastleDamage } from './battleReport';
 import { emitEvent } from './events';
 import { updateMonsterBehavior } from './monsterBehaviors';
 import { updateBossShots } from './bossShots';
+import { HYBRID_ATTACK, hybridBattlePosition } from '../../data/mageFusion';
 
 export function moveMonsters(state: GameState, deltaMs: number): boolean {
   if (state.phase === 'paused') return false;
@@ -17,6 +18,10 @@ export function moveMonsters(state: GameState, deltaMs: number): boolean {
     }
     monster.hitFlashMs = Math.max(0, (monster.hitFlashMs ?? 0) - deltaMs);
     monster.slowMs = Math.max(0, (monster.slowMs ?? 0) - deltaMs);
+    if ((monster.freezeMs ?? 0) > 0) {
+      monster.freezeMs = Math.max(0, monster.freezeMs! - deltaMs);
+      continue;
+    }
     if (monster.knockbackImmuneMs)
       monster.knockbackImmuneMs = Math.max(0, monster.knockbackImmuneMs - deltaMs);
     if (monster.knockbackMs && monster.knockbackMs > 0) {
@@ -25,6 +30,28 @@ export function moveMonsters(state: GameState, deltaMs: number): boolean {
     }
     const movementScale = updateMonsterBehavior(state, monster, deltaMs);
     if (state.phase === 'wave' && state.castleHealth === 0) return true;
+    if (monster.kind === 'ground') {
+      const crystal = state.hybridMages.find(
+        (mage, index) =>
+          mage.kind === 'thunderstorm' &&
+          (mage.health ?? 0) > 0 &&
+          Math.abs(monster.x - hybridBattlePosition('thunderstorm', index).x) <=
+            BALANCE.guardian.blockRange,
+      );
+      if (crystal) {
+        monster.attackTimerMs =
+          (monster.attackTimerMs ?? BALANCE.guardian.enemyAttackIntervalMs) - deltaMs;
+        if (monster.attackTimerMs <= 0) {
+          const damage = Math.max(
+            1,
+            Math.round((monster.damage * 100) / (100 + HYBRID_ATTACK.crystal.armor)),
+          );
+          crystal.health = Math.max(0, crystal.health! - damage);
+          monster.attackTimerMs = BALANCE.guardian.enemyAttackIntervalMs;
+        }
+        if (crystal.health! > 0) continue;
+      }
+    }
     const blocked =
       monster.kind === 'ground' &&
       state.guardianSummoned &&

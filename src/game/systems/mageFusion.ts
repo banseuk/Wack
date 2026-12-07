@@ -1,4 +1,10 @@
-import { HYBRIDS, MAGE_STAR, type HybridKind } from '../../data/mageFusion';
+import {
+  HYBRIDS,
+  HYBRID_ATTACK,
+  MAGE_STAR,
+  mageStarPower,
+  type HybridKind,
+} from '../../data/mageFusion';
 import { ELEMENTS, ELEMENT_IDS, type Element } from '../../data/units';
 import type { GameState, MageState } from '../state/GameState';
 import { mageUnlocked } from './unlocks';
@@ -78,6 +84,9 @@ export function fuseMages(state: GameState, request: MageFusionRequest): boolean
     star,
     attackTimerMs: Math.max(...used.map((m) => m.attackTimerMs)),
     skillTimerMs: spec.intervalMs,
+    ...(request.kind === 'thunderstorm'
+      ? { health: HYBRID_ATTACK.crystal.maxHealth * mageStarPower(star) }
+      : {}),
   });
   state.message = `${spec.name} 마법사 ★${star} 탄생!`;
   return true;

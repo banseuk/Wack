@@ -5,7 +5,6 @@ import {
   ELEMENTS,
   ELEMENT_IDS,
   MAGE_SLOTS_PER_ELEMENT,
-  hybridFormationSlot,
   mageFormationSlot,
   magePositions,
 } from '../../data/units';
@@ -40,7 +39,7 @@ import { ELEMENTAL_MAGE, elementalSkyPosition } from '../../data/elemental';
 import { drawLandscape } from './Landscape';
 import { drawMonster } from './MonsterArt';
 import { drawBossShots } from './BossShotArt';
-import { HYBRIDS } from '../../data/mageFusion';
+import { HYBRIDS, MAGMA_POOL, hybridBattlePosition } from '../../data/mageFusion';
 import {
   MONSTER_ASSETS,
   MONSTER_RENDER_CONFIG,
@@ -202,6 +201,17 @@ export class BattleScene extends Phaser.Scene {
       g.fillStyle(0xf7d487, 0.08).fillRect(state.targetZone.start, 180, width, 230);
       g.lineStyle(2, 0xf7d487, 0.45).strokeRect(state.targetZone.start, 180, width, 230);
     }
+    for (const pool of state.magmaPools) {
+      const alpha = Math.min(1, pool.remainingMs / 500);
+      g.fillStyle(0x9d2714, 0.4 * alpha).fillEllipse(pool.x, pool.y, MAGMA_POOL.radius * 2, 36);
+      g.lineStyle(3, 0xff7b25, 0.8 * alpha).strokeEllipse(
+        pool.x,
+        pool.y,
+        MAGMA_POOL.radius * 2,
+        36,
+      );
+      g.fillStyle(0xffbc49, 0.35 * alpha).fillEllipse(pool.x, pool.y, MAGMA_POOL.radius, 12);
+    }
     if (this.castleArtLevel !== state.castleLevel) {
       this.castle.clear();
       drawCastle(this.castle, state.castleLevel);
@@ -226,11 +236,42 @@ export class BattleScene extends Phaser.Scene {
     for (const projectile of state.projectiles) {
       if ((projectile.launchDelayMs ?? 0) > 0) continue;
       if (projectile.kind === 'fireball') drawSpellProjectile(this.fx, projectile, state.elapsedMs);
-      else if (projectile.kind === 'storm') drawStormArrow(this.fx, projectile);
+      else if (projectile.kind === 'tornado') {
+        const sway = Math.sin(state.elapsedMs * 0.02) * 5;
+        this.fx.fillStyle(0xc7e9ef, 0.4).fillEllipse(projectile.x, projectile.y - 58, 30, 115);
+        this.fx
+          .lineStyle(3, 0xe6faff, 0.8)
+          .strokeEllipse(projectile.x + sway, projectile.y - 42, 43, 18)
+          .strokeEllipse(projectile.x - sway, projectile.y - 72, 33, 14);
+      } else if (projectile.kind === 'storm') drawStormArrow(this.fx, projectile);
       else this.drawArrow(projectile.x, projectile.y, projectile.vx ?? 1, projectile.vy ?? 0);
       if (this.debugMonsters) {
         this.debug.fillStyle(0xfff08a, 0.9).fillCircle(projectile.x, projectile.y, 3);
       }
+    }
+    for (const monster of state.monsters) {
+      if (!monster.freezeMs || monster.health <= 0) continue;
+      const alpha = Math.min(0.75, monster.freezeMs / 350);
+      this.fx
+        .fillStyle(0x8deaff, alpha)
+        .fillTriangle(
+          monster.x - 16,
+          monster.y + 5,
+          monster.x,
+          monster.y - 72,
+          monster.x + 16,
+          monster.y + 5,
+        );
+      this.fx
+        .lineStyle(2, 0xf0ffff, alpha)
+        .strokeTriangle(
+          monster.x - 16,
+          monster.y + 5,
+          monster.x,
+          monster.y - 72,
+          monster.x + 16,
+          monster.y + 5,
+        );
     }
     drawBossShots(this.fx, state);
     this.effects.draw(this.fx);
@@ -312,7 +353,7 @@ export class BattleScene extends Phaser.Scene {
         element: HYBRIDS[mage.kind].recipe[0],
         glow: HYBRIDS[mage.kind].color,
         star: mage.star,
-        ...hybridFormationSlot(slot),
+        ...hybridBattlePosition(mage.kind, slot),
       })),
     ];
     this.pooled(this.mages, shown.length);

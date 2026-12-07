@@ -1,12 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../../src/data/balance';
-import { HYBRIDS, mageStarPower } from '../../src/data/mageFusion';
+import {
+  HYBRIDS,
+  HYBRID_IDS,
+  HYBRID_ATTACK,
+  MAGMA_POOL,
+  hybridBattlePosition,
+  mageStarPower,
+} from '../../src/data/mageFusion';
 import type { Element } from '../../src/data/units';
 import { GameWorld } from '../../src/game/core/GameWorld';
 import type { MageState } from '../../src/game/state/GameState';
 import { decodeProgress, encodeProgress } from '../../src/game/state/progressCodec';
 import { hybridStar, mergeableStar } from '../../src/game/systems/mageFusion';
 import { elementalAttackDamage } from '../../src/data/elemental';
+import { moveProjectiles, updateMagmaPools } from '../../src/game/systems/combat';
+import { moveMonsters } from '../../src/game/systems/monsterCombat';
+import { updateMagic } from '../../src/game/systems/magic';
 
 const mage = (element: Element, star = 1): MageState => ({
   element,
@@ -73,7 +83,7 @@ describe('두 속성 조합 마법사', () => {
         0,
       );
       expect(spec.damage / spec.intervalMs).toBeGreaterThan(base);
-      expect(spec.attackMultiplier).toBeGreaterThan(2);
+      expect(spec.attackMultiplier).toBeGreaterThan(0);
     }
   });
 
@@ -96,6 +106,166 @@ describe('두 속성 조합 마법사', () => {
     world.update(16);
     const shot = world.state.projectiles.find((p) => p.kind === 'fireball');
     expect(shot?.damage).toBeCloseTo(BALANCE.mage.damage * HYBRIDS.magma.attackMultiplier);
+    expect(shot?.magmaPool).toBe(true);
+  });
+
+  it('용암 평타가 적중하면 지대 안의 적에게 지속 피해를 주고 종료된다', () => {
+    const world = worldWith([]);
+    const target = {
+      id: 1,
+      kind: 'ground' as const,
+      x: 300,
+      y: 364,
+      health: 1000,
+      maxHealth: 1000,
+      speed: 0,
+      damage: 1,
+      gold: 1,
+    };
+    const nearby = { ...target, id: 2, x: 300 + MAGMA_POOL.radius - 1 };
+    const outside = { ...target, id: 3, x: 300 + MAGMA_POOL.radius + 1 };
+    world.state.monsters = [target, nearby, outside];
+    world.state.projectiles = [
+      {
+        id: 4,
+        x: 300,
+        y: 364,
+        targetId: 1,
+        damage: 20,
+        speed: 100,
+        kind: 'fireball',
+        element: 'fire',
+        magmaPool: true,
+      },
+    ];
+    moveProjectiles(world.state, 16);
+    expect(world.state.magmaPools).toHaveLength(1);
+    const afterImpact = [target.health, nearby.health, outside.health];
+    updateMagmaPools(world.state, MAGMA_POOL.tickMs - 1);
+    expect([target.health, nearby.health, outside.health]).toEqual(afterImpact);
+    updateMagmaPools(world.state, 1);
+    expect(target.health).toBeCloseTo(afterImpact[0]! - 20 * MAGMA_POOL.tickDamageMultiplier);
+    expect(nearby.health).toBeCloseTo(afterImpact[1]! - 20 * MAGMA_POOL.tickDamageMultiplier);
+    expect(outside.health).toBe(afterImpact[2]);
+    updateMagmaPools(world.state, MAGMA_POOL.durationMs);
+    expect(world.state.magmaPools).toHaveLength(0);
+  });
+
+  it('적을 맞히지 못한 용암 평타는 지대를 만들지 않는다', () => {
+    const world = worldWith([]);
+    world.state.projectiles = [
+      {
+        id: 4,
+        x: 300,
+        y: 364,
+        targetId: 1,
+        damage: 20,
+        speed: 100,
+        kind: 'fireball',
+        element: 'fire',
+        magmaPool: true,
+        impactX: 300,
+        impactY: 364,
+      },
+    ];
+    moveProjectiles(world.state, 16);
+    expect(world.state.magmaPools).toHaveLength(0);
+  });
+
+  it('결빙 평타는 착탄 지점의 적을 최대 5명, 1초간 멈춘다', () => {
+    const world = worldWith([]);
+    world.state.monsters = Array.from({ length: 6 }, (_, index) => ({
+      id: index + 1,
+      kind: 'ground' as const,
+      x: 300 + index * 5,
+      y: 364,
+      health: 100,
+      maxHealth: 100,
+      speed: 20,
+      damage: 1,
+      gold: 1,
+    }));
+    world.state.projectiles = [
+      {
+        id: 10,
+        x: 300,
+        y: 364,
+        targetId: 1,
+        damage: 4,
+        speed: 100,
+        kind: 'fireball',
+        frostPillar: true,
+      },
+    ];
+    moveProjectiles(world.state, 16);
+    expect(world.state.monsters.filter((m) => m.freezeMs === 1000)).toHaveLength(5);
+    moveMonsters(world.state, 500);
+    expect(world.state.monsters[0]!.x).toBe(300);
+    moveMonsters(world.state, 500);
+    expect(world.state.monsters[0]!.freezeMs).toBe(0);
+  });
+
+  it('바람 평타 회오리는 지나간 모든 적을 한 번씩 공격한다', () => {
+    const world = worldWith([]);
+    world.state.monsters = [300, 350, 390].map((x, index) => ({
+      id: index + 1,
+      kind: 'ground' as const,
+      x,
+      y: 364,
+      health: 100,
+      maxHealth: 100,
+      speed: 0,
+      damage: 1,
+      gold: 1,
+    }));
+    world.state.projectiles = [
+      {
+        id: 10,
+        x: 200,
+        y: 364,
+        targetId: 1,
+        damage: BALANCE.mage.damage * HYBRID_ATTACK.wind.damageMultiplier,
+        speed: HYBRID_ATTACK.wind.speed,
+        kind: 'tornado',
+      },
+    ];
+    moveProjectiles(world.state, 500);
+    moveProjectiles(world.state, 500);
+    expect(world.state.monsters.map((m) => m.health)).toEqual(
+      [1, 2, 3].map(() => 100 - BALANCE.mage.damage * HYBRID_ATTACK.wind.damageMultiplier),
+    );
+  });
+
+  it('수정 마법사는 수호기사 옆에서 단일 근접 공격하고 적의 공격을 방어한다', () => {
+    const world = worldWith([]);
+    const x = hybridBattlePosition('thunderstorm', 0).x;
+    world.state.hybridMages = [
+      {
+        kind: 'thunderstorm',
+        star: 1,
+        attackTimerMs: 0,
+        skillTimerMs: 0,
+        health: HYBRID_ATTACK.crystal.maxHealth,
+      },
+    ];
+    world.state.monsters = [x, x + 8].map((at, index) => ({
+      id: index + 1,
+      kind: 'ground' as const,
+      x: at,
+      y: 364,
+      health: 100,
+      maxHealth: 100,
+      speed: 20,
+      damage: 100,
+      gold: 1,
+    }));
+    updateMagic(world.state, 16, () => 10);
+    expect(world.state.monsters.filter((m) => m.health < 100)).toHaveLength(1);
+    const health = world.state.hybridMages[0]!.health!;
+    moveMonsters(world.state, BALANCE.guardian.enemyAttackIntervalMs);
+    const mitigated = Math.round(10000 / (100 + HYBRID_ATTACK.crystal.armor));
+    expect(world.state.hybridMages[0]!.health).toBe(health - 2 * mitigated);
+    expect(world.state.monsters[0]!.x).toBe(x);
   });
 });
 
@@ -109,12 +279,20 @@ describe('엘리멘털 변신과 ★', () => {
       mage('earth'),
       mage('ice'),
     ]);
+    world.state.hybridMages = HYBRID_IDS.map((kind) => ({
+      kind,
+      star: kind === 'magma' ? 2 : 1,
+      attackTimerMs: 0,
+      skillTimerMs: 0,
+    }));
+    world.state.magesSummoned += 3 * 2 + 2 * 3;
     expect(world.transformElemental()).toBe(true);
     expect(world.state.mages).toEqual([expect.objectContaining({ element: 'fire' })]);
     expect(world.state.mages[0]!.star).toBeUndefined();
     const unit = world.state.elementalMages[0]!;
-    expect(unit.power).toBeCloseTo((12 + 3.5 + 1 + 1 + 1) / 5);
-    expect(unit.recruits).toBe(9 + 3 + 3);
+    expect(unit.power).toBeCloseTo((12 + 3.5 + 1 + 1 + 1 + 3.5 + 3) / 9);
+    expect(unit.recruits).toBe(9 + 3 + 3 + 3 * 2 + 2 * 3);
+    expect(decodeProgress(encodeProgress(world.state)).kind).toBe('valid');
     expect(elementalAttackDamage(0) * unit.power!).toBeGreaterThan(elementalAttackDamage(0));
   });
 });

@@ -16,6 +16,7 @@ import { emitEvent } from './events';
 import { applyKnockback, knockbackImmune } from './knockback';
 import { acquireProjectile, releaseProjectile } from './projectilePool';
 import { type DamageSource } from './battleReport';
+import { HYBRID_ATTACK, MAGMA_POOL } from '../../data/mageFusion';
 
 export function fireArcher(state: GameState, index: number, nextId: () => number): boolean {
   const position = archerPosition(index);
@@ -126,6 +127,23 @@ function advanceProjectile(
     if (delay >= deltaMs) return true;
     deltaMs -= delay;
   }
+  if (projectile.kind === 'tornado') {
+    const nextX = projectile.x + (projectile.speed * deltaMs) / 1000;
+    const hitIds = (projectile.hitIds ??= []);
+    for (const monster of state.monsters) {
+      if (
+        monster.health <= 0 ||
+        hitIds.includes(monster.id) ||
+        monster.x < projectile.x - HYBRID_ATTACK.wind.hitRadius ||
+        monster.x > nextX + HYBRID_ATTACK.wind.hitRadius
+      )
+        continue;
+      hitIds.push(monster.id);
+      damageMonster(state, monster, projectile.damage, 'mage');
+    }
+    projectile.x = nextX;
+    return nextX < BALANCE.fieldWidth + HYBRID_ATTACK.wind.hitRadius;
+  }
   if (projectile.kind !== 'fireball') {
     if (projectile.vx === undefined || projectile.vy === undefined) {
       const target = state.monsters.find((monster) => monster.id === projectile.targetId);
@@ -154,10 +172,28 @@ function advanceProjectile(
   const distance = Math.hypot(dx, dy);
   const step = (projectile.speed * deltaMs) / 1000;
   if (distance <= step + 8) {
+    let hit = false;
+    let frozen = 0;
     for (const monster of state.monsters) {
       if (monster.health <= 0) continue;
-      if (Math.hypot(monster.x - impactX, monster.y - impactY) > BALANCE.mage.radius) continue;
+      const radius = projectile.frostPillar ? HYBRID_ATTACK.frost.radius : BALANCE.mage.radius;
+      if (Math.hypot(monster.x - impactX, monster.y - impactY) > radius) continue;
+      if (projectile.frostPillar && frozen >= HYBRID_ATTACK.frost.maxTargets) continue;
+      hit = true;
+      if (projectile.frostPillar) {
+        monster.freezeMs = HYBRID_ATTACK.frost.freezeMs;
+        frozen += 1;
+      }
       damageMonster(state, monster, projectile.damage, 'mage');
+    }
+    if (hit && projectile.magmaPool) {
+      state.magmaPools.push({
+        x: impactX,
+        y: impactY,
+        remainingMs: MAGMA_POOL.durationMs,
+        tickTimerMs: MAGMA_POOL.tickMs,
+        damage: projectile.damage * MAGMA_POOL.tickDamageMultiplier,
+      });
     }
     emitEvent(state, 'magic', impactX, impactY, projectile.damage, projectile.element);
     return false;
@@ -165,6 +201,26 @@ function advanceProjectile(
   projectile.x += (dx / distance) * step;
   projectile.y += (dy / distance) * step;
   return true;
+}
+
+/** 용암지대는 고정 간격마다 안에 있는 적에게 피해를 주고 시간이 다하면 사라진다. */
+export function updateMagmaPools(state: GameState, deltaMs: number): void {
+  state.magmaPools = state.magmaPools.filter((pool) => {
+    const activeMs = Math.min(deltaMs, pool.remainingMs);
+    pool.remainingMs -= activeMs;
+    pool.tickTimerMs -= activeMs;
+    while (pool.tickTimerMs <= 0) {
+      for (const monster of state.monsters) {
+        if (
+          monster.health > 0 &&
+          Math.hypot(monster.x - pool.x, monster.y - pool.y) <= MAGMA_POOL.radius
+        )
+          damageMonster(state, monster, pool.damage, 'mage');
+      }
+      pool.tickTimerMs += MAGMA_POOL.tickMs;
+    }
+    return pool.remainingMs > 0;
+  });
 }
 
 /** 이동 구간의 충돌을 가까운 순서로 처리한다. 관통이 남아 있으면 계속 날아가고, 멈추면 true. */

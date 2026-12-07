@@ -32,6 +32,7 @@ import {
   moveProjectiles,
   removeDefeatedMonsters,
   updateGuardian,
+  updateMagmaPools,
 } from '../systems/combat';
 import { emitEvent } from '../systems/events';
 import { updateCrossbow } from '../systems/crossbow';
@@ -112,6 +113,7 @@ export class GameWorld {
     this.spawner.begin(wave);
     this.state.monsters = [];
     this.state.projectiles = [];
+    this.state.magmaPools = [];
     this.state.bossShots = [];
     this.state.slowMotionMs = 0;
     this.state.hitStopMs = 0;
@@ -273,6 +275,7 @@ export class GameWorld {
     updateElementalMages(this.state, delta, this.getId);
     updateCrossbow(this.state, delta);
     moveProjectiles(this.state, delta, this.random);
+    updateMagmaPools(this.state, delta);
     updateGuardian(this.state, delta);
     const castleDestroyed = moveMonsters(this.state, delta);
     removeDefeatedMonsters(this.state);
