@@ -47,7 +47,7 @@ import {
   MONSTER_WALK_SHEETS,
   MONSTER_WALK_TEXTURE_KEYS,
 } from '../../data/monsterAssets';
-import { monsterWalkFrame } from './monsterWalk';
+import { monsterCastleStrike, monsterWalkFrame } from './monsterWalk';
 import type { MonsterSpecies } from '../../data/monsters';
 
 // Depth layers: background < rampart rows < mages < monsters < sky elementals < effects.
@@ -517,6 +517,10 @@ export class BattleScene extends Phaser.Scene {
       const bob = monster.kind === 'air' ? Math.sin(state.elapsedMs * 0.01 + monster.id) * 3 : 0;
       const dash = monster.dashRemainingMs ? -2 : 0;
       const hit = (monster.hitFlashMs ?? 0) > 0;
+      const strike =
+        monster.health > 0
+          ? monsterCastleStrike(Boolean(monster.reachedCastle), monster.attackTimerMs)
+          : 0;
       image
         .setTexture(
           key,
@@ -524,13 +528,14 @@ export class BattleScene extends Phaser.Scene {
         )
         .setVisible(monster.health > 0 || Boolean(monster.deathMs))
         .setOrigin(render.anchor.x, render.anchor.y)
-        .setPosition(monster.x, monster.y + bob + dash)
+        .setPosition(monster.x - 9 * strike, monster.y + bob + dash - 3 * strike)
         .setDisplaySize(
           render.displaySize * (monster.isBoss ? BALANCE.boss.displayScale : 1),
           render.displaySize * (monster.isBoss ? BALANCE.boss.displayScale : 1),
         )
         .setAlpha(monster.deathMs ? Math.max(0, monster.deathMs / 420) : 1)
         .setTint(hit ? 0xffa8a8 : 0xffffff)
+        .setAngle(-10 * strike)
         .setDepth(DEPTH.actors + monster.y * 0.01 + 1);
       // 체력바·상태 연출·보스 연출은 기존 공통 렌더링을 재사용한다.
       drawMonster(g, monster, state.elapsedMs, false);

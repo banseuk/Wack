@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { monsterWalkFrame } from '../../src/game/scenes/monsterWalk';
+import { BALANCE } from '../../src/data/balance';
+import { monsterCastleStrike, monsterWalkFrame } from '../../src/game/scenes/monsterWalk';
 
 const sheet = { path: '', frameSize: 64, frames: 6, strideLength: 36 };
 const flap = { path: '', frameSize: 64, frames: 6, cycleMs: 600 };
@@ -29,5 +30,16 @@ describe('monsterWalkFrame', () => {
     expect(monsterWalkFrame(flap, 300, 0, 0)).toBe(0);
     expect(monsterWalkFrame(flap, 300, 0, 100)).toBe(1);
     expect(monsterWalkFrame(flap, 300, 0, 600)).toBe(0);
+  });
+});
+
+describe('monsterCastleStrike', () => {
+  it('lunges and returns after each castle hit without animating approaching monsters', () => {
+    const { intervalMs, motionMs } = BALANCE.monsterCastleAttack;
+    expect(monsterCastleStrike(false, intervalMs - motionMs / 2)).toBe(0);
+    expect(monsterCastleStrike(true, intervalMs)).toBeCloseTo(0);
+    expect(monsterCastleStrike(true, intervalMs - motionMs / 2)).toBeCloseTo(1);
+    expect(monsterCastleStrike(true, intervalMs - motionMs)).toBeCloseTo(0);
+    expect(monsterCastleStrike(true, intervalMs - motionMs - 100)).toBeCloseTo(0);
   });
 });

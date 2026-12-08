@@ -106,6 +106,7 @@ export const BALANCE = {
   monsterCastleAttack: {
     /** 초당 0.5회. 첫 타격은 성 도달 순간에 적용한다. */
     intervalMs: 2000,
+    motionMs: 260,
     baseDamage: 2,
     damageGrowthPerWave: 0.04,
     damageMultiplier: 0.75,

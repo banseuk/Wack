@@ -35,6 +35,11 @@
   border-bottom: 1px solid #b59a6655;
   background: #171d25;
 }
+.mage-fusion-panel > header p {
+  margin: 2px 0 0;
+  color: #bdb4a3;
+  font-size: 10px;
+}
 .mage-fusion-panel h2,
 .mage-fusion-panel h3 {
   margin: 0;
@@ -177,17 +182,78 @@
 }
 .mage-fusion-panel .fusion-card {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 9px;
   min-width: 0;
-  min-height: 82px;
-  padding: 4px;
-  text-align: center;
+  min-height: 112px;
+  padding: 8px;
+  text-align: left;
+  border: 1px solid #937b5b80;
+  border-radius: 6px;
+  background: #182533;
 }
-.fusion-card.is-selected {
-  border-color: #f6ce78;
-  background: #5a4934;
+.fusion-card-portrait {
+  position: relative;
+  flex: 0 0 72px;
+  align-self: flex-start;
+  height: 72px;
+}
+.fusion-card-portrait .fusion-portrait {
+  width: 72px;
+  height: 72px;
+}
+.fusion-card-portrait strong,
+.fusion-card-portrait b {
+  position: absolute;
+  top: 4px;
+  padding: 2px 4px;
+  border-radius: 3px;
+  background: #0d1520d9;
+  color: #ffe6a7;
+  font-size: 11px;
+  line-height: 1;
+}
+.fusion-card-portrait strong {
+  left: 4px;
+}
+.fusion-card-portrait b {
+  right: 4px;
+}
+.fusion-card-info {
+  min-width: 0;
+  flex: 1;
+}
+.fusion-stars {
+  display: flex;
+  gap: 5px;
+  margin-bottom: 8px;
+  color: #d6c49d;
+  font-size: 11px;
+}
+.fusion-stars span {
+  padding: 3px 5px;
+  border-radius: 3px;
+  background: #0e1822;
+}
+.fusion-stars b {
+  color: #fff0c6;
+}
+.fusion-stat,
+.fusion-skill {
+  display: flex;
+  gap: 5px;
+  margin-top: 5px;
+  color: #9faebe;
+  font-size: 10px;
+}
+.fusion-stat b,
+.fusion-skill b {
+  overflow: hidden;
+  color: #eee4ce;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .fusion-card small {
   line-height: 1.2;
@@ -222,7 +288,28 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .mage-fusion-panel .fusion-card {
-    min-height: 58px;
+    min-height: 92px;
+    gap: 5px;
+    padding: 5px;
+  }
+  .fusion-card-portrait,
+  .fusion-card-portrait .fusion-portrait {
+    flex-basis: 48px;
+    width: 48px;
+    height: 48px;
+  }
+  .fusion-stars {
+    gap: 2px;
+    margin-bottom: 3px;
+  }
+  .fusion-stars span {
+    padding: 2px;
+  }
+  .fusion-card-portrait strong,
+  .fusion-card-portrait b {
+    top: 2px;
+    padding: 1px 2px;
+    font-size: 8px;
   }
   .fusion-preview {
     min-height: 28px;
