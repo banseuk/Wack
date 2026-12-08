@@ -41,10 +41,10 @@ function worldWith(elements: Element[]): GameWorld {
 }
 
 describe('마법사 뽑기 비용', () => {
-  it('10회 일괄 비용은 누적 뽑기 횟수와 무관하게 15000G다', () => {
+  it('10회 일괄 비용은 누적 뽑기 횟수와 무관하게 50000G다', () => {
     const world = new GameWorld();
     world.state.magesSummoned = 3;
-    expect(mageBatchCost(world.state, 10)).toBe(15000);
+    expect(mageBatchCost(world.state, 10)).toBe(50000);
   });
 });
 

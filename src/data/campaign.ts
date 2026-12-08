@@ -7,17 +7,17 @@ export const CAMPAIGN = {
     transitionWaves: 50,
     spawnIntervalMs: 900,
     speedGrowthCapWave: 50,
-    healthGrowthAfter: 0.004,
+    healthGrowthAfter: 0.006,
   },
   armoredBoss: {
     firstWave: 110,
-    health: 90000,
-    healthGrowth: 0.025,
-    armor: 220,
-    armorPerWave: 4,
+    health: 300000,
+    healthGrowth: 0.03,
+    armor: 350,
+    armorPerWave: 6,
     speed: 7,
     finalHealthMultiplier: 1.35,
-    finalArmorBonus: 80,
+    finalArmorBonus: 100,
   },
 } as const;
 export function armoredBossStats(wave: number) {

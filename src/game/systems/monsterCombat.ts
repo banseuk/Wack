@@ -1,5 +1,5 @@
-import { CAMPAIGN } from '../../data/campaign';
 import { BALANCE } from '../../data/balance';
+import { SPECIES } from '../../data/monsters';
 import type { GameState } from '../state/GameState';
 import { guardianDamageTaken } from './guardianGrowth';
 import { recordCastleDamage } from './battleReport';
@@ -7,6 +7,59 @@ import { emitEvent } from './events';
 import { updateMonsterBehavior } from './monsterBehaviors';
 import { updateBossShots } from './bossShots';
 import { HYBRID_ATTACK, hybridBattlePosition } from '../../data/mageFusion';
+
+const castleContactX = BALANCE.castleX + 22;
+
+function attackCastle(
+  state: GameState,
+  monster: GameState['monsters'][number],
+  deltaMs: number,
+): boolean {
+  if (state.phase !== 'wave') {
+    monster.health = 0;
+    return false;
+  }
+  monster.x = castleContactX;
+  if (!monster.reachedCastle) {
+    monster.reachedCastle = true;
+    monster.attackTimerMs = BALANCE.monsterCastleAttack.intervalMs;
+    if (state.battleReport) state.battleReport.leaked += 1;
+    return dealCastleContactDamage(state, monster);
+  }
+  monster.attackTimerMs =
+    (monster.attackTimerMs ?? BALANCE.monsterCastleAttack.intervalMs) - deltaMs;
+  if (monster.attackTimerMs > 0) return false;
+  monster.attackTimerMs = BALANCE.monsterCastleAttack.intervalMs;
+  const damage = castleDamageAt(state, monster);
+  recordCastleDamage(state, damage);
+  state.castleHealth = Math.max(0, state.castleHealth - damage);
+  state.message = `성이 공격받았습니다. -${damage} HP`;
+  emitEvent(state, 'castle', BALANCE.castleX, BALANCE.groundY, damage);
+  return state.castleHealth === 0;
+}
+
+function castleDamageAt(state: GameState, monster: GameState['monsters'][number]): number {
+  const wave = state.activeWave ?? 1;
+  const speciesMultiplier = monster.species ? (SPECIES[monster.species]?.damage ?? 1) : 1;
+  const rawDamage = monster.isBoss
+    ? monster.damage * BALANCE.monsterCastleAttack.damageMultiplier
+    : BALANCE.monsterCastleAttack.baseDamage *
+      speciesMultiplier *
+      (1 + Math.max(0, wave - 1) * BALANCE.monsterCastleAttack.damageGrowthPerWave);
+  return Math.max(1, Math.round((rawDamage * 100) / (100 + state.castleDefense)));
+}
+
+function dealCastleContactDamage(
+  state: GameState,
+  monster: GameState['monsters'][number],
+): boolean {
+  const damage = castleDamageAt(state, monster);
+  recordCastleDamage(state, damage);
+  state.castleHealth = Math.max(0, state.castleHealth - damage);
+  state.message = `성이 공격받았습니다. -${damage} HP`;
+  emitEvent(state, 'castle', BALANCE.castleX, BALANCE.groundY, damage);
+  return state.castleHealth === 0;
+}
 
 export function moveMonsters(state: GameState, deltaMs: number): boolean {
   if (state.phase === 'paused') return false;
@@ -18,6 +71,18 @@ export function moveMonsters(state: GameState, deltaMs: number): boolean {
     }
     monster.hitFlashMs = Math.max(0, (monster.hitFlashMs ?? 0) - deltaMs);
     monster.slowMs = Math.max(0, (monster.slowMs ?? 0) - deltaMs);
+    if (monster.reachedCastle) {
+      if (state.phase === 'wave') updateMonsterBehavior(state, monster, deltaMs);
+      if (attackCastle(state, monster, deltaMs)) return true;
+      continue;
+    }
+    if (monster.x <= castleContactX) {
+      // The contact frame only enters the castle-attack state. Damage starts
+      // after a complete attack interval on a later update.
+      if (state.phase === 'wave') updateMonsterBehavior(state, monster, deltaMs);
+      attackCastle(state, monster, 0);
+      continue;
+    }
     if ((monster.freezeMs ?? 0) > 0) {
       monster.freezeMs = Math.max(0, monster.freezeMs! - deltaMs);
       continue;
@@ -75,26 +140,7 @@ export function moveMonsters(state: GameState, deltaMs: number): boolean {
       if (state.guardianHealth > 0) continue;
     }
     monster.x -= (monster.speed * movementScale * (monster.slowMs ? 0.42 : 1) * deltaMs) / 1000;
-    if (monster.x <= BALANCE.castleX + 22) {
-      if (state.activeWave === CAMPAIGN.maxWave) {
-        monster.x = BALANCE.castleX + 22;
-        monster.attackTimerMs = (monster.attackTimerMs ?? 0) - deltaMs;
-        if (monster.attackTimerMs > 0) continue;
-        monster.attackTimerMs = BALANCE.guardian.enemyAttackIntervalMs;
-      } else monster.health = 0;
-      if (state.phase === 'wave') {
-        if (state.battleReport) state.battleReport.leaked += 1;
-        const damage = Math.max(
-          1,
-          Math.round((monster.damage * 100) / (100 + state.castleDefense)),
-        );
-        recordCastleDamage(state, damage);
-        state.castleHealth = Math.max(0, state.castleHealth - damage);
-        state.message = `성이 공격받았습니다. -${damage} HP`;
-        emitEvent(state, 'castle', BALANCE.castleX, BALANCE.groundY, damage);
-        if (state.castleHealth === 0) return true;
-      }
-    }
+    if (monster.x <= castleContactX && attackCastle(state, monster, 0)) return true;
   }
   return false;
 }

@@ -63,8 +63,8 @@ export const BALANCE = {
   },
   mage: {
     initialCount: 0,
-    /** 마법사 뽑기 비용은 누적 횟수와 관계없이 고정. */
-    purchaseCost: 1500,
+    /** 마법사 뽑기 비용은 누적 횟수와 관계없이 5000G로 고정. */
+    purchaseCost: 5000,
     purchaseStep: 0,
     damage: 4.8,
     skillPower: 0.32,
@@ -103,8 +103,16 @@ export const BALANCE = {
     ground: { health: 38, speed: 36, damage: 12, gold: 9 },
     air: { health: 29, speed: 54, damage: 10, gold: 12 },
   },
+  monsterCastleAttack: {
+    /** 초당 0.5회. 첫 타격은 성 도달 순간에 적용한다. */
+    intervalMs: 2000,
+    baseDamage: 2,
+    damageGrowthPerWave: 0.04,
+    damageMultiplier: 0.75,
+  },
   boss: {
-    healthMultiplier: 24,
+    healthMultiplier: 36,
+    armorMultiplier: 1.5,
     speedMultiplier: 0.42,
     damageMultiplier: 2.4,
     goldMultiplier: 12,
@@ -131,13 +139,13 @@ export const BALANCE = {
     countMultiplier: 4,
     maxActiveMonsters: 96,
     baseCount: 8,
-    countPerWave: 2,
+    countPerWave: 1,
     spawnIntervalMs: 900,
     minSpawnIntervalMs: 320,
     speedMultiplier: 1.35,
     speedGrowth: 0.012,
-    healthGrowth: 0.05,
-    healthExponentialGrowth: 0.012,
+    healthGrowth: 0.08,
+    healthExponentialGrowth: 0.015,
     completionGold: 50,
     completionGrowth: 18,
     airFirstWave: 20,

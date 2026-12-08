@@ -63,8 +63,8 @@ describe('자동 웨이브와 전투 중 성장', () => {
   const failAt = (world: GameWorld) => {
     world.state.guardianHealth = 0;
     world.state.castleHealth = 0.5;
-    world.state.monsters = [{ ...enemy(), x: BALANCE.castleX }];
-    world.update(10);
+    world.state.monsters = [{ ...enemy(), x: BALANCE.castleX, damage: 100 }];
+    world.update(BALANCE.monsterCastleAttack.intervalMs + 100);
   };
 
   it.each([0, 4])('자동 전진 중 실패하면 자동을 끄고 자동 사냥으로 돌아간다 (%i)', (cleared) => {
@@ -182,8 +182,8 @@ describe('자동 합체와 속성 뽑기', () => {
     expect(promoteArchers(world.state)).toBe(false);
   });
 
-  it.each(ELEMENT_IDS)('%s 속성 뽑기는 합체 없이 명단에 쌓이고 등차 비용을 낸다', (element) => {
-    const world = new GameWorld(() => (ELEMENT_IDS.indexOf(element) + 0.5) / ELEMENT_IDS.length);
+  it.each(ELEMENT_IDS)('%s 속성 뽑기는 합체 없이 명단에 쌓이고 고정 비용을 낸다', (element) => {
+    const world = new GameWorld(() => (ELEMENT_IDS.indexOf(element) + 0.5) / 9);
     world.state.mages = [];
     world.state.clearedWave = 5;
     world.state.gold = 100000;

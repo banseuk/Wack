@@ -11,7 +11,7 @@ export function knockbackImmune(monster: MonsterState): boolean {
  * 성공하면 distance만큼 스폰 쪽으로 밀고 즉시 면역을 시작한다. durationMs 동안은 이동을 멈춘다.
  */
 export function applyKnockback(monster: MonsterState, distance: number, durationMs = 0): boolean {
-  if (knockbackImmune(monster)) return false;
+  if (monster.reachedCastle || knockbackImmune(monster)) return false;
   monster.x = Math.min(BALANCE.spawnX, monster.x + distance);
   if (durationMs > 0) monster.knockbackMs = durationMs;
   monster.knockbackImmuneMs = BALANCE.knockbackImmunityMs;

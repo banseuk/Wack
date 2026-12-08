@@ -22,9 +22,9 @@ const memory = () => {
 describe('전체 저장과 복구', () => {
   it('전투 중 재접속은 자원·강화를 유지하고 같은 웨이브 대기로 돌아간다', () => {
     const storage = memory();
-    const world = new GameWorld();
+    const world = new GameWorld(() => 0);
     world.state.clearedWave = 15;
-    world.state.gold = 10000;
+    world.state.gold = 20000;
     world.recruitGuardian();
     world.upgradeGuardian('regen');
     world.buyArcher();

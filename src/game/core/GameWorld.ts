@@ -180,7 +180,7 @@ export class GameWorld {
   buyMage = (): boolean => this.act(false, () => buyMage(this.state, this.random));
   /** 5속성 마법사 각 1명을 엘리멘털 마법사 1명으로 수동 변신한다. */
   transformElemental = (): boolean => this.act(false, () => transformElemental(this.state));
-  /** 무료 합성 1회: 같은 속성 ★ 합성 또는 두 속성 조합 마법사. */
+  /** 무료 합성 1회: 같은 속성·같은 ★ 3명. */
   fuseMages = (request: MageFusionRequest): boolean =>
     this.act(false, () => fuseMages(this.state, request));
   /** 마법사 1회 강화: 스킬 레벨 +1(일반 마법사 스킬·엘리멘털 평타가 함께 강해진다). */

@@ -33,7 +33,8 @@ describe('전투 결과와 성장 안내', () => {
     world.update(0);
     world.state.castleHealth = 1;
     world.state.monsters[0]!.x = BALANCE.castleX;
-    expect(moveMonsters(world.state, 0)).toBe(true);
+    expect(moveMonsters(world.state, 0)).toBe(false);
+    expect(moveMonsters(world.state, BALANCE.monsterCastleAttack.intervalMs)).toBe(true);
     failWave(world.state);
     const report = structuredClone(world.state.lastBattleReport!);
     expect(report.castleHealth).toBe(0);

@@ -12,7 +12,7 @@ export function elementalSetProgress(state: GameState): { owned: number; total: 
   return { owned, total: ELEMENTAL_SET.length + HYBRID_IDS.length };
 }
 
-/** 일반 5속성과 조합 4종을 각각 1명 이상 보유하고 마법사가 해금된 상태. */
+/** 아홉 속성을 각각 1명 이상 보유하고 마법사가 해금된 상태. */
 export function canTransformElemental(state: GameState): boolean {
   if (!mageUnlocked(state)) return false;
   const { owned, total } = elementalSetProgress(state);
@@ -35,7 +35,7 @@ export function transformElemental(state: GameState): boolean {
       ),
     ];
     state.message = mageUnlocked(state)
-      ? `엘리멘털 변신에는 일반 5속성과 조합 4종이 1명씩 필요합니다. 부족: ${missing.join('·')}`
+      ? `엘리멘털 변신에는 아홉 속성이 1명씩 필요합니다. 부족: ${missing.join('·')}`
       : '마법사는 웨이브 6부터 해금됩니다.';
     return false;
   }
@@ -57,7 +57,10 @@ export function transformElemental(state: GameState): boolean {
     materials.reduce((sum, mage) => sum + mageStarPower(mage.star), 0) / materials.length;
   const recruits =
     consumed.reduce((sum, mage) => sum + mageStarRecruits(mage.star), 0) +
-    consumedHybrids.reduce((sum, mage) => sum + 2 * mageStarRecruits(mage.star), 0);
+    consumedHybrids.reduce(
+      (sum, mage) => sum + (mage.recruits ?? 2 * mageStarRecruits(mage.star)),
+      0,
+    );
   state.mages = state.mages.filter((mage) => !consumed.includes(mage));
   state.hybridMages = state.hybridMages.filter((mage) => !consumedHybrids.includes(mage));
   state.mageCount = state.mages.length;
@@ -66,6 +69,6 @@ export function transformElemental(state: GameState): boolean {
     power,
     recruits,
   });
-  state.message = `일반 5속성·조합 4종이 엘리멘털 마법사로 변신했습니다! (보유 ${state.elementalMages.length})`;
+  state.message = `아홉 속성이 엘리멘털 마법사로 변신했습니다! (보유 ${state.elementalMages.length})`;
   return true;
 }

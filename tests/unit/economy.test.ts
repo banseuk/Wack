@@ -31,17 +31,17 @@ describe('경제 하향과 마법사 뽑기 비용', () => {
     }
   });
 
-  it('마법사 뽑기는 횟수와 관계없이 1500G이고 10명이 모여도 합체하지 않는다', () => {
-    expect(mageCost(0)).toBe(1500);
-    expect(mageCost(1)).toBe(1500);
-    expect(mageCost(7)).toBe(1500);
+  it('마법사 뽑기는 횟수와 관계없이 5000G이고 10명이 모여도 합체하지 않는다', () => {
+    expect(mageCost(0)).toBe(5000);
+    expect(mageCost(1)).toBe(5000);
+    expect(mageCost(7)).toBe(5000);
     expect(mageCost(0)).toBeGreaterThanOrEqual(archerCost(0) * 3);
     const world = new GameWorld(() => 0);
     world.state.clearedWave = 5;
     world.state.gold = 100000;
     for (let i = 0; i < 10; i++) world.buyMage();
     expect(world.state.mages).toHaveLength(10);
-    expect(world.state.gold).toBe(100000 - 15000);
+    expect(world.state.gold).toBe(100000 - 50000);
     expect(world.state.magesSummoned).toBe(10);
     const gold = world.state.gold;
     expect(world.buyMage()).toBe(true);

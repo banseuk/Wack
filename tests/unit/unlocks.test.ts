@@ -252,8 +252,8 @@ describe('기사 전용 성장과 거리', () => {
 
 describe('4배 스폰', () => {
   it('전체 수량은 4배이고 동시 제한에 걸려도 남은 스폰을 잃지 않는다', () => {
-    expect(waveMonsterCount(1)).toBe(40);
-    expect(waveMonsterCount(10)).toBe(112);
+    expect(waveMonsterCount(1)).toBe(36);
+    expect(waveMonsterCount(10)).toBe(72);
     const world = new GameWorld();
     world.startWave();
     world.state.monsters = Array.from({ length: BALANCE.wave.maxActiveMonsters }, (_, i) => ({
@@ -262,9 +262,9 @@ describe('4배 스폰', () => {
     }));
     world.state.archerCount = 0;
     world.update(100);
-    expect(world.state.waveRemainingToSpawn).toBe(40);
+    expect(world.state.waveRemainingToSpawn).toBe(36);
     world.state.monsters = [];
     world.update(100);
-    expect(world.state.waveRemainingToSpawn).toBe(39);
+    expect(world.state.waveRemainingToSpawn).toBe(35);
   });
 });

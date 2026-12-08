@@ -35,6 +35,16 @@ function worldWith(mages: MageState[]): GameWorld {
 }
 
 describe('같은 속성 ★ 합성', () => {
+  it('랜덤 뽑기에서 아홉 속성이 모두 직접 등장한다', () => {
+    for (let roll = 0; roll < 9; roll += 1) {
+      const world = new GameWorld(() => (roll + 0.1) / 9);
+      world.state.clearedWave = 5;
+      world.state.gold = 5000;
+      expect(world.buyMage()).toBe(true);
+      expect(world.state.mages.length + world.state.hybridMages.length).toBe(1);
+      expect(decodeProgress(encodeProgress(world.state)).kind).toBe('valid');
+    }
+  });
   it('같은 속성·같은 ★ 3명을 ★1 높은 1명으로 합친다', () => {
     const world = worldWith([mage('fire'), mage('fire'), mage('water'), mage('fire')]);
     expect(world.fuseMages({ type: 'star', element: 'fire' })).toBe(true);
@@ -62,16 +72,25 @@ describe('같은 속성 ★ 합성', () => {
   });
 });
 
-describe('두 속성 조합 마법사', () => {
-  it('같은 ★의 두 재료 속성 1명씩을 조합 마법사 1명으로 바꾼다', () => {
+describe('확장 속성 마법사', () => {
+  it('서로 다른 속성은 합성되지 않고 같은 확장 속성·같은 ★ 3명만 강화된다', () => {
     const world = worldWith([mage('fire', 2), mage('water'), mage('water', 2), mage('earth')]);
-    expect(hybridStar(world.state, 'steam')).toBe(2);
+    expect(hybridStar(world.state, 'steam')).toBeNull();
+    expect(world.fuseMages({ type: 'hybrid', kind: 'steam' })).toBe(false);
+    world.state.hybridMages = Array.from({ length: 3 }, () => ({
+      kind: 'steam',
+      star: 1,
+      recruits: 1,
+      attackTimerMs: 0,
+      skillTimerMs: 0,
+    }));
+    world.state.magesSummoned += 3;
+    expect(hybridStar(world.state, 'steam')).toBe(1);
     expect(world.fuseMages({ type: 'hybrid', kind: 'steam' })).toBe(true);
-    expect(world.state.hybridMages).toEqual([expect.objectContaining({ kind: 'steam', star: 2 })]);
-    expect(world.state.mages.map((m) => [m.element, m.star ?? 1])).toEqual([
-      ['water', 1],
-      ['earth', 1],
+    expect(world.state.hybridMages).toEqual([
+      expect.objectContaining({ kind: 'steam', star: 2, recruits: 3 }),
     ]);
+    expect(world.state.mages).toHaveLength(4);
     expect(world.fuseMages({ type: 'hybrid', kind: 'magma' })).toBe(false);
   });
 
@@ -300,14 +319,22 @@ describe('엘리멘털 변신과 ★', () => {
 describe('합성 저장', () => {
   it('★·조합·엘리멘털 강도를 저장하고 복원한다', () => {
     const world = worldWith([mage('fire', 2), mage('fire'), mage('water'), mage('ice')]);
+    world.state.hybridMages = Array.from({ length: 3 }, () => ({
+      kind: 'steam',
+      star: 1,
+      recruits: 1,
+      attackTimerMs: 0,
+      skillTimerMs: 0,
+    }));
+    world.state.magesSummoned += 3;
     world.fuseMages({ type: 'hybrid', kind: 'steam' });
     const decoded = decodeProgress(encodeProgress(world.state));
     expect(decoded.kind).toBe('valid');
     if (decoded.kind !== 'valid') return;
     expect(decoded.state.hybridMages).toEqual([
-      expect.objectContaining({ kind: 'steam', star: 1 }),
+      expect.objectContaining({ kind: 'steam', star: 2, recruits: 3 }),
     ]);
-    expect(decoded.state.mages.map((m) => m.star ?? 1)).toEqual([2, 1]);
+    expect(decoded.state.mages.map((m) => m.star ?? 1)).toEqual([2, 1, 1, 1]);
     const tampered = JSON.parse(encodeProgress(world.state));
     tampered.mages[0].star = 4;
     expect(decodeProgress(JSON.stringify(tampered))).toEqual({ kind: 'invalid' });

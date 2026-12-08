@@ -87,7 +87,7 @@
 }
 .fusion-slots {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
 .mage-fusion-panel .fusion-slot {
@@ -124,6 +124,26 @@
   color: #c5bdaf;
   font-size: 10px;
 }
+.fusion-portrait {
+  display: block;
+  width: 58px;
+  height: 58px;
+  border-radius: 5px;
+  background-image: url('/assets/heroes/generated/mage-portraits.png');
+  background-size: 500% 400%;
+}
+.fusion-card.is-unavailable .fusion-portrait {
+  filter: grayscale(0.8) brightness(0.32);
+}
+.fusion-card.is-ready .fusion-portrait {
+  filter: brightness(1.12);
+  box-shadow: 0 0 9px #f3cb76;
+}
+.fusion-actions {
+  display: flex;
+  gap: 7px;
+  justify-content: center;
+}
 .fusion-preview {
   min-height: 40px;
   margin: 9px 0;
@@ -132,7 +152,6 @@
   line-height: 1.4;
 }
 .mage-fusion-panel .fusion-submit {
-  align-self: center;
   min-width: 100px;
   padding: 7px 12px;
   background: #745737;
@@ -194,6 +213,10 @@
   .fusion-card img {
     width: 28px;
     height: 30px;
+  }
+  .fusion-portrait {
+    width: 36px;
+    height: 36px;
   }
   .fusion-cards {
     grid-template-columns: repeat(3, minmax(0, 1fr));

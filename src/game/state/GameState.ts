@@ -28,6 +28,8 @@ export interface MonsterState {
   damage: number;
   gold: number;
   attackTimerMs?: number;
+  /** 성 도달 보고를 마쳤으며 근접공격 주기를 진행 중이다. */
+  reachedCastle?: boolean;
   slowMs?: number;
   freezeMs?: number;
   knockbackMs?: number;
@@ -108,13 +110,15 @@ export interface MageState {
   star?: number;
 }
 
-/** 두 속성 마법사를 합친 조합 마법사. */
+/** 고유 스킬을 가진 확장 속성 마법사. */
 export interface HybridMageState {
   kind: HybridKind;
   star: number;
   attackTimerMs: number;
   skillTimerMs: number;
   health?: number;
+  /** 이 개체에 투입된 뽑기 수. 구버전 저장에는 없으며 복원 시 기존 조합 비용을 적용한다. */
+  recruits?: number;
 }
 
 export interface MagmaPoolState {

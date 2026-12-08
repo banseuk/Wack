@@ -142,13 +142,13 @@ test('can recruit a mage and toggle sound', async ({ page }) => {
       }
     ).__world;
     world.state.clearedWave = 5;
-    world.state.gold = 1005;
+    world.state.gold = 5005;
     world.update(0);
   });
   await page.getByRole('button', { name: '마법사 메뉴' }).click();
-  await page.getByRole('button', { name: '랜덤 마법사 뽑기 · 1000 G' }).click();
+  await page.getByRole('button', { name: '랜덤 마법사 뽑기 · 5000 G' }).click();
   await expect(page.getByText('5 G', { exact: true })).toBeVisible();
-  await expect(page.locator('[data-mage-buy]')).toContainText('1500 G');
+  await expect(page.locator('[data-mage-buy]')).toContainText('5000 G');
   await expect(page.getByText('배치 1명')).toBeVisible();
   await page.getByRole('button', { name: '소리 끄기' }).click();
   await expect(page.getByRole('button', { name: '소리 켜기' })).toBeVisible();

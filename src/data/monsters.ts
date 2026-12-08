@@ -121,14 +121,14 @@ export function newSpeciesAt(wave: number): string | undefined {
 }
 
 /**
- * 웨이브 성장(임시안). 방어력은 웨이브마다 조금씩, 10웨이브 단계마다 체력·방어력이 크게 오른다.
+ * 웨이브 성장(임시안). 방어력은 매 웨이브 성장하고 10웨이브 단계의 추가 성장은 완만하게 유지한다.
  * 피해는 성·기사와 같은 공식 피해×100/(100+방어력)으로 줄어든다.
  */
 export const MONSTER_GROWTH = {
   tierWaves: 10,
-  armorPerWave: 0.25,
-  armorPerTier: 5,
-  healthPerTier: 0.15,
+  armorPerWave: 0.6,
+  armorPerTier: 2,
+  healthPerTier: 0.08,
 } as const;
 
 /** 10웨이브 단위 강화 단계. 1~9웨이브와 사냥은 0단계다. */

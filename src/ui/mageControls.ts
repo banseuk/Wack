@@ -100,7 +100,7 @@ export function connectMageControls(root: HTMLElement, world: GameWorld): void {
     setText(transform.querySelector<HTMLElement>('[data-price]')!, `${owned}/${total}`);
     setDisabled(transform, !canTransformElemental(state) || paused);
 
-    text('[data-mages]', `${state.mageCount}`);
+    text('[data-mages]', `${state.mageCount + state.hybridMages.length}`);
     text('[data-elementals]', `${state.elementalMages.length}`);
     text('[data-mage-roster]', rosterText(state));
     text('[data-mage-damage]', String(totalBasicDamage(state)));

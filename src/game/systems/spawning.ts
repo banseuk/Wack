@@ -65,6 +65,7 @@ export function spawnMonster(
   if (isBoss) {
     monster.health = Math.ceil(health * BALANCE.boss.healthMultiplier);
     monster.maxHealth = monster.health;
+    monster.armor = Math.round(armor * BALANCE.boss.armorMultiplier * 10) / 10;
     monster.speed *= BALANCE.boss.speedMultiplier;
     monster.damage = Math.round(monster.damage * BALANCE.boss.damageMultiplier);
     monster.gold = Math.round(monster.gold * BALANCE.boss.goldMultiplier);

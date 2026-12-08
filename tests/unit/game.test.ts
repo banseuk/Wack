@@ -20,8 +20,8 @@ describe('wave composition', () => {
     expect(airRatioForWave(200)).toBeGreaterThan(0.3);
     expect(airRatioForWave(200)).toBeLessThan(0.5);
     expect(waveAirCount(19)).toBe(0);
-    expect(waveAirCount(20)).toBe(4);
-    expect(waveAirCount(100)).toBe(250);
+    expect(waveAirCount(20)).toBe(2);
+    expect(waveAirCount(100)).toBe(130);
   });
 
   it('spawns the guaranteed air monster in wave 20', () => {
@@ -35,26 +35,27 @@ describe('wave composition', () => {
     for (let tick = 0; tick < 1000 && world.state.waveRemainingToSpawn > 0; tick += 1) {
       world.update(100);
       for (const monster of world.state.monsters) seen.set(monster.id, monster.kind);
+      world.state.monsters = [];
     }
     expect(world.state.waveRemainingToSpawn).toBe(0);
-    expect([...seen.values()].filter((kind) => kind === 'air')).toHaveLength(4);
+    expect([...seen.values()].filter((kind) => kind === 'air')).toHaveLength(2);
   });
 });
 
 describe('new defenders and spell', () => {
   it('upgrades the castle and recruits beyond three mages', () => {
-    const world = new GameWorld();
+    const world = new GameWorld(() => 0);
     expect(world.upgradeCastle()).toBe(true);
     expect(world.state.castleLevel).toBe(2);
     expect(world.state.castleMaxHealth).toBe(BALANCE.castleHealth + BALANCE.castle.healthPerLevel);
     world.state.clearedWave = 5;
-    world.state.gold = 5000;
+    world.state.gold = 15000;
     const price = mageBatchCost(world.state, 3);
     expect(world.buyMage()).toBe(true);
     expect(world.buyMage()).toBe(true);
     expect(world.buyMage()).toBe(true);
     expect(world.state.mageCount).toBe(3);
-    expect(world.state.gold).toBe(5000 - price);
+    expect(world.state.gold).toBe(15000 - price);
   });
 
   it('blocks a ground enemy and knocks it back before it reaches the castle', () => {
@@ -113,7 +114,7 @@ describe('new defenders and spell', () => {
   });
 
   it('charges gold only for valid mage and guardian purchases', () => {
-    const world = new GameWorld();
+    const world = new GameWorld(() => 0);
     world.state.clearedWave = 5;
     world.state.gold = BALANCE.mage.purchaseCost - 1;
     expect(world.buyMage()).toBe(false);
@@ -276,8 +277,10 @@ describe('battle lifecycle', () => {
     expect(monster).toBeDefined();
     if (!monster) return;
     world.state.castleHealth = 1;
+    world.state.archerCount = 0;
+    monster.health = 10000;
     monster.x = BALANCE.castleX + 23;
-    world.update(100);
+    world.update(BALANCE.monsterCastleAttack.intervalMs + 200);
     expect(world.state.phase).toBe('idle');
     expect(world.state.clearedWave).toBe(4);
     expect(world.state.retryWave).toBe(4);
@@ -286,7 +289,7 @@ describe('battle lifecycle', () => {
     expect(world.state.activeWave).toBe(5);
   });
 
-  it('returns to idle and pays a completion reward after all wave monsters leave', () => {
+  it('returns to idle and pays a completion reward after all wave monsters die', () => {
     const world = new GameWorld();
     world.state.archerCount = 0;
     world.state.mageCount = 0;
@@ -296,6 +299,7 @@ describe('battle lifecycle', () => {
     world.startWave();
     for (let tick = 0; tick < 400 && world.state.phase === 'wave'; tick += 1) {
       world.update(100);
+      for (const monster of world.state.monsters) monster.health = 0;
     }
     expect(world.state.phase).toBe('idle');
     expect(world.state.clearedWave).toBe(1);

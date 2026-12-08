@@ -1,35 +1,49 @@
-import { HYBRIDS, HYBRID_IDS, MAGE_STAR } from '../data/mageFusion';
+import { HYBRIDS, HYBRID_IDS, type HybridKind } from '../data/mageFusion';
 import { ELEMENTS, ELEMENT_IDS, type Element } from '../data/units';
 import type { GameWorld } from '../game/core/GameWorld';
 import type { GameState } from '../game/state/GameState';
-import {
-  canFuseMages,
-  hybridStar,
-  mergeableStar,
-  type MageFusionRequest,
-} from '../game/systems/mageFusion';
+import { hybridStar, mergeableStar, type MageFusionRequest } from '../game/systems/mageFusion';
 import { mageUnlocked } from '../game/systems/unlocks';
 import { setDisabled, setText } from './domWrite';
 
-type Choice = { element: Element; star: number };
-const key = (choice: Choice): string => `${choice.element}-${choice.star}`;
-const name = (choice: Choice): string => `${ELEMENTS[choice.element].name} ★${choice.star}`;
-const image = (choice: Choice): string =>
-  `<img src="/assets/heroes/generated/mage-${choice.element}-strip.png" alt="" />`;
+type Choice =
+  | { type: 'star'; element: Element; star: number }
+  | { type: 'hybrid'; kind: HybridKind; star: number };
+const choices: Choice[] = [
+  ...ELEMENT_IDS.flatMap((element) =>
+    [1, 2].map((star) => ({ type: 'star' as const, element, star })),
+  ),
+  ...HYBRID_IDS.flatMap((kind) => [1, 2].map((star) => ({ type: 'hybrid' as const, kind, star }))),
+];
+const label = (choice: Choice): string =>
+  choice.type === 'star' ? ELEMENTS[choice.element].name : HYBRIDS[choice.kind].name;
+const request = (choice: Choice): MageFusionRequest =>
+  choice.type === 'star'
+    ? { type: 'star', element: choice.element }
+    : { type: 'hybrid', kind: choice.kind };
 const count = (state: GameState, choice: Choice): number =>
-  state.mages.filter((mage) => mage.element === choice.element && (mage.star ?? 1) === choice.star)
-    .length;
-
-/** 두 슬롯에 재료를 고른다. ★ 합성의 세 번째 재료는 같은 보유 묶음에서 자동 사용한다. */
-function recipe(slots: readonly Choice[]): MageFusionRequest | null {
-  const [a, b] = slots;
-  if (!a || !b || a.star !== b.star) return null;
-  if (a.element === b.element)
-    return a.star < MAGE_STAR.maxStar ? { type: 'star', element: a.element } : null;
-  const kind = HYBRID_IDS.find((id) =>
-    HYBRIDS[id].recipe.every((element) => element === a.element || element === b.element),
-  );
-  return kind ? { type: 'hybrid', kind } : null;
+  choice.type === 'star'
+    ? state.mages.filter(
+        (mage) => mage.element === choice.element && (mage.star ?? 1) === choice.star,
+      ).length
+    : state.hybridMages.filter((mage) => mage.kind === choice.kind && mage.star === choice.star)
+        .length;
+const readyStar = (state: GameState, choice: Choice): number | null =>
+  choice.type === 'star' ? mergeableStar(state, choice.element) : hybridStar(state, choice.kind);
+const portrait: Record<string, [number, number]> = {
+  water: [0, 0],
+  fire: [2, 0],
+  steam: [4, 0],
+  ice: [1, 1],
+  earth: [3, 1],
+  lightning: [0, 2],
+  frostbolt: [4, 2],
+  thunderstorm: [1, 3],
+  magma: [3, 3],
+};
+function image(choice: Choice): string {
+  const [column, row] = portrait[choice.type === 'star' ? choice.element : choice.kind]!;
+  return `<span class="fusion-portrait" style="background-position:${column * 25}% ${(row * 100) / 3}%" aria-hidden="true"></span>`;
 }
 
 export function connectMageFusionControls(root: HTMLElement, world: GameWorld): void {
@@ -40,25 +54,24 @@ export function connectMageFusionControls(root: HTMLElement, world: GameWorld): 
   const cardList = panel.querySelector<HTMLElement>('[data-fusion-cards]')!;
   const preview = panel.querySelector<HTMLElement>('[data-fusion-preview]')!;
   const submit = panel.querySelector<HTMLButtonElement>('[data-fusion-submit]')!;
+  const submitAll = panel.querySelector<HTMLButtonElement>('[data-fusion-all]')!;
   const result = panel.querySelector<HTMLElement>('[data-fusion-result]')!;
-  const slots: Choice[] = [];
+  let selected: Choice | null = null;
   let signature = '';
 
   function close(): void {
     backdrop.hidden = true;
     toggle.setAttribute('aria-expanded', 'false');
-    slots.length = 0;
+    selected = null;
     result.textContent = '';
-    result.classList.remove('is-success');
     signature = '';
   }
   toggle.addEventListener('click', () => {
-    if (!backdrop.hidden) close();
-    else {
+    if (backdrop.hidden) {
       backdrop.hidden = false;
       toggle.setAttribute('aria-expanded', 'true');
       render();
-    }
+    } else close();
   });
   panel.querySelector('[data-fusion-close]')!.addEventListener('click', close);
   backdrop.addEventListener('pointerdown', (event) => {
@@ -71,132 +84,73 @@ export function connectMageFusionControls(root: HTMLElement, world: GameWorld): 
   function render(): void {
     if (backdrop.hidden) return;
     const state = world.state;
-    for (let i = slots.length - 1; i >= 0; i -= 1)
-      if (
-        slots.slice(0, i + 1).filter((slot) => key(slot) === key(slots[i]!)).length >
-        count(state, slots[i]!)
-      )
-        slots.splice(i, 1);
+    const paused = state.phase === 'paused';
+    const ready = choices.filter((choice) => readyStar(state, choice) === choice.star);
+    if (selected && !ready.includes(selected)) selected = null;
     slotList.replaceChildren();
-    for (let i = 0; i < 2; i += 1) {
-      const choice = slots[i];
-      const slot = document.createElement('button');
-      slot.type = 'button';
-      slot.className = `fusion-slot${choice ? ' is-selected' : ''}`;
-      slot.innerHTML = choice
-        ? `${image(choice)}<strong>${name(choice)}</strong><span>선택 해제 ✕</span>`
-        : `<strong>재료 ${i + 1}</strong><span>보관함에서 선택</span>`;
-      if (choice)
-        slot.addEventListener('click', () => {
-          slots.splice(i, 1);
-          result.textContent = '';
-          render();
-        });
-      slotList.append(slot);
-    }
+    const slot = document.createElement('button');
+    slot.type = 'button';
+    slot.className = `fusion-slot${selected ? ' is-selected' : ''}`;
+    slot.innerHTML = selected
+      ? `${image(selected)}<strong>${label(selected)} ★${selected.star}</strong><span>선택 해제 ✕</span>`
+      : '<strong>마법사 선택</strong><span>밝은 초상화를 누르세요</span>';
+    slot.disabled = !selected;
+    slot.addEventListener('click', () => {
+      selected = null;
+      render();
+    });
+    slotList.append(slot);
     cardList.replaceChildren();
-    for (const element of ELEMENT_IDS)
-      for (let star = 1; star <= MAGE_STAR.maxStar; star += 1) {
-        const choice = { element, star };
-        const owned = count(state, choice);
-        const used = slots.filter((slot) => key(slot) === key(choice)).length;
-        const reason =
-          used && (used >= owned || slots.length >= 2)
-            ? ''
-            : !owned
-              ? '보유 마법사가 없습니다'
-              : used >= owned
-                ? '남은 수량이 없습니다'
-                : slots.length >= 2
-                  ? '합성 슬롯이 가득 찼습니다'
-                  : '';
-        const card = document.createElement('button');
-        card.type = 'button';
-        card.className = `fusion-card${used ? ' is-selected' : ''}`;
-        card.title = reason || `${name(choice)} 선택`;
-        card.setAttribute(
-          'aria-label',
-          `${name(choice)} 보유 ${owned}명${reason ? ` · ${reason}` : ''}`,
-        );
-        card.innerHTML = `${image(choice)}<strong>${ELEMENTS[element].name}</strong><span>★${star} · ${owned}명${used ? ` · 선택 ${used}` : ''}</span>${reason ? `<small>${reason}</small>` : ''}`;
-        card.disabled = Boolean(reason);
-        card.addEventListener('click', () => {
-          if (slots.length >= 2 || used >= owned) {
-            slots.splice(
-              slots.findIndex((slot) => key(slot) === key(choice)),
-              1,
-            );
-          } else slots.push(choice);
-          result.textContent = '';
-          render();
-        });
-        cardList.append(card);
-      }
-    for (const hybrid of state.hybridMages) {
+    for (const choice of choices) {
+      const owned = count(state, choice);
+      const available = readyStar(state, choice) === choice.star;
       const card = document.createElement('button');
       card.type = 'button';
-      card.className = 'fusion-card';
-      card.disabled = true;
-      card.innerHTML = `<strong>${HYBRIDS[hybrid.kind].name}</strong><span>★${hybrid.star}</span><small>엘리멘털 변신 재료</small>`;
+      card.className = `fusion-card${available ? ' is-ready' : ' is-unavailable'}${selected === choice ? ' is-selected' : ''}`;
+      card.type = 'button';
+      card.disabled = !available || paused;
+      card.setAttribute(
+        'aria-label',
+        `${label(choice)} ★${choice.star} 보유 ${owned}명${available ? ' · 합성 가능' : ' · 합성 불가'}`,
+      );
+      card.innerHTML = `${image(choice)}<strong>${label(choice)}</strong><span>★${choice.star} · ${owned}명</span>`;
+      card.addEventListener('click', () => {
+        selected = selected === choice ? null : choice;
+        result.textContent = '';
+        render();
+      });
       cardList.append(card);
     }
-    const request = recipe(slots);
-    const [a, b] = slots;
-    let message = a
-      ? b
-        ? '합성할 수 없는 조합입니다. 같은 등급의 재료를 선택하세요.'
-        : '두 번째 재료를 선택하세요.'
-      : '보관함에서 재료를 선택하세요.';
-    if (request && a) {
-      message =
-        request.type === 'star'
-          ? `${name(a)} 3명 → ${ELEMENTS[a.element].name} ★${a.star + 1} 1명 · 추가 재료 ${count(state, a)}/3 · 비용 없음`
-          : `${name(a)} + ${name(b!)} → ${HYBRIDS[request.kind].name} ★${a.star} 1명 · 비용 없음`;
-    }
-    const selectedStage =
-      request?.type === 'star'
-        ? mergeableStar(state, request.element) === a?.star
-        : request?.type === 'hybrid'
-          ? hybridStar(state, request.kind) === a?.star
-          : false;
-    if (request && !selectedStage && a && b)
-      message += ' · 해당 등급의 재료가 부족하거나 다른 등급이 먼저 합성됩니다.';
-    preview.textContent = message;
-    setDisabled(
-      submit,
-      !request ||
-        !selectedStage ||
-        !canFuseMages(state, request) ||
-        state.phase === 'paused' ||
-        (request.type === 'star' && count(state, a!) < MAGE_STAR.mergeCount),
-    );
+    preview.textContent = selected
+      ? `${label(selected)} ★${selected.star} 3명 → ★${selected.star + 1} 1명 · 비용 없음`
+      : `합성 가능 ${ready.length}종 · 같은 속성·같은 ★ 3명 필요`;
+    setDisabled(submit, !selected || paused);
+    setDisabled(submitAll, ready.length === 0 || paused);
   }
 
   submit.addEventListener('click', () => {
-    const request = recipe(slots);
-    if (!request || !canFuseMages(world.state, request)) return;
-    const first = slots[0]!;
-    if (request.type === 'star' && mergeableStar(world.state, request.element) !== first.star)
-      return;
-    if (request.type === 'hybrid' && hybridStar(world.state, request.kind) !== first.star) return;
-    const message =
-      request.type === 'star'
-        ? `${ELEMENTS[first.element].name} ★${first.star + 1} 합성 완료!`
-        : `${HYBRIDS[request.kind].name} ★${first.star} 합성 완료!`;
-    if (!world.fuseMages(request)) return;
-    slots.length = 0;
+    if (!selected || readyStar(world.state, selected) !== selected.star) return;
+    const message = `${label(selected)} ★${selected.star + 1} 합성 완료!`;
+    if (!world.fuseMages(request(selected))) return;
+    selected = null;
     result.textContent = message;
-    result.classList.add('is-success');
-    window.setTimeout(() => result.classList.remove('is-success'), 2200);
+    render();
+  });
+  submitAll.addEventListener('click', () => {
+    let fused = 0;
+    while (true) {
+      const choice = choices.find((item) => readyStar(world.state, item) === item.star);
+      if (!choice || !world.fuseMages(request(choice))) break;
+      fused += 1;
+    }
+    selected = null;
+    result.textContent = `${fused}회 일괄 합성 완료!`;
     render();
   });
 
   world.subscribe((state) => {
     const unlocked = mageUnlocked(state);
-    const ready =
-      ELEMENT_IDS.filter((element) =>
-        [1, 2].some((star) => count(state, { element, star }) >= MAGE_STAR.mergeCount),
-      ).length + HYBRID_IDS.filter((kind) => canFuseMages(state, { type: 'hybrid', kind })).length;
+    const ready = choices.filter((choice) => readyStar(state, choice) === choice.star).length;
     setText(
       toggle.querySelector<HTMLElement>('[data-action-text]')!,
       `마법사 합성 · 가능 ${ready}`,
@@ -207,7 +161,10 @@ export function connectMageFusionControls(root: HTMLElement, world: GameWorld): 
     const next = `${state.phase}:${state.mages
       .map((mage) => `${mage.element}${mage.star ?? 1}`)
       .sort()
-      .join(',')}:${state.hybridMages.map((mage) => `${mage.kind}${mage.star}`).join(',')}`;
+      .join(',')}:${state.hybridMages
+      .map((mage) => `${mage.kind}${mage.star}`)
+      .sort()
+      .join(',')}`;
     if (next !== signature) {
       signature = next;
       render();

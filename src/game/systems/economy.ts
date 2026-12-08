@@ -1,5 +1,6 @@
 import { mageUnlocked, guardianUnlocked } from './unlocks';
 import { ELEMENTS, ELEMENT_IDS } from '../../data/units';
+import { HYBRIDS, HYBRID_IDS, HYBRID_ATTACK } from '../../data/mageFusion';
 import { PROGRESSION } from '../../data/progression';
 import { BALANCE, archerSpeedMaxed } from '../../data/balance';
 import { magePositions } from '../../data/units';
@@ -30,12 +31,12 @@ export function damageBatchCost(level: number, count: number): number {
   return repeatedCost(damageUpgradeCost, level, count);
 }
 
-/** 마법사 뽑기 비용 = 1000 + 500 × 누적 뽑기 횟수(엘리멘털 변신으로 명단이 줄어도 내려가지 않음). */
+/** 마법사 뽑기 비용은 누적 횟수와 관계없이 고정된다. */
 export function mageCost(summoned: number): number {
   return BALANCE.mage.purchaseCost + BALANCE.mage.purchaseStep * summoned;
 }
 
-/** N회 연속 뽑기 총액: 등차수열 합 count × 1000 + 500 × (count × N + count(count−1)/2). */
+/** N회 연속 뽑기 총액. 고정 비용이므로 count × 5000이다. */
 export function mageBatchCost(state: GameState, count: number): number {
   const start = state.magesSummoned;
   return (
@@ -227,8 +228,22 @@ export function buyMage(state: GameState, random: () => number = Math.random): b
   }
   state.gold -= cost;
   state.magesSummoned += 1;
-  const element =
-    ELEMENT_IDS[Math.min(ELEMENT_IDS.length - 1, Math.floor(random() * ELEMENT_IDS.length))]!;
+  const totalKinds = ELEMENT_IDS.length + HYBRID_IDS.length;
+  const roll = Math.min(totalKinds - 1, Math.floor(random() * totalKinds));
+  if (roll >= ELEMENT_IDS.length) {
+    const kind = HYBRID_IDS[roll - ELEMENT_IDS.length]!;
+    state.hybridMages.push({
+      kind,
+      star: 1,
+      recruits: 1,
+      attackTimerMs: 0,
+      skillTimerMs: HYBRIDS[kind].intervalMs,
+      ...(kind === 'thunderstorm' ? { health: HYBRID_ATTACK.crystal.maxHealth } : {}),
+    });
+    state.message = `랜덤 뽑기 결과: ${HYBRIDS[kind].name} 마법사가 합류했습니다.`;
+    return true;
+  }
+  const element = ELEMENT_IDS[roll]!;
   state.mages.push({
     element,
     attackTimerMs: 0,

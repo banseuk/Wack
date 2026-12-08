@@ -5,6 +5,7 @@ import { castleRegenAt } from '../../src/game/systems/castle';
 import { spawnMonster } from '../../src/game/systems/spawning';
 import { damageMonster } from '../../src/game/systems/combat';
 import { decodeProgress, encodeProgress } from '../../src/game/state/progressCodec';
+import { armoredBossStats } from '../../src/data/campaign';
 
 describe('성 회복과 캠페인 종료', () => {
   it('웨이브 전환에서 체력을 유지하고 게임 시간에 따라 회복한다', () => {
@@ -86,12 +87,14 @@ describe('성 회복과 캠페인 종료', () => {
       previousHealth = boss.health;
       if (wave >= 110) {
         expect(boss.speed).toBe(7);
-        expect(boss.armor).toBeGreaterThanOrEqual(220);
+        expect(boss.armor).toBeGreaterThanOrEqual(350);
+        expect(boss.health).toBeGreaterThan(90000 * 1.025 ** (wave - 110));
         const before = boss.health;
         damageMonster(w.state, boss, 100);
-        expect(before - boss.health).toBeGreaterThan(17);
+        expect(before - boss.health).toBeGreaterThan(12);
       } else expect(boss.speed).toBeGreaterThan(30);
     }
+    expect(armoredBossStats(150).armor).toBe(690);
   });
 });
 
@@ -125,7 +128,7 @@ it('3배속의 치명타는 즉시 패배시키고 구독자에게 한 번 전�
   expect(w.state.elapsedMs).toBeGreaterThan(elapsed);
 });
 
-it('최종 웨이브에서 성에 도달한 적은 사라지지 않아 모두 처치해야 한다', () => {
+it('최종 웨이브에서도 성에 도달한 적을 모두 처치해야 한다', () => {
   const w = new GameWorld();
   w.state.clearedWave = 149;
   w.startWave();

@@ -184,11 +184,19 @@ export function decodeProgress(text: string): DecodedProgress {
           mage.health > HYBRID_ATTACK.crystal.maxHealth * mageStarPower(mage.star))
       )
         return { kind: 'invalid' };
+      if (
+        mage.recruits !== undefined &&
+        (!integer(mage.recruits) ||
+          mage.recruits < 1 ||
+          mage.recruits > 2 * mageStarRecruits(mage.star))
+      )
+        return { kind: 'invalid' };
       state.hybridMages.push({
         kind,
         star: mage.star,
         attackTimerMs: Math.min(mage.attackTimerMs, BALANCE.mage.attackIntervalMs),
         skillTimerMs: Math.min(mage.skillTimerMs, HYBRIDS[kind].intervalMs),
+        ...(mage.recruits !== undefined ? { recruits: mage.recruits } : {}),
         ...(kind === 'thunderstorm'
           ? {
               health: mage.health ?? HYBRID_ATTACK.crystal.maxHealth * mageStarPower(mage.star),
@@ -197,10 +205,13 @@ export function decodeProgress(text: string): DecodedProgress {
       });
     }
     state.mageCount = state.mages.length;
-    // 합성으로 명단이 줄어도 대표하는 뽑기 수(★1=1, ★2=3, ★3=9, 조합=재료 2명분, 엘리멘털=재료 합)는 누적 뽑기와 같다.
+    // 구버전 조합 마법사는 재료 2명분을, 신규 직접 뽑기 마법사는 실제 뽑기 수를 보존한다.
     const mageRecruits =
       state.mages.reduce((sum, mage) => sum + mageStarRecruits(mage.star), 0) +
-      state.hybridMages.reduce((sum, mage) => sum + 2 * mageStarRecruits(mage.star), 0) +
+      state.hybridMages.reduce(
+        (sum, mage) => sum + (mage.recruits ?? 2 * mageStarRecruits(mage.star)),
+        0,
+      ) +
       state.elementalMages.reduce((sum, mage) => sum + (mage.recruits ?? 5), 0);
     if (mageRecruits !== state.magesSummoned) return { kind: 'invalid' };
     if (typeof raw.guardianSummoned !== 'boolean' || !finite(raw.guardianAttackTimerMs))
